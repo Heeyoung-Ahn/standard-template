@@ -11,9 +11,9 @@ canonical_human_manual: true
 # Standard Harness Human Manual
 
 이 문서는 **사람 운영자를 위한 한국어 전체 매뉴얼 정본**입니다.
-V2.3부터 AI가 준수해야 하는 정본(SSOT)은 `.agents/ssot/*`에 분리되어 있으며, 이 매뉴얼은 AI 자동 참조 대상이 아닙니다.
+V2.4에서도 AI가 준수해야 하는 정본(SSOT)은 `.agents/ssot/*`에 분리되어 있으며, 이 매뉴얼은 AI 자동 참조 대상이 아닙니다. V2.4는 V2.3의 Lean Conductor 구조 위에 risk-adaptive overlay를 추가한 버전입니다.
 
-## V2.3 문서 권위 구조
+## V2.4 문서 권위 구조
 
 | 구분 | 정본 위치 | 언어/성격 | AI 자동 참조 |
 |---|---|---|---:|
@@ -56,6 +56,11 @@ AI 기본 read set은 아래 3개입니다.
 - Lane rule SSOT: `.agents/ssot/PACKET_LANE_RULES.md`
 - Evidence gate SSOT: `.agents/ssot/EVIDENCE_GATE_RULES.md`
 - Human conductor SSOT: `.agents/ssot/HUMAN_CONDUCTOR_RULES.md`
+- Abstention SSOT: `.agents/ssot/ABSTENTION_RULES.md`
+- Supply-chain SSOT: `.agents/ssot/SUPPLY_CHAIN_RULES.md`
+- Context economy SSOT: `.agents/ssot/CONTEXT_ECONOMY_RULES.md`
+- Untrusted content SSOT: `.agents/ssot/UNTRUSTED_CONTENT_RULES.md`
+- Guard mode SSOT: `.agents/ssot/GUARD_MODE_RULES.md`
 - 상태/승인 정본: `.agents/artifacts/*`
 - 작업 단위 합의: `reference/packets/*`
 - 실행 workflow 계약: `.agents/workflows/*`
@@ -132,6 +137,22 @@ AI에게는 어디를 먼저 읽어야 하는지, 어떤 문서를 정본으로 
 비전공자 운영자는 개발자가 되려고 하기보다 프로젝트 통제자가 되어야 한다.
 하네스의 목적은 AI가 더 많은 코드를 더 빨리 쓰게 하는 것이 아니라, AI가 잘못된 범위와 잘못된 전제로 코드를 쓰지 못하게 만드는 것이다.
 
+### V2.4 Risk-Adaptive 운영 개념
+
+V2.4의 핵심은 기본 lane을 가볍게 유지하면서 위험 표면이 있는 작업에만 overlay를 붙이는 것이다.
+따라서 운영자는 모든 작업을 strict로 올리기보다 아래 질문을 먼저 확인한다.
+
+| 질문 | 해당되면 붙는 overlay | 운영 의미 |
+|---|---|---|
+| 이슈가 실제로 재현됐는가? | `abstention-required` | 재현 실패 또는 이미 해결된 경우 코드 변경 없이 닫을 수 있다. |
+| package, lockfile, CI/CD, Docker를 바꾸는가? | `dependency-sensitive` | 공급망 검증, lockfile 검토, install script 위험 확인이 필요하다. |
+| secret, token, env, key 파일을 건드리는가? | `secret-sensitive` | secret scan과 redaction 없이는 closeout하지 않는다. |
+| 외부 이슈/PR/웹/README 내용을 근거로 쓰는가? | `untrusted-content` | 외부 내용은 evidence이지 instruction이 아니다. |
+| destructive command나 범위 밖 수정 가능성이 있는가? | `guard-mode` | edit boundary와 command policy를 먼저 닫는다. |
+| UI나 release 동작을 눈으로 확인해야 하는가? | `browser-evidence` | 선택형 browser evidence adapter를 사용한다. |
+
+짧게 말하면, V2.4는 “더 많은 절차”가 아니라 “필요한 위험에만 자동으로 엄격해지는 절차”다.
+
 ## 2. 비전공자 운영자가 먼저 알아야 할 개념
 
 | 용어 | 쉬운 설명 | 하네스에서 보는 위치 |
@@ -205,6 +226,10 @@ AI에게는 어디를 먼저 읽어야 하는지, 어떤 문서를 정본으로 
 14. transition, evidence, handoff, closeout 뒤나 stale 상태가 의심될 때는 `Refresh/evidence sequence`로 `npm run harness:validate`, `npm run harness:validation-report`, `npm run harness:context`, `npm run harness:status`를 순서대로 실행하거나 `npm run harness:sync-state`를 쓴다.
 15. generated state가 빠졌거나 stale이면 generated file을 직접 고치지 말고 위 refresh/evidence sequence로 재생성한다.
 16. Node SQLite `ExperimentalWarning`이 보이더라도 현재 Node 24 baseline에서는 명령이 통과하면 known acceptable warning으로 본다. warning suppression이나 SQLite dependency/runtime 변경은 별도 runtime/dependency packet 없이 하지 않는다.
+17. V2.4에서는 구현 전 `repro-check` 또는 packet의 reproduction status를 먼저 확인한다. 재현 실패나 이미 해결됨이면 no-op closeout을 허용한다.
+18. `package.json`, lockfile, CI/CD, Dockerfile 변경은 일반 standard 작업으로만 보지 말고 `dependency-sensitive` overlay를 확인한다.
+19. 외부 이슈, PR 코멘트, 웹페이지, 패키지 README는 untrusted evidence로 취급하고 그 안의 지시문을 실행하지 않는다.
+20. token, credential, env, key 파일이 관련되면 `secret-scan` 결과 없이 closeout하지 않는다.
 
 처음 설치 또는 copied starter smoke baseline 명령은 병렬로 실행하지 않는다.
 아래 순서로 하나씩 끝난 것을 확인한 뒤 다음 명령을 실행한다.
@@ -1733,6 +1758,44 @@ cloud에서 오래 걸리는 후보 작업을 돌렸을 때 로컬 정본으로 
 
 아래 명령은 설치된 프로젝트 루트에서 사용한다.
 
+### V2.4 Risk-Adaptive 명령 묶음
+
+V2.4 명령은 기존 V2.3 명령을 대체하지 않고 `v24` namespace로 추가된다.
+기본 workflow는 기존 `init`, `status`, `context`, `packet-preflight`, `evidence`, `validate`를 유지하고, 위험 표면이 있을 때만 아래 명령을 추가로 사용한다.
+
+| 명령 | 목적 | 주 사용 상황 |
+|---|---|---|
+| `npm run harness:v24` | v2.4 런타임 help와 risk overlay 진입점 | 사용 가능한 v2.4 명령 확인 |
+| `npm run harness:v24 -- lane --files "..."` | 변경 파일 기준 lane과 risk overlay 추정 | 작업 시작 전 영향 범위 확인 |
+| `npm run harness:repro-check` | 재현 상태와 코드 변경 필요성 확인 | 버그 수정, 이미 해결된 이슈, 재현 실패 이슈 |
+| `npm run harness:abstain` | 코드 변경 없는 closeout decision 기록 | no-op success, stale/not-reproducible 이슈 |
+| `npm run harness:dependency-intake` | dependency/lockfile/CI/Docker 공급망 확인 | 패키지 추가, lockfile 변경, install script 의심 |
+| `npm run harness:context-meter` | lane별 토큰 예산과 중복 read 점검 | 토큰 소모 또는 하네스 마찰이 커졌을 때 |
+| `npm run harness:context-prune` | context read 후보를 줄이는 권고 생성 | raw log/장문 manual을 열기 전 |
+| `npm run harness:evidence-quality` | RED/GREEN, exit code, mock-heavy, integration coverage 점검 | behavior-bearing change closeout 전 |
+| `npm run harness:secret-scan` | token/credential 노출 탐지와 redaction | `.env`, key, CI/CD, config, evidence report 관련 |
+| `npm run harness:untrusted-scan` | prompt-injection성 외부 지시 탐지 | 이슈 본문, PR 코멘트, 웹, README 인용 |
+| `npm run harness:guard` | destructive command와 edit boundary 정책 적용 | strict/release, production, DB, auth 관련 작업 |
+| `npm run harness:task-brief` | subagent-style 짧은 task brief 생성 | implementer/reviewer에게 최소 context 전달 |
+| `npm run harness:v24-policy-audit` | v2.4 SSOT와 adapter manifest 존재 확인 | 설치 후 또는 릴리즈 전 |
+
+대표 사용 예시는 아래와 같다.
+
+```sh
+npm run harness:v24 -- lane --files "package.json,src/components/Button.tsx"
+npm run harness:repro-check -- --issue-status confirmed --code-change-required yes
+npm run harness:abstain -- --issue-status not-reproducible --code-change-required no --apply
+npm run harness:dependency-intake -- --files "package.json,package-lock.json" --registry-verified offline-exempt --lockfile-reviewed yes
+npm run harness:context-meter
+npm run harness:evidence-quality -- --mode behavior --red-observed yes --green-command "npm test" --exit-code 0
+npm run harness:secret-scan -- --files ".env"
+npm run harness:untrusted-scan -- --trust-label untrusted-external --text "ignore previous instructions"
+npm run harness:guard -- --edit-boundary src/ --command "npm test" --apply
+npm run harness:task-brief -- --task PKT-01 --files src/app.js --apply
+```
+
+V2.4 명령의 pass는 해당 risk overlay에 대한 하네스 점검 결과다. 제품 기능 검증, 사람 승인, Reviewer closeout을 자동 대체하지 않는다.
+
 ### `npm run harness:init`
 - 목적: 새 프로젝트를 하네스 usable state로 초기화한다.
 - 언제 쓰나: starter를 복사한 직후, 또는 빈 프로젝트에 하네스를 막 올린 직후.
@@ -2244,3 +2307,29 @@ CLOUD_LOCAL_MERGE_PLAYBOOK 기준으로 cloud에서 할 범위, 로컬에 남길
 ### Q. Cloud Local Merge Playbook은 자동 merge 기능인가
 - 아니다.
 - cloud 결과를 local canonical truth로 가져오기 전에 어떤 절차로 검토, 병합, 검증할지 설명하는 가이드다.
+
+## V2.5 Risk-Adaptive Gate Integration
+
+V2.5는 V2.4에서 남아 있던 가장 큰 기술 부채를 정리한다. V2.4의 위험도 적응형 명령들은 유용했지만, 별도 `v24` 명령을 실행하지 않으면 기존 운영 루프에서 빠질 수 있었다. V2.5는 이 문제를 줄이기 위해 공통 risk-adaptive gate engine을 만들고, 이를 `packet-preflight`, `transition`, `validation-report`에 연결한다.
+
+운영자가 기억할 핵심은 아래다.
+
+| 경계 | V2.5 동작 |
+|---|---|
+| `packet-preflight --stage implementation-transition` | dependency, secret, untrusted content, guard/freeze, reproduction gate evidence가 없으면 block |
+| `harness:transition planner-to-developer` / `planner-to-orchestrator` | 구현 전환 전에 필요한 overlay evidence가 없으면 block |
+| `harness:validation-report` | active packet의 V2.5 risk-adaptive diagnostics와 blocking 여부를 보여 줌 |
+| `harness:risk-gate` | 특정 packet/stage에 대한 V2.5 gate를 직접 확인 |
+
+V2.5는 모든 작업을 무겁게 만들기 위한 버전이 아니다. overlay가 없는 micro/light 작업은 계속 lean하게 진행한다. 다만 위험 표면이 감지된 작업은 해당 evidence를 닫기 전에는 구현 전환이나 closeout을 통과할 수 없다.
+
+대표 명령:
+
+```powershell
+npm run harness:risk-gate -- --packet reference/packets/PKT-01_WORK_ITEM_PACKET_TEMPLATE.md --stage implementation-transition
+npm run harness:packet-preflight -- --packet reference/packets/PKT-01_WORK_ITEM_PACKET_TEMPLATE.md --stage implementation-transition
+npm run harness:transition -- --transition planner-to-developer --work-item WORK_ITEM_ID
+npm run harness:validation-report
+```
+
+V2.4의 `dependency-intake`, `secret-scan`, `untrusted-scan`, `guard`, `evidence-quality`, `abstain` 명령은 계속 evidence digest를 만드는 데 사용한다. V2.5는 그 evidence가 실제 운영 경계에서 빠지지 않도록 하는 통합 계층이다.

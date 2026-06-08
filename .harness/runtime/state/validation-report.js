@@ -10,7 +10,12 @@ import {
   VALIDATION_REPORT_JSON,
   VALIDATION_REPORT_MARKDOWN
 } from "./harness-paths.js";
-import { parseDelimitedList } from "./lib/packet-markdown.js";
+import {
+  normalizePacketHeaderValue,
+  parseDelimitedList,
+  readPacketBulletFieldValueFromContent,
+  readPacketHeaderValueFromContent
+} from "./lib/packet-markdown.js";
 import { DEFAULT_DB_PATH } from "./operating-state-store.js";
 import {
   readPacketBulletFieldValue,
@@ -21,6 +26,8 @@ import { RELEASE_BASELINE } from "./release-baseline.js";
 import { buildHarnessStatus } from "./status-commands.js";
 import { recommendNextActionFromState, runValidator, withStore } from "./validation-core.js";
 import { resolveHandoffExecution, selectActiveWorkItem, workflowForOwner } from "./workflow-routing.js";
+import { buildContextMeter as buildV24ContextMeter, buildDocRoute as buildV24DocRoute } from "./v2-4-risk-adaptive.js";
+import { evaluateRiskAdaptiveGate } from "./risk-adaptive-gates.js";
 
 const AGENT_TRACE_SCHEMA_VERSION = "standard-harness-agent-trace/v2";
 
@@ -235,6 +242,7 @@ export function writeValidationReport({ repoRoot = process.cwd(), outputDir = re
   );
   draftReport.traceSummary = draftTraceArtifact?.summary ?? null;
   draftReport.candidateGates = PHASE1_CANDIDATE_GATES;
+  draftReport.riskAdaptive = withStore({ dbPath, repoRoot }, (store) => buildRiskAdaptiveValidationSummary({ repoRoot: root, store }));
   fs.mkdirSync(path.dirname(markdownPath), { recursive: true });
   fs.writeFileSync(markdownPath, buildValidationReportMarkdown(draftReport), "utf8");
   fs.writeFileSync(jsonPath, `${JSON.stringify(draftReport, null, 2)}\n`, "utf8");
@@ -262,6 +270,7 @@ export function writeValidationReport({ repoRoot = process.cwd(), outputDir = re
   );
   report.traceSummary = traceArtifact?.summary ?? null;
   report.candidateGates = PHASE1_CANDIDATE_GATES;
+  report.riskAdaptive = withStore({ dbPath, repoRoot }, (store) => buildRiskAdaptiveValidationSummary({ repoRoot: root, store }));
 
   fs.writeFileSync(markdownPath, buildValidationReportMarkdown(report), "utf8");
   fs.writeFileSync(jsonPath, `${JSON.stringify(report, null, 2)}\n`, "utf8");
@@ -282,6 +291,7 @@ export function writeValidationReport({ repoRoot = process.cwd(), outputDir = re
     findings: finalizedValidation.findings,
     gateDecision: finalizedValidation.ok ? "pass" : "hold"
   };
+  finalizedReport.riskAdaptive = withStore({ dbPath, repoRoot }, (store) => buildRiskAdaptiveValidationSummary({ repoRoot: root, store }));
   const securityReview = withStore({ dbPath, repoRoot }, (store) =>
     buildSecurityReviewSummary({
       store,
@@ -491,6 +501,94 @@ function buildContextBudgetReport({ store, repoRoot }) {
     },
     findings
   };
+}
+
+function buildRiskAdaptiveValidationSummary({ repoRoot, store = null }) {
+  const routePath = path.join(repoRoot, ".agents/runtime/DOC_ROUTE.json");
+  let route = null;
+  try {
+    route = fs.existsSync(routePath) ? JSON.parse(fs.readFileSync(routePath, "utf8")) : null;
+  } catch {
+    route = null;
+  }
+  const activeTask = store ? selectActiveWorkItem(store.listWorkItems(), { repoRoot }) : null;
+  const packetPath = activeTask?.sourceRef ?? null;
+  const packetContent = packetPath && fs.existsSync(path.resolve(repoRoot, packetPath))
+    ? fs.readFileSync(path.resolve(repoRoot, packetPath), "utf8")
+    : "";
+  const gateStage = activeTask?.owner === "planner" || !activeTask?.owner ? "implementation-transition" : isTerminalValidationOwner(activeTask.owner) ? "closeout" : "planning-open";
+  const riskGate = packetContent
+    ? evaluateRiskAdaptiveGate({
+        repoRoot,
+        content: packetContent,
+        packetPath,
+        stage: gateStage,
+        effectiveRisk: readValidationPacketRisk(packetContent),
+        changedFiles: []
+      })
+    : null;
+  const effectiveRoute = riskGate
+    ? buildV24DocRoute({ lane: riskGate.lane, phase: riskGate.phase, risk: riskGate.effectiveRisk, riskOverlays: riskGate.riskOverlays, changedFiles: riskGate.changedFiles })
+    : route && typeof route === "object"
+      ? route
+      : buildV24DocRoute({ lane: "standard", phase: "day-start" });
+  const meter = buildV24ContextMeter({
+    repoRoot,
+    lane: effectiveRoute.lane ?? "standard",
+    phase: effectiveRoute.phase ?? "day-start",
+    route: effectiveRoute,
+    readFiles: effectiveRoute.read ?? []
+  });
+  const overlayEvidence = [];
+  for (const overlay of effectiveRoute.riskOverlays ?? []) {
+    if (overlay === "dependency-sensitive") overlayEvidence.push("dependency intake evidence required before dependency implementation/closeout");
+    if (overlay === "secret-sensitive") overlayEvidence.push("secret scan evidence required before implementation/closeout/release");
+    if (overlay === "untrusted-content") overlayEvidence.push("untrusted content digest/strip evidence required");
+    if (overlay === "guard-mode") overlayEvidence.push("guard/freeze edit-boundary evidence required");
+    if (overlay === "abstention-required") overlayEvidence.push("reproduction/abstention decision evidence required");
+    if (overlay === "browser-evidence") overlayEvidence.push("browser evidence digest required when UI behavior is in scope");
+    if (overlay === "evidence-quality") overlayEvidence.push("evidence quality digest required before closeout");
+    if (overlay === "release-canary") overlayEvidence.push("release/canary evidence required before release closeout");
+  }
+  return {
+    schemaVersion: "standard-harness-v2.5-validation-summary/v1",
+    gateEffect: "blocking-in-packet-preflight-and-transition",
+    activeWorkItemId: activeTask?.workItemId ?? null,
+    packetPath,
+    gateStage,
+    lane: effectiveRoute.lane ?? "standard",
+    phase: effectiveRoute.phase ?? "day-start",
+    riskOverlays: effectiveRoute.riskOverlays ?? [],
+    readCount: effectiveRoute.read?.length ?? 0,
+    targetTokens: effectiveRoute.budget?.targetTokens ?? meter.targetTokens,
+    maxDocuments: effectiveRoute.budget?.maxDocuments ?? meter.maxDocuments,
+    contextBudgetStatus: meter.budgetStatus,
+    estimatedTokensRead: meter.estimatedTokensRead,
+    humanManualAutoRead: (effectiveRoute.read ?? []).some((rel) => rel.includes("reference/manuals/human") || rel === "START_HERE.md"),
+    overlayEvidence,
+    diagnostics: riskGate?.diagnostics ?? [],
+    blocking: Boolean(riskGate?.blocking),
+    nextAction: riskGate?.blocking
+      ? "Resolve V2.5 risk-adaptive gate diagnostics before implementation transition or closeout."
+      : overlayEvidence.length > 0
+        ? "Attach overlay digest evidence before the stage that requires it; packet-preflight/transition now enforce required overlays."
+        : "No V2.5 risk overlay evidence is currently routed; keep default context lean."
+  };
+}
+
+function isTerminalValidationOwner(owner) {
+  const normalized = String(owner ?? "").toLowerCase();
+  return ["tester", "reviewer", "orchestrator", "deployer"].includes(normalized);
+}
+
+function readValidationPacketRisk(content) {
+  const value =
+    readPacketHeaderValueFromContent(content, "Risk class") ??
+    readPacketHeaderValueFromContent(content, "Risk if started now") ??
+    readPacketBulletFieldValueFromContent(content, "Risk class") ??
+    readPacketBulletFieldValueFromContent(content, "Risk if started now");
+  const normalized = normalizePacketHeaderValue(value);
+  return ["low", "normal", "high", "critical"].includes(normalized) ? normalized : "normal";
 }
 
 function applyContextBudgetReport({ report, contextBudgetReport }) {
@@ -1372,6 +1470,29 @@ function buildValidationReportMarkdown(report) {
           `history policy ${report.contextBudget.outputBudget.repeatedHistoryPolicy}`
       );
     }
+  }
+
+
+  lines.push("", "## V2.5 Risk-Adaptive Gate Summary");
+  if (!report.riskAdaptive) {
+    lines.push("- Status: not-applicable");
+  } else {
+    lines.push(`- Gate effect: ${report.riskAdaptive.gateEffect}`);
+    lines.push(`- Lane: ${report.riskAdaptive.lane}`);
+    lines.push(`- Phase: ${report.riskAdaptive.phase}`);
+    lines.push(`- Risk overlays: ${report.riskAdaptive.riskOverlays.length === 0 ? "none" : report.riskAdaptive.riskOverlays.join(", ")}`);
+    lines.push(`- Read set: ${report.riskAdaptive.readCount} files, estimated ${report.riskAdaptive.estimatedTokensRead}/${report.riskAdaptive.targetTokens} tokens`);
+    lines.push(`- Context budget status: ${report.riskAdaptive.contextBudgetStatus}`);
+    lines.push(`- Human manual auto-read: ${report.riskAdaptive.humanManualAutoRead ? "yes" : "no"}`);
+    lines.push(`- Blocking diagnostics: ${report.riskAdaptive.blocking ? "yes" : "no"}`);
+    lines.push("- Overlay evidence:");
+    if (report.riskAdaptive.overlayEvidence.length === 0) lines.push("  - none");
+    else for (const item of report.riskAdaptive.overlayEvidence) lines.push(`  - ${item}`);
+    if ((report.riskAdaptive.diagnostics ?? []).length > 0) {
+      lines.push("- Diagnostics:");
+      for (const item of report.riskAdaptive.diagnostics) lines.push(`  - [${item.status}] ${item.field}: ${item.message}`);
+    }
+    lines.push(`- Next action: ${report.riskAdaptive.nextAction}`);
   }
 
   lines.push("", "## LLM Judge");

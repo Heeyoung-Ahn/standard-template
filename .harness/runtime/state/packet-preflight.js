@@ -18,6 +18,7 @@ import { createOperatingStateStore, DEFAULT_DB_PATH } from "./operating-state-st
 import { evaluateParallelBatchPlan } from "./parallel-batch.js";
 import { evaluateSecurityReviewEvidence } from "./security-evidence.js";
 import { evaluateTddEvidenceContract } from "./tdd-evidence.js";
+import { evaluateRiskAdaptiveGate } from "./risk-adaptive-gates.js";
 import { selectActiveWorkItem } from "./workflow-routing.js";
 
 const RISK_ORDER = {
@@ -185,6 +186,19 @@ function buildPacketPreflight({ store, repoRoot, options }) {
   const parallelBatch = content
     ? evaluateParallelBatchPlan({ repoRoot, content, stage })
     : null;
+  const riskAdaptive = content
+    ? evaluateRiskAdaptiveGate({
+        repoRoot,
+        content,
+        packetPath,
+        stage,
+        effectiveRisk: risk.effective,
+        changedFiles,
+        gateProfile,
+        deliveryRouteMode,
+        routeClass: changeZoneClassification?.effectiveRouteClass ?? routeClass
+      })
+    : null;
 
   addHeaderCheck(checks, findings, packet, "Ready For Code");
   addHeaderCheck(checks, findings, packet, "Gate profile");
@@ -302,6 +316,20 @@ function buildPacketPreflight({ store, repoRoot, options }) {
     }
   }
 
+
+  if (riskAdaptive) {
+    checks.push({
+      field: "V2.5 Risk-Adaptive Gate",
+      status: riskAdaptive.blocking ? "block" : riskAdaptive.diagnostics.length > 0 ? "hold" : "pass",
+      current: `${riskAdaptive.lane}; overlays=${riskAdaptive.riskOverlays.length > 0 ? riskAdaptive.riskOverlays.join(",") : "none"}; diagnostics=${riskAdaptive.diagnostics.length}`,
+      expected: "risk overlays have stage-appropriate evidence before implementation transition or closeout"
+    });
+    findings.push(...riskAdaptive.diagnostics);
+    if (riskAdaptive.blocking) {
+      errors.push(...riskAdaptive.diagnostics.filter((item) => item.status === "block").map((item) => item.message));
+    }
+  }
+
   findings.push(...stageDecision.findings);
   if (stageDecision.blocking) {
     errors.push(...stageDecision.errors);
@@ -345,6 +373,7 @@ function buildPacketPreflight({ store, repoRoot, options }) {
     tddEvidence,
     securityReview,
     parallelBatch,
+    riskAdaptive,
     authoringGuide,
     risk,
     checks,
