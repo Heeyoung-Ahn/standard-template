@@ -56,7 +56,7 @@ The deliverable is a V2.6-identifiable starter payload with clearer release note
 ## 5. Acceptance criteria
 
 - [x] Payload package metadata reports V2.6 identity.
-- [x] Payload contains V2.6 release notes or release manifest.
+- [x] Root release docs contain V2.6 release notes; payload excludes maintainer release notes.
 - [x] Payload docs explain `v25` compatibility and `v26` alias/namespace decision.
 - [x] Gate outputs or docs distinguish quick gate scope from integrated packet gates.
 - [x] Browser evidence docs/templates distinguish HTTP smoke, Browser smoke, environment block, and agent-process miss.

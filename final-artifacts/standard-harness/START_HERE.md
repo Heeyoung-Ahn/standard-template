@@ -70,7 +70,7 @@ npm run harness:validation-report
 - 현재 starter release identity는 `2.6.0`입니다.
 - `npm run harness:v26`은 V2.6 alias입니다.
 - `npm run harness:v25`와 `npm run harness:risk-gate`는 기존 자동화를 위해 유지됩니다.
-- 자세한 변경점은 `reference/artifacts/V2_6_RELEASE_NOTES.md`를 봅니다.
+- maintainer release note는 root repository artifact이며 clean starter payload에는 포함하지 않습니다.
 
 Quick gate는 빠른 lane/browser precheck입니다. packet-aware blocking decision은 `npm run harness:packet-preflight`로 확인합니다.
 

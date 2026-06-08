@@ -7,6 +7,12 @@
 - `harness:v25` remains available for existing automation and keeps the V2.5 gate command surface.
 - `harness:risk-gate` intentionally remains mapped to `v25 gate` for backward compatibility.
 
+## Packaging Boundary
+
+This file is a root maintainer/release artifact. It must not be copied into the clean starter payload at `final-artifacts/standard-harness`.
+
+The starter payload should contain only reusable starter files, runtime code, tests, templates, and reference guides that a new project needs on day one. Maintainer release notes, validation reports, work packets, and pilot debris stay in the root repository.
+
 ## Hardening Summary
 
 - Release metadata now matches the delivered V2.6 starter payload.
@@ -15,7 +21,7 @@
 - Guard output separates command risk, boundary risk, required approval, final decision, and safer alternative.
 - Payload-boundary output includes a mode and scope note so clean-payload checks are not confused with initialized project checks.
 - Non-interactive initialization fails fast when required project goals are missing and prints an exact command shape.
-- Strict/high pilot guidance and regression evidence guidance are part of the reusable reference docs.
+- Strict/high pilot guidance and regression evidence guidance are available as reusable starter reference material.
 
 ## Compatibility Notes
 
@@ -35,9 +41,12 @@ The first command is a quick lane/browser evidence precheck. The second command 
 Before packaging or publishing this starter, run:
 
 ```bash
+cd final-artifacts/standard-harness
 npm test
 npm run harness:validate
 npm run harness:payload-boundary
 ```
+
+For a clean uninitialized starter payload, `harness:validate` and `harness:validation-report` may report bootstrap pending/hold. That state is expected before `harness:init`; it should be documented, not misreported as product verification failure.
 
 For UI or user-facing packet closeout, record both HTTP smoke and Browser smoke separately. HTTP status evidence does not prove Browser/manual smoke by itself.

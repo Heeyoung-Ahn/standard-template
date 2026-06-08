@@ -67,14 +67,15 @@ Problem:
 Required behavior:
 
 - Update payload version metadata to `2.6.0`.
-- Add V2.6 release notes or a release manifest that lists implemented V2.6 changes, compatibility notes, and verification evidence.
+- Add V2.6 release notes or a release manifest in the root maintainer/release docs, not inside the reusable starter payload.
 - Update starter docs that mention the release version.
 - Decide whether the CLI namespace remains `v25` for compatibility or gains a `v26` alias.
 
 Acceptance:
 
 - `final-artifacts/standard-harness/package.json` reports `2.6.0`.
-- A V2.6 release-note artifact exists in the payload.
+- A V2.6 release-note artifact exists in root release docs.
+- The clean starter payload does not contain maintainer release notes.
 - Docs explain the relationship between V2.6 release identity and older command namespaces.
 - Existing `harness:v23`, `harness:v24`, and `harness:v25` commands remain usable unless explicitly deprecated.
 
