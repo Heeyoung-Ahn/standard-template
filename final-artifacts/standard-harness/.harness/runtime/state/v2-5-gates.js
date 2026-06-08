@@ -4,6 +4,7 @@ import path from "node:path";
 import { resolveLaneDecision } from "./lane-classifier.js";
 
 export const V25_SCHEMA_VERSION = "standard-harness-v2.5-gate/v1";
+export const V26_SCHEMA_VERSION = "standard-harness-v2.6-gate/v1";
 
 export function runV25Command({ repoRoot = process.cwd(), args = [] } = {}) {
   const parsed = parseArgs(args);
@@ -39,6 +40,17 @@ export function runV25Command({ repoRoot = process.cwd(), args = [] } = {}) {
   };
 }
 
+export function runV26Command({ repoRoot = process.cwd(), args = [] } = {}) {
+  const result = runV25Command({ repoRoot, args });
+  return {
+    ...result,
+    command: "v26",
+    schemaVersion: result.subcommand === "gate" ? V26_SCHEMA_VERSION : result.schemaVersion,
+    compatibilityAliasFor: "v25",
+    compatibilityNote: "V2.6 keeps V2.5 gate command compatibility while adding release-hardening reporting fields."
+  };
+}
+
 export function runV25GateCommand({ repoRoot = process.cwd(), options = {} } = {}) {
   const changedFiles = parseList(options.files ?? options.changedFiles);
   const profiles = parseList(options.profiles);
@@ -56,7 +68,8 @@ export function runV25GateCommand({ repoRoot = process.cwd(), options = {} } = {
     changedFiles,
     explicitUserFacingImpact: options.userFacingImpact ?? options.userFacing ?? options.userFacingSignal,
     packetUserFacingImpact: packetMetadata.userFacingImpact,
-    browserEvidencePath: options.browserEvidence ?? options.browserEvidencePath ?? options.playwrightReport
+    browserEvidencePath: options.browserEvidence ?? options.browserEvidencePath ?? options.playwrightReport,
+    browserEvidenceStatus: options.browserEvidenceStatus ?? options.browserStatus
   });
   const stage = options.stage ?? "unspecified";
   const browserEvidenceBlocks =
@@ -75,6 +88,11 @@ export function runV25GateCommand({ repoRoot = process.cwd(), options = {} } = {
     command: "v25",
     subcommand: "gate",
     schemaVersion: V25_SCHEMA_VERSION,
+    gateClass: "quick",
+    scopeNote:
+      "Quick gate: focused lane/browser evidence precheck. Run the integrated packet gate before treating this as a final packet decision.",
+    integratedGateCommand: `npm run harness:packet-preflight -- --stage ${stage}`,
+    blockingState: findings.length > 0 ? "blocked" : "clear",
     stage,
     packetPath: options.packet ?? options.packetPath ?? null,
     lane: laneDecision.lane,
@@ -277,6 +295,16 @@ export function runGuardCommand({ options = {} } = {}) {
   const destructiveFindings = detectDestructiveCommand(command);
   const boundarySafe = destructiveFindings.length === 0 || commandTargetsBoundary(command, editBoundary);
   const blocked = destructiveFindings.length > 0 && !boundarySafe;
+  const commandRisk = {
+    level: destructiveFindings.length > 0 ? "destructive" : "normal",
+    findings: destructiveFindings
+  };
+  const boundaryRisk = {
+    level: destructiveFindings.length > 0 && !boundarySafe ? "outside_boundary" : "inside_or_not_applicable",
+    editBoundary,
+    boundarySafe
+  };
+  const finalDecision = blocked ? "block" : "allow";
   return {
     ok: !blocked,
     command: "v25",
@@ -286,7 +314,14 @@ export function runGuardCommand({ options = {} } = {}) {
     editBoundary,
     destructiveFindings,
     boundarySafe,
-    decision: blocked ? "block" : "allow",
+    commandRisk,
+    boundaryRisk,
+    requiredApproval: blocked ? "explicit_destructive_command_approval" : "normal_command_review",
+    finalDecision,
+    saferAlternative: blocked
+      ? "Do not execute this command. Replace it with a scoped, non-destructive command inside the approved edit boundary."
+      : "Proceed only after normal command review.",
+    decision: finalDecision,
     nextAction: blocked
       ? "Do not execute the destructive command outside an approved boundary."
       : "Proceed only after normal command review."
@@ -297,7 +332,8 @@ export function evaluateBrowserEvidenceRequirement({
   changedFiles = [],
   explicitUserFacingImpact = null,
   packetUserFacingImpact = null,
-  browserEvidencePath = null
+  browserEvidencePath = null,
+  browserEvidenceStatus = null
 } = {}) {
   const reasons = [];
   const explicitImpact = normalizeImpact(explicitUserFacingImpact);
@@ -318,15 +354,65 @@ export function evaluateBrowserEvidenceRequirement({
   }
 
   const evidencePath = String(browserEvidencePath ?? "").trim();
+  const requestedStatus = normalizeEvidenceStatus(browserEvidenceStatus);
+  const required = reasons.length > 0;
+  const status = resolveBrowserEvidenceStatus({ required, evidencePath, requestedStatus });
   return {
-    required: reasons.length > 0,
+    required,
     provided: evidencePath.length > 0,
     evidencePath: evidencePath || null,
+    status,
+    allowedStatuses: ["passed", "failed", "not_required", "blocked_environment", "not_run_agent_error"],
+    httpSmokeEquivalent: false,
     reasons,
-    message: reasons.length > 0
-      ? "Browser evidence is required for UI or user-facing changes."
-      : "Browser evidence is not required by the changed-file and user-facing signals."
+    message: browserEvidenceMessage({ required, status })
   };
+}
+
+function resolveBrowserEvidenceStatus({ required, evidencePath, requestedStatus }) {
+  if (!required) {
+    return "not_required";
+  }
+  if (requestedStatus) {
+    return requestedStatus;
+  }
+  return evidencePath ? "passed" : "failed";
+}
+
+function normalizeEvidenceStatus(value) {
+  const normalized = String(value ?? "").trim().toLowerCase().replaceAll("-", "_");
+  if (!normalized) {
+    return null;
+  }
+  const aliases = {
+    pass: "passed",
+    fail: "failed",
+    blocked: "blocked_environment",
+    environment_blocked: "blocked_environment",
+    not_run_agent_error: "not_run_agent_error",
+    agent_error: "not_run_agent_error",
+    not_required: "not_required"
+  };
+  const status = aliases[normalized] ?? normalized;
+  return ["passed", "failed", "not_required", "blocked_environment", "not_run_agent_error"].includes(status)
+    ? status
+    : "failed";
+}
+
+function browserEvidenceMessage({ required, status }) {
+  if (!required) {
+    return "Browser evidence is not required by the changed-file and user-facing signals.";
+  }
+  if (status === "not_run_agent_error") {
+    return "Browser evidence is required, but the agent process did not run the Codex Browser workflow. Do not report this as tool or application failure.";
+  }
+  if (status === "blocked_environment") {
+    return "Browser evidence is required, but the environment blocked browser execution. Record the environment blocker separately from product behavior.";
+  }
+  if (status === "passed") {
+    return "Browser evidence is recorded for this UI or user-facing change.";
+  }
+  return "Browser evidence is required for UI or user-facing changes.";
 }
 
 function classifyBrowserEvidencePath(value) {

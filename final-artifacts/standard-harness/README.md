@@ -31,6 +31,15 @@ npm run harness:context
 
 이 명령들은 reusable starter payload boundary, harness structural/state 상태와 starter consistency를 확인한다. product/feature verification pass는 별도 Tester/Reviewer evidence로 닫는다.
 
+## V2.6 release hardening
+
+- Release note: `reference/artifacts/V2_6_RELEASE_NOTES.md`
+- V2.6 alias: `npm run harness:v26`
+- Backward compatibility: `npm run harness:v25` and `npm run harness:risk-gate` remain available.
+- Quick gate output is a focused precheck; packet-aware final decisions use `npm run harness:packet-preflight`.
+- `harness:payload-boundary` is a clean reusable payload packaging check. Post-init runtime files belong to initialized projects, not release payloads.
+- Browser smoke and HTTP smoke are separate evidence classes. If the agent fails to run the Codex Browser workflow, report `not_run_agent_error` instead of claiming the browser tool or product failed.
+
 ## 이 starter에 남기는 것
 
 - `AGENTS.md`

@@ -64,7 +64,8 @@
     "harness:review-queue": "node .harness/runtime/state/dev05-cli.js v24 review-queue",
     "harness:v24-policy-audit": "node .harness/runtime/state/dev05-cli.js v24 policy-audit",
     "harness:v25": "node .harness/runtime/state/dev05-cli.js v25",
+    "harness:v26": "node .harness/runtime/state/dev05-cli.js v26",
     "harness:risk-gate": "node .harness/runtime/state/dev05-cli.js v25 gate"
   },
-  "version": "2.5.0"
+  "version": "2.6.0"
 }

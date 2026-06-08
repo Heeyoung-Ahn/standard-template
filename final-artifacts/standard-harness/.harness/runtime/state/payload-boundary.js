@@ -29,7 +29,7 @@ function normalizeRelative(relativePath) {
   return relativePath.replaceAll(path.sep, "/").replace(/^\.\//, "");
 }
 
-export function checkPayloadBoundary({ root = process.cwd() } = {}) {
+export function checkPayloadBoundary({ root = process.cwd(), mode = "clean-payload" } = {}) {
   const findings = [];
   for (const forbidden of FORBIDDEN_PATHS) {
     const candidate = path.join(root, forbidden);
@@ -47,10 +47,22 @@ export function checkPayloadBoundary({ root = process.cwd() } = {}) {
 
   return {
     ok: findings.length === 0,
+    mode,
+    scopeNote: scopeNoteForMode(mode),
     payloadRoot: root,
     forbiddenPathCount: findings.length,
     findings
   };
+}
+
+function scopeNoteForMode(mode) {
+  if (mode === "initialized-project") {
+    return "Initialized-project mode: post-init runtime files can exist in a working project, but must not be packaged into the clean reusable starter payload.";
+  }
+  if (mode === "root-repository") {
+    return "Root-repository mode: use this only to inspect packaging boundaries; root operating harness files are not part of the reusable starter payload.";
+  }
+  return "Clean-payload mode: verifies the clean reusable starter payload does not contain maintainer/root-only artifacts or prebuilt runtime state.";
 }
 
 function findGeneratedRuntimeArtifacts(root) {
@@ -79,12 +91,14 @@ function findGeneratedRuntimeArtifacts(root) {
   return findings;
 }
 
-export function runPayloadBoundaryCommand({ root = process.cwd(), json = true } = {}) {
-  const result = checkPayloadBoundary({ root });
+export function runPayloadBoundaryCommand({ root = process.cwd(), json = true, mode = "clean-payload" } = {}) {
+  const result = checkPayloadBoundary({ root, mode });
   const lines = json
     ? [JSON.stringify(result, null, 2)]
     : [
         `Payload boundary: ${result.ok ? "pass" : "fail"}`,
+        `Mode: ${result.mode}`,
+        `Scope: ${result.scopeNote}`,
         `Forbidden findings: ${result.forbiddenPathCount}`,
         ...result.findings.map((finding) => `- ${finding.path}: ${finding.reason}`)
       ];
@@ -92,9 +106,17 @@ export function runPayloadBoundaryCommand({ root = process.cwd(), json = true } 
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
+  const modeArg = process.argv.find((arg) => arg.startsWith("--mode="));
+  const modeIndex = process.argv.indexOf("--mode");
+  const mode = modeArg
+    ? modeArg.slice("--mode=".length)
+    : modeIndex >= 0 && process.argv[modeIndex + 1]
+      ? process.argv[modeIndex + 1]
+      : "clean-payload";
   const { result, output } = runPayloadBoundaryCommand({
     root: process.cwd(),
-    json: !process.argv.includes("--text")
+    json: !process.argv.includes("--text"),
+    mode
   });
   console.log(output);
   process.exitCode = result.ok ? 0 : 1;
