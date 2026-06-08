@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "HarnessState",
+  "type": "object",
+  "properties": {
+    "objective": {
+      "type": "string"
+    },
+    "active_route": {
+      "type": "string"
+    },
+    "active_packet": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "risk_mode": {
+      "enum": [
+        "simple",
+        "standard",
+        "guarded",
+        "regulated"
+      ]
+    },
+    "updated_at": {
+      "type": "string"
+    }
+  }
+}

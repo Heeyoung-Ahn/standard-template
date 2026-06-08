@@ -1,0 +1,20 @@
+{
+  "schema_version": "1.1",
+  "last_updated": "2026-06-08T17:13:21Z",
+  "authority": "Re-entry summary only; not an approval source.",
+  "current_objective": "Use the root Codex Core Harness v1.1 to build and improve the `standard-harness` release artifact at `final-artifacts/standard-harness`.",
+  "active_route": "plan",
+  "next_safe_action": "Implement `V26-PKT-010` against `final-artifacts/standard-harness`.",
+  "active_packets": [],
+  "closed_packet_count": 12,
+  "project_state_digest": "5625fa99c40ca7b8",
+  "handoff_digest": "7be17651d772ec7b",
+  "must_read": [
+    "AGENTS.md",
+    "START_HERE.md",
+    ".harness/state/PROJECT_STATE.md",
+    ".harness/state/TASK_LIST.md",
+    ".harness/state/HANDOFF.md"
+  ],
+  "do_not_use_as_authority": true
+}

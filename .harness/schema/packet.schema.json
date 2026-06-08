@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Codex Core Harness Packet Front Matter",
+  "type": "object",
+  "required": ["packet_id", "packet_type", "title", "risk_mode", "status", "approval_status", "created", "source_refs"],
+  "properties": {
+    "packet_id": {"type": "string"},
+    "packet_type": {"enum": ["work", "review", "security", "context"]},
+    "title": {"type": "string"},
+    "risk_mode": {"enum": ["simple", "standard", "guarded", "regulated"]},
+    "route": {"type": "string"},
+    "status": {"type": "string"},
+    "approval_status": {"enum": ["not_approved", "approved", "rejected", "not_required"]},
+    "created": {"type": "string"},
+    "source_refs": {"type": "array", "items": {"type": "string"}}
+  }
+}

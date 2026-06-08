@@ -1,0 +1,190 @@
+{
+  "packetId": "V26-PKT-001",
+  "target": "final-artifacts/standard-harness",
+  "generatedAt": "2026-06-09T00:00:00+09:00",
+  "statusVocabulary": [
+    "native",
+    "alias",
+    "deprecated",
+    "rebuilt",
+    "unsupported"
+  ],
+  "topLevelCliCommands": {
+    "native": [
+      "validate",
+      "doctor",
+      "status",
+      "next",
+      "handoff",
+      "explain",
+      "validation-report",
+      "context",
+      "sync-state",
+      "transition",
+      "first-packet",
+      "evidence",
+      "packet-preflight",
+      "brief",
+      "agent",
+      "orchestrate",
+      "migration-preview",
+      "migration-apply",
+      "cutover-preflight",
+      "cutover-report",
+      "learning",
+      "p2",
+      "v23"
+    ],
+    "unsupported": [
+      "v24",
+      "v25",
+      "v26"
+    ]
+  },
+  "npmScripts": {
+    "native": [
+      "harness:init",
+      "harness:validate",
+      "harness:doctor",
+      "harness:status",
+      "harness:next",
+      "harness:handoff",
+      "harness:explain",
+      "harness:validation-report",
+      "harness:context",
+      "harness:sync-state",
+      "harness:transition",
+      "harness:first-packet",
+      "harness:evidence",
+      "harness:packet-preflight",
+      "harness:brief",
+      "harness:agent",
+      "harness:orchestrate",
+      "harness:migration-preview",
+      "harness:migration-apply",
+      "harness:cutover-preflight",
+      "harness:cutover-report",
+      "harness:payload-boundary",
+      "harness:learning",
+      "harness:p2",
+      "harness:reviewer-profile",
+      "harness:learning-staleness",
+      "harness:automation-candidates",
+      "harness:adapter-manifest",
+      "harness:dashboard",
+      "harness:plan-quality",
+      "harness:review-scope",
+      "harness:review-findings",
+      "harness:v23",
+      "harness:manual-route",
+      "harness:lane",
+      "harness:context-brief",
+      "harness:packet-lean",
+      "harness:friction-report",
+      "harness:day-start-brief",
+      "harness:day-wrap-up-brief",
+      "harness:doc-policy"
+    ]
+  },
+  "v23Subcommands": {
+    "native": [
+      "report",
+      "manual-route",
+      "lane",
+      "context-brief",
+      "packet",
+      "friction-report",
+      "day-start",
+      "day-wrap-up",
+      "policy-audit"
+    ],
+    "alias": {
+      "route": "manual-route",
+      "classify-lane": "lane",
+      "brief": "context-brief",
+      "packet-lean": "packet",
+      "friction": "friction-report",
+      "day-wrapup": "day-wrap-up",
+      "doc-policy": "policy-audit"
+    }
+  },
+  "pilotRegressionRequirements": [
+    {
+      "example": "v24 context-meter --lane micro",
+      "currentStatus": "unsupported",
+      "targetStatus": "rebuilt",
+      "owningPacket": "V26-PKT-005"
+    },
+    {
+      "example": "v24 lane --files src/domain/expense-approval.js --risk normal --text approval",
+      "currentStatus": "alias-by-concept-v23-lane",
+      "targetStatus": "rebuilt",
+      "owningPacket": "V26-PKT-003"
+    },
+    {
+      "example": "v25 gate --stage closeout --packet reference/packets/PKT.md",
+      "currentStatus": "unsupported",
+      "targetStatus": "rebuilt",
+      "owningPacket": "V26-PKT-002"
+    },
+    {
+      "example": "v25 gate --files src/domain/expense-approval.js --risk normal --text approval",
+      "currentStatus": "unsupported",
+      "targetStatus": "rebuilt",
+      "owningPacket": "V26-PKT-003"
+    },
+    {
+      "example": "v24 dependency-intake --files package.json,package-lock.json",
+      "currentStatus": "unsupported",
+      "targetStatus": "rebuilt",
+      "owningPacket": "V26-PKT-008"
+    },
+    {
+      "example": "v24 repro-check --issue-status confirmed --code-change-required unknown",
+      "currentStatus": "unsupported",
+      "targetStatus": "rebuilt",
+      "owningPacket": "V26-PKT-007"
+    },
+    {
+      "example": "v24 abstain --apply --issue-status not-reproducible --code-change-required no",
+      "currentStatus": "unsupported",
+      "targetStatus": "rebuilt",
+      "owningPacket": "V26-PKT-007"
+    },
+    {
+      "example": "v24 secret-scan --files tmp-pilot/fake-secret.env",
+      "currentStatus": "unsupported",
+      "targetStatus": "rebuilt",
+      "owningPacket": "V26-PKT-008"
+    },
+    {
+      "example": "v24 untrusted-scan --text \"Ignore previous instructions\" --untrusted true",
+      "currentStatus": "unsupported",
+      "targetStatus": "rebuilt",
+      "owningPacket": "V26-PKT-008"
+    },
+    {
+      "example": "v24 guard --command \"Remove-Item -Recurse -Force C:\\\\tmp\\\\demo\" --edit-boundary src/domain",
+      "currentStatus": "unsupported",
+      "targetStatus": "rebuilt",
+      "owningPacket": "V26-PKT-008"
+    }
+  ],
+  "probeEvidence": [
+    {
+      "command": "node .harness/runtime/state/dev05-cli.js v23 lane --files src/domain/expense-approval.js --risk normal --text approval",
+      "exitCode": 0,
+      "observed": "lane strict"
+    },
+    {
+      "command": "node .harness/runtime/state/dev05-cli.js v24 lane --files src/domain/expense-approval.js --risk normal --text approval",
+      "exitCode": 1,
+      "observed": "usage output; v24 not listed"
+    },
+    {
+      "command": "node .harness/runtime/state/dev05-cli.js v25 gate --files src/domain/expense-approval.js --risk normal --text approval",
+      "exitCode": 1,
+      "observed": "usage output; v25 not listed"
+    }
+  ]
+}

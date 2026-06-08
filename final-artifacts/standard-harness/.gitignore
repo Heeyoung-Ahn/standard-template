@@ -1,0 +1,10 @@
+.codex
+.harness/*
+!.harness/runtime/
+!.harness/runtime/**
+!.harness/test/
+!.harness/test/**
+backup/
+.tmp/
+.agents/runtime/reports/
+.agents/runtime/agent-sessions/

@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Codex Core Harness Active Context",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "last_updated",
+    "authority",
+    "current_objective",
+    "active_route",
+    "next_safe_action",
+    "active_packets",
+    "must_read",
+    "do_not_use_as_authority"
+  ],
+  "properties": {
+    "schema_version": {"type": "string"},
+    "last_updated": {"type": "string"},
+    "authority": {"type": "string"},
+    "current_objective": {"type": "string"},
+    "active_route": {"type": "string"},
+    "next_safe_action": {"type": "string"},
+    "active_packets": {"type": "array"},
+    "closed_packet_count": {"type": "integer"},
+    "must_read": {"type": "array", "items": {"type": "string"}},
+    "do_not_use_as_authority": {"type": "boolean"}
+  }
+}

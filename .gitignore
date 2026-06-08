@@ -1,10 +1,6 @@
-.codex
-.harness/*
-!.harness/runtime/
-!.harness/runtime/**
-!.harness/test/
-!.harness/test/**
-backup/
-.tmp/
-.agents/runtime/reports/
-.agents/runtime/agent-sessions/
+__pycache__/
+*.pyc
+.pytest_cache/
+.harness/reports/**/*.tmp
+.harness/packets/active/*.draft.tmp
+.DS_Store

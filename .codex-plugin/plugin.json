@@ -1,0 +1,34 @@
+{
+  "name": "codex-core-harness",
+  "version": "1.1.0",
+  "description": "A lightweight Codex operating harness for planning, execution, review, verification, long-context state, security validation, and compound learning.",
+  "author": {
+    "name": "Harness engineering project"
+  },
+  "license": "Internal/Project-specific",
+  "keywords": [
+    "codex",
+    "harness",
+    "planning",
+    "verification",
+    "compound-learning",
+    "security-review",
+    "long-context",
+    "operator-support"
+  ],
+  "skills": "./.harness/skills/",
+  "interface": {
+    "displayName": "Codex Core Harness v1.1",
+    "shortDescription": "Thin workflow base with approval gates, context JSON, security review, compound memory, and operator UX.",
+    "category": "Coding",
+    "capabilities": [
+      "Read",
+      "Write",
+      "Interactive"
+    ],
+    "defaultPrompt": [
+      "Read AGENTS.md, run harness status, and summarize the current state before acting.",
+      "Create a work packet with source refs, risk mode, acceptance criteria, and verification plan."
+    ]
+  }
+}
