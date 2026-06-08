@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "standard-harness-adapter-manifest/v2.2",
+  "title": "Adapter Manifest v2.2",
+  "type": "object",
+  "required": ["schemaVersion", "target", "adapterBoundary", "commands", "capabilitySafety"],
+  "properties": {
+    "capabilitySafety": {
+      "type": "object",
+      "required": ["ok", "findings"],
+      "properties": {
+        "ok": { "type": "boolean" },
+        "findings": { "type": "array" }
+      }
+    }
+  }
+}

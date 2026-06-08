@@ -36,7 +36,9 @@
     "harness:automation-candidates": "node .harness/runtime/state/dev05-cli.js p2 automation-candidates",
     "harness:adapter-manifest": "node .harness/runtime/state/dev05-cli.js p2 adapter-manifest",
     "harness:dashboard": "node .harness/runtime/state/dev05-cli.js p2 dashboard",
-    "harness:plan-quality": "node .harness/runtime/state/dev05-cli.js p2 plan-quality"
+    "harness:plan-quality": "node .harness/runtime/state/dev05-cli.js p2 plan-quality",
+    "harness:review-scope": "node .harness/runtime/state/dev05-cli.js p2 review-scope",
+    "harness:review-findings": "node .harness/runtime/state/dev05-cli.js p2 review-findings"
   },
-  "version": "2.1.0"
+  "version": "2.2.0"
 }

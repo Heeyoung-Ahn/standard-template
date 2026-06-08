@@ -91,20 +91,22 @@ starter에서는 warning suppression이나 SQLite dependency/runtime 변경을 �
 
 reusable behavior를 바꿀 때는 이 starter 안의 runtime, test, rules, manuals가 서로 같은 계약을 말하는지 함께 확인한다. 설치된 프로젝트 안에 없는 root 전용 유지보수 문서를 기준으로 삼지 않는다.
 
-## Standard Harness v2 additions
+## Standard Harness v2.x additions
 
-This package is version `2.1.0`. See `V2_RELEASE_NOTES.md` for the implemented TDD evidence gate, CSO security review gate, parallel batch safety checks, compound learning command, Node 24 pretest guard, and schema v3 changes.
+This package is version `2.2.0`. See `V2_RELEASE_NOTES.md`, `V2_1_RELEASE_NOTES.md`, and `V2_2_RELEASE_NOTES.md`.
 
+v2.2 keeps the v2.1 conductor surfaces and hardens the evidence imported from Superpowers, GStack CSO, and Compound Engineering: RED/GREEN execution artifacts, CSO phase/confidence/redaction checks, parallel post-merge lifecycle evidence, compound-learning schema checks, review-scope/review-finding validators, and adapter safety diagnostics.
 
-
-## Standard Harness v2.1 P2 conductor commands
+## Standard Harness v2.2 P2 conductor commands
 
 - `npm run harness:p2 -- report --apply`: refresh P2 dashboard, stale-learning index, and automation candidate reports.
 - `npm run harness:reviewer-profile -- --work-item [id] --apply`: recommend specialist reviewers from risk, profile, change zone, changed files, and packet text.
-- `npm run harness:learning-staleness -- --apply`: scan compound learning notes for stale source/file references and expired verification.
+- `npm run harness:learning-staleness -- --apply`: scan compound learning notes for stale source/file references, schema gaps, verification expiry, and duplicate overlap.
 - `npm run harness:automation-candidates -- --apply`: promote repeated manual friction into automation candidates.
-- `npm run harness:adapter-manifest -- --target [agent] --apply`: write a safe cross-tool adapter manifest.
+- `npm run harness:adapter-manifest -- --target [agent] --apply`: write a safe cross-tool adapter manifest and surface secret/path safety diagnostics.
+- `npm run harness:review-scope -- --apply --example`: generate or validate no-mutation review-scope artifacts.
+- `npm run harness:review-findings -- --apply --example`: generate or validate review-finding artifacts with severity/confidence/fingerprint/evidence checks.
 - `npm run harness:dashboard -- --apply`: write the P2 conductor dashboard.
 - `npm run harness:plan-quality -- --packet reference/packets/[packet].md`: run plan-as-code quality checks.
 
-See `V2_1_RELEASE_NOTES.md` and `reference/artifacts/V2_P2_CONDUCTOR_GUIDE.md`.
+See `V2_2_RELEASE_NOTES.md` and `reference/artifacts/V2_P2_CONDUCTOR_GUIDE.md`.
