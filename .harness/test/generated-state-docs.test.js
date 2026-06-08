@@ -1708,14 +1708,14 @@ function seedRepoFiles(repoRoot) {
 function seedMaintainerReleaseFiles(repoRoot, { stale = false } = {}) {
   fs.mkdirSync(path.join(repoRoot, "installer"), { recursive: true });
   fs.mkdirSync(path.join(repoRoot, "packaging"), { recursive: true });
-  fs.mkdirSync(path.join(repoRoot, "reference", "manuals"), { recursive: true });
+  fs.mkdirSync(path.join(repoRoot, "reference", "manuals", "human"), { recursive: true });
   fs.mkdirSync(path.join(repoRoot, "reference", "artifacts"), { recursive: true });
 
   fs.writeFileSync(path.join(repoRoot, "installer", "install-harness.js"), "// harness installer\n", "utf8");
   fs.writeFileSync(path.join(repoRoot, "packaging", "build-windows-exe-installers.js"), "// release build\n", "utf8");
   fs.writeFileSync(path.join(repoRoot, "packaging", "build-release-package.js"), "// release build\n", "utf8");
   fs.writeFileSync(
-    path.join(repoRoot, "reference", "manuals", "HARNESS_MANUAL.md"),
+    path.join(repoRoot, "reference", "manuals", "human", "HARNESS_MANUAL.md"),
     `# Harness Manual\n\n${RELEASE_BASELINE.label} installable harness baseline.\n`,
     "utf8"
   );

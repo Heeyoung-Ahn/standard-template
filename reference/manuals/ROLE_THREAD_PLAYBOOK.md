@@ -1,3 +1,12 @@
+---
+doc_id: ROLE_THREAD_PLAYBOOK
+audience: human
+authority: explanatory
+language: ko
+llm_read_policy: never_auto_read
+default_context: false
+summary_for_llm: reference/manuals/operator/MANUAL_INDEX.md
+---
 # Role Thread Playbook
 
 이 문서는 새 thread를 열 때 어떤 역할과 범위를 줄지 빠르게 정하는 reusable playbook이다.

@@ -1,3 +1,12 @@
+---
+doc_id: AUTOMATION_CATALOG
+audience: human
+authority: explanatory
+language: ko
+llm_read_policy: never_auto_read
+default_context: false
+summary_for_llm: reference/manuals/operator/MANUAL_INDEX.md
+---
 # Automation Catalog
 
 이 문서는 recurring automation을 언제 켜는지 정리한 operator guide다.

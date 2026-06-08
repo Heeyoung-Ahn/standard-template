@@ -8,20 +8,27 @@
 
 ## 처음 보는 사람은 이것만 본다
 
-- `START_HERE.md`
-- `reference/manuals/HARNESS_MANUAL.md`
-
 읽는 순서는 아래로 고정한다.
 
-1. `START_HERE.md`
-2. `reference/manuals/HARNESS_MANUAL.md`
+1. `START_HERE.md` - 사람용 시작 정본
+2. `reference/manuals/human/HARNESS_MANUAL.md` - 사람용 전체 매뉴얼
+3. 필요한 경우 `reference/manuals/human/HARNESS_CONCEPTS.md`, `HOW_TO_RUN_A_PROJECT.md`, `HOW_TO_WRITE_PACKETS.md`
 
-`START_HERE.md`는 5분 안에 kickoff를 열기 위한 문서다.
-`reference/manuals/HARNESS_MANUAL.md`는 실제 운영 기준과 전체 기능 설명을 담은 primary manual이다.
-`README.md`와 `START_HERE.md`는 짧은 진입 pointer이며, smoke 해석과 운영 기준을 복제하거나 대체하지 않는다.
-최초 kickoff부터 매 작업 packet 운영, Tester/Reviewer closeout, deployment/cutover handoff까지의 전체 프로젝트 흐름은 `reference/manuals/HARNESS_MANUAL.md` section 3을 primary guide로 본다.
+`README.md`는 저장소 개요이고, `START_HERE.md`는 사람용 시작 정본이다.
+AI가 준수해야 하는 정본은 `.agents/ssot/*`이며, 사람용 장문 매뉴얼은 LLM 자동 참조 대상이 아니다.
+최초 kickoff부터 매 작업 packet 운영, Tester/Reviewer closeout, deployment/cutover handoff까지의 전체 프로젝트 흐름은 `reference/manuals/human/HARNESS_MANUAL.md`를 사람용 primary guide로 본다.
 
-이 starter는 새 프로젝트가 바로 kickoff할 수 있는 파일만 남긴다. maintainer 전용 generated output이나 empty placeholder directory는 starter 기본 payload로 두지 않는다.
+## 기본 smoke 명령
+
+```bash
+npm install
+npm test
+npm run harness:validate
+npm run harness:status
+npm run harness:context
+```
+
+이 명령들은 harness structural/state 상태와 starter consistency를 확인한다. product/feature verification pass는 별도 Tester/Reviewer evidence로 닫는다.
 
 ## 이 starter에 남기는 것
 
@@ -32,7 +39,7 @@
 - `reference/*` 중 starter가 실제로 쓰는 reusable 자료
 - `README.md`
 - `START_HERE.md`
-- `reference/manuals/HARNESS_MANUAL.md`
+- `reference/manuals/human/HARNESS_MANUAL.md`
 - `INIT_STANDARD_HARNESS.cmd`
 - `package.json`
 
@@ -54,59 +61,3 @@
 repo-local `.harness/operating_state.sqlite`는 starter seed가 아니라 generated-only runtime state다. 새 프로젝트에서는 `INIT_STANDARD_HARNESS.cmd` 또는 `npm run harness:init`가 현재 repo 기준으로 새 sqlite state를 만든다.
 
 `.agents/skills/*`는 active operational skill surface로 남기고, `reference/skills/*`는 optional reference library로 유지한다. 현재 baseline에서는 optional skill deletion/consolidation을 하지 않는다.
-
-`.agents/runtime/governance_controls.json`은 optional governance가 필요할 때까지 dormant placeholder로만 남긴다. `.harness/runtime/state/open-planner-packet.js`는 maintainer나 Planner가 packet을 열 때 쓰는 helper이며 일반 kickoff 필수 입력은 아니다.
-
-## 첫 사용 순서
-
-1. 가능하면 maintainer repo installer나 release bootstrapper가 호출하는 `installer/install-harness.js` contract로 새 프로젝트를 생성한다.
-2. 수동 설치라면 starter payload의 **내용물 전체**를 새 프로젝트 레포 루트에 복사한다.
-3. Node.js 24 이상이 설치되어 있는지 확인한다.
-4. 프로젝트 루트에서 `INIT_STANDARD_HARNESS.cmd` 또는 `npm run harness:init`를 실행한다.
-5. `START_HERE.md`를 따라 kickoff baseline을 만든다.
-
-처음 사용하는 사람의 목표는 위 순서만 읽고 `30분 이내`에 `harness:init`와 첫 상태 점검까지 도달하는 것이다.
-
-copied starter 직후 generated `ACTIVE_CONTEXT.*`와 `VALIDATION_REPORT.*`가 없는 상태는 정상이다.
-`CURRENT_STATE.md`와 `TASK_LIST.md`는 init 전까지 starter placeholder일 수 있다.
-`DECISION_LOG.md`, `HANDOFF_ARCHIVE.md`, `REVIEW_REPORT.md`, `WALKTHROUGH.md`, `reference/artifacts/daily/*`도 실제 task가 필요해질 때 프로젝트 안에 생성하는 것이 정상이다.
-
-초기화가 끝나면 starter placeholder가 프로젝트 전용 내용으로 바뀌고 `.harness/operating_state.sqlite`, generated docs, `ACTIVE_CONTEXT.*`가 새 프로젝트 기준으로 생성된다.
-
-copied starter의 최소 smoke baseline은 아래 순서다.
-
-1. `npm run harness:init`
-2. `npm test`
-3. `npm run harness:validate`
-4. `npm run harness:status`
-5. `npm run harness:context`
-
-검증 리포트를 파일로 남겨야 하면 `npm run harness:validation-report`를 추가로 실행한다.
-Node SQLite `ExperimentalWarning`이 출력되더라도 명령이 통과하면 현재 Node 24 baseline에서는 known acceptable warning으로 본다.
-starter에서는 warning suppression이나 SQLite dependency/runtime 변경을 하지 않는다.
-
-제품 코드는 `src/`, `app/`, `backend/`, `frontend/`, `server/` 등 프로젝트가 원하는 경로를 자유롭게 선택할 수 있다. 하네스 구현은 `.harness/runtime/`과 `.harness/test/`에 격리되어 있다.
-
-## 유지보수자에게
-
-reusable behavior를 바꿀 때는 이 starter 안의 runtime, test, rules, manuals가 서로 같은 계약을 말하는지 함께 확인한다. 설치된 프로젝트 안에 없는 root 전용 유지보수 문서를 기준으로 삼지 않는다.
-
-## Standard Harness v2.x additions
-
-This package is version `2.2.0`. See `V2_RELEASE_NOTES.md`, `V2_1_RELEASE_NOTES.md`, and `V2_2_RELEASE_NOTES.md`.
-
-v2.2 keeps the v2.1 conductor surfaces and hardens the evidence imported from Superpowers, GStack CSO, and Compound Engineering: RED/GREEN execution artifacts, CSO phase/confidence/redaction checks, parallel post-merge lifecycle evidence, compound-learning schema checks, review-scope/review-finding validators, and adapter safety diagnostics.
-
-## Standard Harness v2.2 P2 conductor commands
-
-- `npm run harness:p2 -- report --apply`: refresh P2 dashboard, stale-learning index, and automation candidate reports.
-- `npm run harness:reviewer-profile -- --work-item [id] --apply`: recommend specialist reviewers from risk, profile, change zone, changed files, and packet text.
-- `npm run harness:learning-staleness -- --apply`: scan compound learning notes for stale source/file references, schema gaps, verification expiry, and duplicate overlap.
-- `npm run harness:automation-candidates -- --apply`: promote repeated manual friction into automation candidates.
-- `npm run harness:adapter-manifest -- --target [agent] --apply`: write a safe cross-tool adapter manifest and surface secret/path safety diagnostics.
-- `npm run harness:review-scope -- --apply --example`: generate or validate no-mutation review-scope artifacts.
-- `npm run harness:review-findings -- --apply --example`: generate or validate review-finding artifacts with severity/confidence/fingerprint/evidence checks.
-- `npm run harness:dashboard -- --apply`: write the P2 conductor dashboard.
-- `npm run harness:plan-quality -- --packet reference/packets/[packet].md`: run plan-as-code quality checks.
-
-See `V2_2_RELEASE_NOTES.md` and `reference/artifacts/V2_P2_CONDUCTOR_GUIDE.md`.

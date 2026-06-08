@@ -1429,7 +1429,7 @@ function validateStarterSync(repoRoot, findings) {
     ".harness/test/operating-state-store.test.js",
     ".harness/test/profile-aware-validator-fixtures.js",
     "reference/README.md",
-    "reference/manuals/HARNESS_MANUAL.md",
+    "reference/manuals/human/HARNESS_MANUAL.md",
     "reference/packets/PKT-01_WORK_ITEM_PACKET_TEMPLATE.md",
     "reference/profiles/README.md",
     "reference/artifacts/LEGACY_SYSTEM_INTAKE.md",

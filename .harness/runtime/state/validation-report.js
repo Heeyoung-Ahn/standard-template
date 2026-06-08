@@ -97,11 +97,11 @@ const SECURITY_REVIEW_RELEASE_ARTIFACT_PATHS = [
   "installer/INSTALL_HARNESS.cmd",
   "packaging/build-release-package.js",
   "packaging/build-windows-exe-installers.js",
-  "reference/manuals/HARNESS_MANUAL.md",
+  "reference/manuals/human/HARNESS_MANUAL.md",
   "standard-template/AGENTS.md",
   "standard-template/README.md",
   "standard-template/START_HERE.md",
-  "standard-template/reference/manuals/HARNESS_MANUAL.md",
+  "standard-template/reference/manuals/human/HARNESS_MANUAL.md",
   "standard-template/INIT_STANDARD_HARNESS.cmd"
 ];
 

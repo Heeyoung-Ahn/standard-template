@@ -28,7 +28,7 @@ const VALID_DELIVERY_ROUTE_MODES = new Set(["orchestrated-closeout", "role-by-ro
 const REVIEW_REPORT_PATH = "reference/artifacts/REVIEW_REPORT.md";
 const REVIEW_REPORT_EXCERPT_DIR = ".agents/runtime/review-report-excerpts";
 const DEFAULT_FALLBACK_ONLY_READS = [
-  "reference/manuals/HARNESS_MANUAL.md",
+  "reference/manuals/human/HARNESS_MANUAL.md",
   ".agents/artifacts/CURRENT_STATE.md",
   ".agents/artifacts/TASK_LIST.md",
   REVIEW_REPORT_PATH

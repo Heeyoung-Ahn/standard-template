@@ -1,0 +1,14 @@
+{
+  "schemaVersion": "standard-harness-v2.3-lean-conductor/v1",
+  "generatedAt": "2026-06-08T08:04:27.315Z",
+  "lane": "standard",
+  "routeReadCount": 3,
+  "routeTargetTokens": 3000,
+  "humanManualCount": 14,
+  "humanManualBytes": 183064,
+  "ssotCount": 7,
+  "ssotBytes": 7821,
+  "estimatedHumanManualTokens": 45766,
+  "estimatedSsotTokens": 1956,
+  "frictionRisks": []
+}

@@ -1,3 +1,12 @@
+---
+doc_id: CLOUD_LOCAL_MERGE_PLAYBOOK
+audience: human
+authority: explanatory
+language: ko
+llm_read_policy: never_auto_read
+default_context: false
+summary_for_llm: reference/manuals/operator/MANUAL_INDEX.md
+---
 # Cloud And Local Merge Playbook
 
 이 문서는 cloud/local 병렬 작업을 어떻게 안전하게 합칠지 설명하는 reusable playbook이다.

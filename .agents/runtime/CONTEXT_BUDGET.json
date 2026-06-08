@@ -1,0 +1,23 @@
+{
+  "schemaVersion": "standard-harness-v2.3-context-budget/v1",
+  "defaultReadSetMaxDocuments": 3,
+  "budgets": {
+    "micro": 800,
+    "docs-only": 800,
+    "light": 1500,
+    "standard": 3000,
+    "strict": 6000,
+    "release": 6000,
+    "investigation": 4000
+  },
+  "neverAutoRead": [
+    "START_HERE.md",
+    "reference/manuals/human/**",
+    "reference/manuals/full/**",
+    "reference/manuals/*GUIDE*.md",
+    "reference/manuals/*PLAYBOOK*.md",
+    "reference/manuals/CLOUD_LOCAL_MERGE_PLAYBOOK.md",
+    "reference/manuals/AUTOMATION_CATALOG.md"
+  ],
+  "rawEvidencePolicy": "read digest first; open raw logs only on fail, unknown, mismatch, or explicit human request"
+}

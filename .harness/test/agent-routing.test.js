@@ -33,8 +33,8 @@ test("role brief uses compact context and keeps large manuals fallback-only", ()
   assert.equal(result.ok, true);
   assert.equal(result.brief.role, "developer");
   assert.equal(result.brief.contextPolicy.independentSession, true);
-  assert.equal(result.brief.defaultReadExclusions.includes("reference/manuals/HARNESS_MANUAL.md"), true);
-  assert.equal(result.brief.requiredSsot.includes("reference/manuals/HARNESS_MANUAL.md"), false);
+  assert.equal(result.brief.defaultReadExclusions.includes("reference/manuals/human/HARNESS_MANUAL.md"), true);
+  assert.equal(result.brief.requiredSsot.includes("reference/manuals/human/HARNESS_MANUAL.md"), false);
   assert.equal(result.brief.readSetMetrics.defaultReadSet.broadCompatibilityViewsIncluded, false);
   assert.equal(result.brief.readSetMetrics.fallbackReadSet.fileCount, 0);
   assert.equal(result.brief.readSetMetrics.baselineComparison.reductionSatisfied, true);

@@ -38,7 +38,16 @@
     "harness:dashboard": "node .harness/runtime/state/dev05-cli.js p2 dashboard",
     "harness:plan-quality": "node .harness/runtime/state/dev05-cli.js p2 plan-quality",
     "harness:review-scope": "node .harness/runtime/state/dev05-cli.js p2 review-scope",
-    "harness:review-findings": "node .harness/runtime/state/dev05-cli.js p2 review-findings"
+    "harness:review-findings": "node .harness/runtime/state/dev05-cli.js p2 review-findings",
+    "harness:v23": "node .harness/runtime/state/dev05-cli.js v23",
+    "harness:manual-route": "node .harness/runtime/state/dev05-cli.js v23 manual-route",
+    "harness:lane": "node .harness/runtime/state/dev05-cli.js v23 lane",
+    "harness:context-brief": "node .harness/runtime/state/dev05-cli.js v23 context-brief",
+    "harness:packet-lean": "node .harness/runtime/state/dev05-cli.js v23 packet",
+    "harness:friction-report": "node .harness/runtime/state/dev05-cli.js v23 friction-report",
+    "harness:day-start-brief": "node .harness/runtime/state/dev05-cli.js v23 day-start",
+    "harness:day-wrap-up-brief": "node .harness/runtime/state/dev05-cli.js v23 day-wrap-up",
+    "harness:doc-policy": "node .harness/runtime/state/dev05-cli.js v23 policy-audit"
   },
-  "version": "2.2.0"
+  "version": "2.3.0"
 }
