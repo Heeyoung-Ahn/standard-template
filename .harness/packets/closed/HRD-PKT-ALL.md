@@ -67,7 +67,7 @@ The deliverable is a V2.6-identifiable starter payload with clearer release note
 - [x] Non-interactive init behavior is deterministic and documented.
 - [x] Regression pilot guidance covers roles, CRUD, approval transitions, RBAC, audit log, CSV export, and no-change investigation.
 - [x] Root and payload verification commands pass.
-- [ ] Changes are committed and pushed to GitHub.
+- [x] Changes are committed and pushed to GitHub.
 
 ## 6. Implementation plan
 
