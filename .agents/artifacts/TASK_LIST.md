@@ -1,0 +1,28 @@
+# Task List
+
+## Current Release Target
+- Close the kickoff baseline so the first approved project packet can open safely
+
+## Active Locks
+| Task ID | Scope | Owner | Status | Started At | Notes |
+|---|---|---|---|---|---|
+| - | None | - | clear | - | Starter is waiting for initialization. |
+
+## Active Tasks
+| Task ID | Title | Scope | Owner | Status | Priority | Depends On | Verification |
+|---|---|---|---|---|---|---|---|
+| BOOT-00 | Initialize copied starter | starter bootstrap | project operator | starter_pending | P0 | `INIT_STANDARD_HARNESS.cmd` or `npm run harness:init` | generated docs and validation guidance |
+- Run `INIT_STANDARD_HARNESS.cmd` or `npm run harness:init` before real work begins.
+
+## Blocked Tasks
+| Task ID | Blocker | Owner | Status | Unblock Condition | Verification |
+|---|---|---|---|---|---|
+| - | None | - | clear | - | - |
+
+## Completed Tasks
+| Task ID | Title | Completed At | Verification | Notes |
+|---|---|---|---|---|
+| - | None | - | - | - |
+
+## Handoff Log
+- No handoff has been recorded yet.

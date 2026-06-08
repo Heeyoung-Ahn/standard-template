@@ -1,0 +1,28 @@
+{
+  "schemaVersion": "standard-harness-agent-capability-registry/v1",
+  "local_files": {
+    "enabled": true,
+    "evidence_required": "changed file list and artifact path"
+  },
+  "git_operations": {
+    "enabled": true,
+    "allowed": ["status", "diff", "log", "branch", "worktree"],
+    "restricted": ["push", "force-push", "reset --hard", "clean -fdx"]
+  },
+  "terminal_logs": {
+    "enabled": true,
+    "evidence_required": "command and output excerpt"
+  },
+  "browser_ui": {
+    "enabled": "profile-dependent",
+    "evidence_required": "screenshot, trace, or manual observation note"
+  },
+  "playwright": {
+    "enabled": "profile-dependent",
+    "evidence_required": "test report path or trace path"
+  },
+  "sentry_logs": {
+    "enabled": "project-dependent",
+    "evidence_required": "incident, issue, or log reference"
+  }
+}

@@ -1,0 +1,361 @@
+import path from "node:path";
+
+import { writeActiveContext } from "./active-context.js";
+import { runContextRepair } from "./context-repair.js";
+import { createOperatingStateStore, DEFAULT_DB_PATH } from "./operating-state-store.js";
+import {
+  applyMigration,
+  buildMigrationPreview,
+  buildRoleBriefCommand,
+  buildHarnessStatus,
+  explainCurrentBlockers,
+  recommendNextAction,
+  resolveHandoff,
+  runStateSync,
+  runTransition,
+  runDoctor,
+  runAgentCommand,
+  runCutoverPreflight,
+  runOrchestrateCommand,
+  runValidator,
+  writeCutoverReport,
+  writeValidationReport
+} from "./dev05-tooling.js";
+import { runEvidenceCommand, runFirstPacketCommand } from "./fresh-start-helpers.js";
+import { runLearningCommand } from "./compound-learning.js";
+import { runP2Command } from "./v2-p2-conductor.js";
+import { runPacketPreflightCommand } from "./packet-preflight.js";
+
+const command = process.argv[2];
+const repoRoot = process.env.REPO_ROOT ?? process.cwd();
+const outputDir = repoRoot;
+const dbPath = process.env.HARNESS_DB_PATH ?? DEFAULT_DB_PATH;
+
+const commands = {
+  validate: () => runValidator({ repoRoot, outputDir, dbPath }),
+  doctor: () => runDoctor({ repoRoot, outputDir, dbPath }),
+  status: () => buildHarnessStatus({ repoRoot, outputDir, dbPath }),
+  next: () => recommendNextAction({ repoRoot, outputDir, dbPath }),
+  handoff: () => resolveHandoff({ repoRoot, outputDir, dbPath }),
+  explain: () => explainCurrentBlockers({ repoRoot, outputDir, dbPath }),
+  "validation-report": () => writeValidationReport({ repoRoot, outputDir, dbPath }),
+  context: () => writeContext({ repoRoot, outputDir, dbPath, args: process.argv.slice(3) }),
+  "sync-state": () => runStateSync({ repoRoot, outputDir, dbPath }),
+  transition: () => runTransition({ repoRoot, outputDir, dbPath, args: process.argv.slice(3) }),
+  "first-packet": () => runFirstPacketCommand({ repoRoot, outputDir, dbPath, args: process.argv.slice(3) }),
+  evidence: () => runEvidenceCommand({ repoRoot, outputDir, dbPath, args: process.argv.slice(3) }),
+  "packet-preflight": () => runPacketPreflightCommand({ repoRoot, dbPath, args: process.argv.slice(3) }),
+  brief: () => buildRoleBriefCommand({ repoRoot, outputDir, dbPath, args: process.argv.slice(3) }),
+  agent: () => runAgentCommand({ repoRoot, outputDir, dbPath, args: process.argv.slice(3) }),
+  orchestrate: () => runOrchestrateCommand({ repoRoot, outputDir, dbPath, args: process.argv.slice(3) }),
+  "migration-preview": () => buildMigrationPreview({ repoRoot, dbPath }),
+  "migration-apply": () => applyMigration({ repoRoot, dbPath }),
+  "cutover-preflight": () => runCutoverPreflight({ repoRoot, outputDir, dbPath }),
+  "cutover-report": () => writeCutoverReport({ repoRoot, outputDir, dbPath }),
+  learning: () => runLearningCommand({ repoRoot, outputDir, dbPath, args: process.argv.slice(3) }),
+  p2: () => runP2Command({ repoRoot, outputDir, dbPath, args: process.argv.slice(3) })
+};
+
+if (!command || !commands[command]) {
+  process.stderr.write(
+    "Usage: node .harness/runtime/state/dev05-cli.js <validate|doctor|status|next|handoff|explain|validation-report|context|sync-state|transition|first-packet|evidence|packet-preflight|brief|agent|orchestrate|migration-preview|migration-apply|cutover-preflight|cutover-report|learning|p2>\n"
+  );
+  process.exit(1);
+}
+
+const result = commands[command]();
+process.stdout.write(`${formatResult(result)}\n`);
+process.exit(result.ok === false || result.cutoverReady === false ? 1 : 0);
+
+function formatResult(result) {
+  if (["doctor", "status", "next", "handoff", "explain", "validation-report", "context", "context --repair", "sync-state", "transition", "first-packet", "evidence", "packet-preflight", "brief", "agent", "orchestrate", "learning", "p2"].includes(result.command)) {
+    return `${formatHumanSummary(result)}\n\n${JSON.stringify(result, null, 2)}`;
+  }
+
+  return JSON.stringify(result, null, 2);
+}
+
+function formatHumanSummary(result) {
+  if (result.command === "doctor") {
+    return [
+      "Harness Doctor",
+      `- Result: ${result.ok ? "pass" : "fail"}`,
+      `- Summary: ${result.summary}`,
+      `- Next action: ${result.nextAction}`
+    ].join("\n");
+  }
+
+  if (result.command === "status") {
+    const lastHandoff = result.handoff
+      ? `${result.handoff.createdAt} ${result.handoff.fromRole} -> ${result.handoff.toRole} | ${result.handoff.summary}`
+      : "none recorded";
+    const assignment = result.assignment
+      ? `${result.assignment.owner}: [${result.assignment.workItemId}] ${result.assignment.title} (${result.assignment.status}${formatRouteSummary(result.assignment)})${formatOperatorSummary(result.assignment)}`
+      : "none";
+    return [
+      "Harness Status",
+      `- Stage: ${result.stage}`,
+      `- Gate: ${result.gateState}`,
+      `- Focus: ${result.focus}`,
+      `- Last handoff: ${lastHandoff}`,
+      `- Current assignment: ${assignment}`,
+      `- Next owner: ${result.nextOwner ?? "unassigned"}`,
+      `- Open blockers: ${result.openBlockers}`,
+      `- Open decisions: ${result.openDecisions}`,
+      `- Harness state validation: ${result.technicalValidation.ok ? "pass" : "fail"} (${result.technicalValidation.blockingFindingCount} blocker(s); runtime validation ready: ${result.technicalValidation.runtimeValidationReady ? "yes" : "no"}; not product verification)`,
+      `- Workflow gate: ${result.workflowGate.status}, ${result.workflowGate.detail}`,
+      `- Next action: ${result.nextAction}`
+    ].join("\n");
+  }
+
+  if (result.command === "next") {
+    const nextTask = result.nextTask
+      ? `[${result.nextTask.workItemId}] ${result.nextTask.title} (${result.nextTask.status})`
+      : "none";
+    return [
+      "Harness Next",
+      `- Validation: ${result.validation.ok ? "pass" : "fail"}`,
+      `- Next owner: ${result.nextOwner ?? "unassigned"}`,
+      `- Next task: ${nextTask}`,
+      `- Next action: ${result.nextAction}`
+    ].join("\n");
+  }
+
+  if (result.command === "handoff") {
+    const nextTask = result.nextTask
+      ? `[${result.nextTask.workItemId}] ${result.nextTask.title} (${result.nextTask.status})`
+      : "none";
+    return [
+      "Harness Handoff",
+      `- Result: ${result.ok ? "ready" : result.routeStatus}`,
+      `- Next owner: ${result.nextOwner ?? "unassigned"}`,
+      `- Route: ${result.workflow}`,
+      `- Resolved by: ${result.resolvedBy}`,
+      `- Next task: ${nextTask}`,
+      `- Command hint: ${result.commandHints.npm} | ${result.commandHints.portable}`,
+      `- Next action: ${result.nextAction}`
+    ].join("\n");
+  }
+
+  if (result.command === "explain") {
+    return [
+      "Harness Explain",
+      `- Result: ${result.ok ? "no blockers" : "blocked"}`,
+      `- Summary: ${result.summary}`,
+      `- Next action: ${result.nextAction}`
+    ].join("\n");
+  }
+
+  if (result.command === "transition") {
+    const mode = result.apply ? "apply" : "preview";
+    return [
+      "Harness Transition",
+      `- Mode: ${mode}`,
+      `- Result: ${result.ok ? "pass" : "fail"}`,
+      `- Transition: ${result.transition}`,
+      `- Work item: ${result.workItemId}`,
+      `- From/To: ${result.fromOwner} -> ${result.toOwner}`,
+      `- Status: ${result.status}`,
+      `- Gate profile: ${result.gateProfile ?? "not declared"}`,
+      ...(result.apply
+        ? [
+            `- Refresh command: ${result.refreshCommand ?? "npm run harness:sync-state"}`,
+            `- Refresh order: validate -> validation-report -> context -> status`
+          ]
+        : []),
+      `- Next action: ${result.nextAction ?? "none"}`
+    ].join("\n");
+  }
+
+  if (result.command === "first-packet") {
+    return [
+      "Harness First Packet",
+      `- Mode: ${result.apply ? "apply" : "preview"}`,
+      `- Result: ${result.ok ? "pass" : "fail"}`,
+      `- Work item: ${result.workItemId ?? "missing"}`,
+      `- Packet: ${result.packetPath ?? "missing"}`,
+      `- Placeholder reconcile: ${result.placeholderItems?.length ?? 0}`,
+      `- Next action: ${result.nextAction ?? "none"}`
+    ].join("\n");
+  }
+
+  if (result.command === "evidence") {
+    return [
+      "Harness Evidence",
+      `- Mode: ${result.apply ? "apply" : "preview"}`,
+      `- Result: ${result.ok ? "pass" : "fail"}`,
+      `- Type: ${result.type ?? "missing"}`,
+      `- Work item: ${result.workItemId ?? "missing"}`,
+      `- Target: ${result.targetPath ?? "missing"}`,
+      `- Product commands: ${result.productCommands?.length ?? result.productResults?.length ?? 0}`,
+      `- Next action: ${result.nextAction ?? "none"}`
+    ].join("\n");
+  }
+
+  if (result.command === "packet-preflight") {
+    return [
+      "Harness Packet Preflight",
+      `- Result: ${result.ok ? "pass" : "fail"}`,
+      `- Stage: ${result.stage}`,
+      `- Disposition: ${result.disposition}`,
+      `- Work item: ${result.workItemId ?? "missing"}`,
+      `- Packet: ${result.packetPath ?? "missing"}`,
+      `- Ready For Code: ${result.readyForCode ?? "missing"}`,
+      `- Risk: declared=${result.risk?.declared ?? "unknown"}; derived=${result.risk?.derived ?? "unknown"}; effective=${result.risk?.effective ?? "unknown"}`,
+      `- Risk trigger: ${result.risk?.triggerReason ?? "unknown"}`,
+      `- Enum diagnostics: ${result.enumDiagnostics?.length ?? 0}`,
+      `- Next action: ${result.nextAction ?? "none"}`
+    ].join("\n");
+  }
+
+  if (result.command === "brief") {
+    return [
+      "Harness Role Brief",
+      `- Result: ${result.ok ? "pass" : "fail"}`,
+      `- Work item: ${result.workItemId ?? "unknown"}`,
+      `- Role: ${result.role ?? "unknown"}`,
+      `- Brief: ${result.briefPath ?? "not written"}`
+    ].join("\n");
+  }
+
+  if (result.command === "agent") {
+    return [
+      "Harness Agent",
+      `- Result: ${result.ok ? "pass" : "fail"}`,
+      `- Work item: ${result.workItemId ?? "unknown"}`,
+      `- Role: ${result.role ?? "unknown"}`,
+      `- Session: ${result.sessionId ?? "not-created"}`,
+      `- Output: ${result.outputPath ?? "not-written"}`
+    ].join("\n");
+  }
+
+  if (result.command === "orchestrate") {
+    return [
+      "Harness Orchestrate",
+      `- Result: ${result.ok ? "pass" : "fail"}`,
+      `- Work item: ${result.workItemId ?? "unknown"}`,
+      `- Route job: ${result.routeJob?.routeJobId ?? "not-created"}`,
+      `- Sessions: ${result.sessions?.length ?? 0}`
+    ].join("\n");
+  }
+
+  if (result.command === "learning") {
+    return [
+      "Harness Learning",
+      `- Mode: ${result.apply ? "apply" : "preview"}`,
+      `- Result: ${result.ok ? "pass" : "fail"}`,
+      `- Solution: ${result.solutionId ?? "missing"}`,
+      `- Output: ${result.solutionPath ?? "not planned"}`,
+      `- Written: ${result.written ? "yes" : "no"}`
+    ].join("\n");
+  }
+
+
+  if (result.command === "p2") {
+    return [
+      "Harness P2 Conductor",
+      `- Subcommand: ${result.subcommand ?? "report"}`,
+      `- Result: ${result.ok ? "pass" : "fail"}`,
+      `- Apply: ${result.apply ? "yes" : "no"}`,
+      `- Next action: ${result.nextAction ?? result.message ?? "none"}`
+    ].join("\n");
+  }
+
+  if (result.command === "context") {
+    return [
+      "Harness Context",
+      `- JSON: ${result.jsonPath}`,
+      `- Markdown: ${result.markdownPath}`,
+      `- Current task: ${result.context.activeTask?.workItemId ?? "none"}`,
+      `- Next workflow: ${result.context.nextWork.workflow ?? "manual_selection_required"}`,
+      `- Next action: ${result.context.nextWork.action}`
+    ].join("\n");
+  }
+
+  if (result.command === "context --repair") {
+    return [
+      "Harness Context Repair",
+      `- Confidence: ${result.confidence}`,
+      `- Report: ${result.reportPath}`,
+      `- Latest pointer: ${result.latestReportPath}`,
+      `- Validation: ${result.report.validationStatus}`,
+      `- Regenerated: ${result.report.regeneratedArtifacts.length}`,
+      `- Authority mutation: ${result.report.authorityMutation ? "yes" : "no"}`,
+      `- DB mutation: ${result.report.dbMutation}`,
+      `- Next action: ${result.nextAction}`
+    ].join("\n");
+  }
+
+  if (result.command === "sync-state") {
+    return [
+      "Harness Sync State",
+      `- Result: ${result.ok ? "pass" : "fail"}`,
+      `- Ordered steps: ${result.orderedSteps.join(" -> ")}`,
+      `- Validate: ${result.steps[0].ok ? "pass" : "fail"}`,
+      `- Validation report: ${result.steps[1].ok ? result.steps[1].gateDecision : "fail"}`,
+      `- Context: ${result.steps[2].ok ? "pass" : "fail"}`,
+      `- Status: ${result.steps[3].ok ? "pass" : "fail"}`,
+      `- Failed step: ${result.failedStep ?? "none"}`,
+      ...(result.convergenceNote ? [`- Convergence note: ${result.convergenceNote}`] : []),
+      `- Harness state validation: ${result.technicalValidation.ok ? "pass" : "fail"} (${result.technicalValidation.blockingFindingCount} blocker(s); runtime validation ready: ${result.technicalValidation.runtimeValidationReady ? "yes" : "no"}; not product verification)`,
+      `- Workflow gate: ${result.workflowGate.status}, ${result.workflowGate.detail}`,
+      `- Next command: ${result.nextCommand ?? "none"}`,
+      `- Scope: ${result.scopeNote}`,
+      `- Next action: ${result.nextAction}`
+    ].join("\n");
+  }
+
+  return [
+    "Harness Validation Report",
+    `- Result: ${result.ok ? "pass" : "fail"}`,
+    "- Scope: harness structural/state validation only; product/feature verification evidence remains Tester/Reviewer/product-specific acceptance.",
+    `- Markdown: ${result.markdownPath}`,
+    `- JSON: ${result.jsonPath}`,
+    `- Gate decision: ${result.report.gateDecision}`,
+    `- Next action: ${result.report.nextAction}`
+  ].join("\n");
+}
+
+function writeContext({ repoRoot, outputDir, dbPath, args = [] }) {
+  if (args.includes("--repair")) {
+    return runContextRepair({ repoRoot, outputDir, dbPath });
+  }
+
+  const resolvedDbPath = path.isAbsolute(dbPath) ? dbPath : path.resolve(repoRoot, dbPath);
+  const validation = runValidator({ repoRoot, outputDir, dbPath });
+  const store = createOperatingStateStore({ dbPath: resolvedDbPath });
+  try {
+    return writeActiveContext({ store, repoRoot, outputDir, validation });
+  } finally {
+    store.close();
+  }
+}
+
+function formatOperatorSummary(assignment) {
+  if (!assignment?.activeOperatorId && !assignment?.activeOperatorLabel) {
+    return "";
+  }
+
+  const operatorLabel = assignment.activeOperatorLabel ?? assignment.activeOperatorId;
+  if (
+    assignment.activeOperatorId &&
+    assignment.activeOperatorLabel &&
+    assignment.activeOperatorLabel !== assignment.activeOperatorId
+  ) {
+    return ` / operator ${operatorLabel} (${assignment.activeOperatorId})`;
+  }
+  return ` / operator ${operatorLabel}`;
+}
+
+function formatRouteSummary(assignment) {
+  if (!assignment?.chosenRouteClass) {
+    return "";
+  }
+  if (
+    assignment.requestedRouteClass &&
+    assignment.requestedRouteClass !== assignment.chosenRouteClass
+  ) {
+    return ` / route ${assignment.chosenRouteClass}; requested ${assignment.requestedRouteClass}`;
+  }
+  return ` / route ${assignment.chosenRouteClass}`;
+}

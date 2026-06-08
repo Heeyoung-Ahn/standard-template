@@ -1,0 +1,83 @@
+{
+  "schemaVersion": 3,
+  "schemaRole": "compatibility_summary",
+  "engine": "sqlite",
+  "defaultDbPath": ".harness/operating_state.sqlite",
+  "authoritySource": ".harness/runtime/state/operating_state.schema.json",
+  "tables": [
+    {
+      "name": "release_state",
+      "kind": "mutable"
+    },
+    {
+      "name": "work_item_registry",
+      "kind": "mutable"
+    },
+    {
+      "name": "decision_registry",
+      "kind": "mutable"
+    },
+    {
+      "name": "gate_risk_registry",
+      "kind": "mutable"
+    },
+    {
+      "name": "handoff_log",
+      "kind": "append_only"
+    },
+    {
+      "name": "artifact_index",
+      "kind": "mutable"
+    },
+    {
+      "name": "generation_state",
+      "kind": "mutable"
+    },
+    {
+      "name": "agent_session",
+      "kind": "mutable"
+    },
+    {
+      "name": "route_job",
+      "kind": "mutable"
+    },
+    {
+      "name": "route_event",
+      "kind": "append_only"
+    },
+    {
+      "name": "tdd_evidence",
+      "kind": "mutable"
+    },
+    {
+      "name": "security_review_report",
+      "kind": "mutable"
+    },
+    {
+      "name": "parallel_batch",
+      "kind": "mutable"
+    },
+    {
+      "name": "learning_solution",
+      "kind": "mutable"
+    }
+  ],
+  "commandSurface": [
+    "setReleaseState",
+    "upsertWorkItem",
+    "transitionWorkItem",
+    "recordDecision",
+    "recordGateRisk",
+    "appendHandoff",
+    "upsertArtifact",
+    "refreshProjection",
+    "recordAgentSession",
+    "createRouteJob",
+    "updateRouteJob",
+    "appendRouteEvent",
+    "recordTddEvidence",
+    "recordSecurityReviewReport",
+    "recordParallelBatch",
+    "recordLearningSolution"
+  ]
+}

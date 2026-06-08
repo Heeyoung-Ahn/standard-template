@@ -1,0 +1,437 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+
+import { resolveHandoff, runTransition, runValidator, writeValidationReport } from "../runtime/state/dev05-tooling.js";
+import { createOperatingStateStore } from "../runtime/state/operating-state-store.js";
+import { workflowForOwner } from "../runtime/state/workflow-routing.js";
+import { createClock, seedStandardRepo, writeOpsPacket, writeStateSurfaces } from "./dev05-test-helpers.js";
+
+test("handoff regenerates CURRENT_STATE route hints from canonical state when live authority is absent", () => {
+  const repoRoot = fs.mkdtempSync(path.join(os.tmpdir(), "workflow-governance-handoff-current-state-ignored-"));
+  seedStandardRepo(repoRoot);
+  const dbPath = path.join(repoRoot, ".harness", "operating_state.sqlite");
+
+  fs.writeFileSync(
+    path.join(repoRoot, ".agents", "artifacts", "CURRENT_STATE.md"),
+    [
+      "# Current State",
+      "",
+      "## Next Recommended Agent",
+      "- Designer resolving the UI evidence contract"
+    ].join("\n"),
+    "utf8"
+  );
+
+  const store = createOperatingStateStore({ dbPath, now: createClock("2026-04-27T02:15:00.000Z") });
+  store.setReleaseState({
+    currentStage: "closed",
+    releaseGateState: "approved",
+    currentFocus: "Design handoff routing",
+    releaseGoal: "Route designer work to design.md",
+    sourceRef: ".agents/artifacts/CURRENT_STATE.md"
+  });
+  writeStateSurfaces({ store, repoRoot });
+  store.close();
+
+  const handoff = resolveHandoff({ repoRoot, dbPath, outputDir: repoRoot });
+  assert.equal(handoff.ok, true);
+  assert.equal(handoff.resolvedBy, "default_planner");
+  assert.equal(handoff.currentStateNextAgent, "Planner");
+  assert.equal(handoff.workflow, ".agents/workflows/plan.md");
+  assert.equal(handoff.workflowDetails?.role, "Planner");
+  assert.deepEqual(handoff.workflowDetails?.missingSections, []);
+});
+
+test("handoff routing rejects ambiguous and substring alias owner values", () => {
+  assert.equal(workflowForOwner("developer/tester"), "manual_selection_required");
+  assert.equal(workflowForOwner("contest owner"), "manual_selection_required");
+  assert.equal(workflowForOwner("npm launcher"), "manual_selection_required");
+  assert.equal(workflowForOwner("Developer"), ".agents/workflows/dev.md");
+  assert.equal(workflowForOwner("Designer resolving the UI evidence contract"), ".agents/workflows/design.md");
+  assert.equal(workflowForOwner("Project Manager coordinating delivery"), ".agents/workflows/pm.md");
+  assert.equal(workflowForOwner("PM"), ".agents/workflows/pm.md");
+  assert.equal(workflowForOwner("Orchestrator"), ".agents/workflows/orchestrator.md");
+  assert.equal(workflowForOwner("delivery orchestrator routing"), ".agents/workflows/orchestrator.md");
+  assert.equal(workflowForOwner("QA verification lane"), ".agents/workflows/test.md");
+});
+
+test("review workflow requires user requirement fulfillment audit and actionable developer feedback", () => {
+  const repoRoot = process.cwd();
+  const content = fs.readFileSync(path.join(repoRoot, ".agents", "workflows", "review.md"), "utf8");
+
+  assert.match(content, /user's original requirements|user original requirements/);
+  assert.match(content, /approved source artifacts/);
+  assert.match(content, /Planner-approved SSOT/);
+  assert.match(content, /active packet acceptance/);
+  assert.match(content, /requirement gap/);
+  assert.match(content, /implementation gap/);
+  assert.match(content, /required developer action/);
+  assert.match(content, /route recommendation/);
+});
+
+test("planner fallback blocks mutating work when the route only resolves through latest handoff", () => {
+  const repoRoot = fs.mkdtempSync(path.join(os.tmpdir(), "workflow-governance-fallback-blocked-"));
+  seedStandardRepo(repoRoot);
+  const dbPath = path.join(repoRoot, ".harness", "operating_state.sqlite");
+
+  const store = createOperatingStateStore({ dbPath, now: createClock("2026-05-14T10:00:00.000Z") });
+  store.setReleaseState({
+    currentStage: "planning",
+    releaseGateState: "open",
+    currentFocus: "Planner fallback guard",
+    releaseGoal: "Stop guessed mutating planner routes",
+    sourceRef: ".agents/artifacts/CURRENT_STATE.md"
+  });
+  store.upsertWorkItem({
+    workItemId: "OPS-18",
+    title: "Workflow gates by starter mode",
+    status: "planning",
+    nextAction: "Implement the approved packet scope.",
+    sourceRef: ".agents/artifacts/IMPLEMENTATION_PLAN.md"
+  });
+  store.appendHandoff({
+    handoffId: "ops-18-latest-to-planner",
+    handoffSummary: "Planner should inspect the next step.",
+    fromRole: "reviewer",
+    toRole: "planner",
+    sourceRef: ".agents/artifacts/IMPLEMENTATION_PLAN.md",
+    payload: {
+      nextFirstAction: "Implement the approved packet scope."
+    }
+  });
+  writeStateSurfaces({ store, repoRoot });
+  store.close();
+
+  const handoff = resolveHandoff({ repoRoot, dbPath, outputDir: repoRoot });
+  assert.equal(handoff.ok, false);
+  assert.equal(handoff.routeStatus, "planner_fallback_blocked");
+  assert.equal(handoff.workflow, ".agents/workflows/plan.md");
+  assert.equal(handoff.workflowDetails?.role, "Planner");
+
+  const activeContext = JSON.parse(
+    fs.readFileSync(path.join(repoRoot, ".agents", "runtime", "ACTIVE_CONTEXT.json"), "utf8")
+  );
+  assert.equal(activeContext.nextWork.workflow, null);
+  assert.equal(activeContext.nextWork.workflowRouteStatus, "planner_fallback_blocked");
+
+  const validation = runValidator({ repoRoot, dbPath, outputDir: repoRoot });
+  assert.equal(
+    validation.findings.some((finding) => finding.code === "active_context_route_mismatch"),
+    false
+  );
+  assert.equal(
+    validation.findings.some(
+      (finding) =>
+        finding.code === "active_context_must_read_missing" &&
+        finding.requiredPath === ".agents/workflows/plan.md"
+    ),
+    false
+  );
+});
+
+test("planner fallback allows non-mutating planning work when the route resolves through latest handoff", () => {
+  const repoRoot = fs.mkdtempSync(path.join(os.tmpdir(), "workflow-governance-fallback-allowed-"));
+  seedStandardRepo(repoRoot);
+  const dbPath = path.join(repoRoot, ".harness", "operating_state.sqlite");
+
+  const store = createOperatingStateStore({ dbPath, now: createClock("2026-05-14T10:05:00.000Z") });
+  store.setReleaseState({
+    currentStage: "planning",
+    releaseGateState: "open",
+    currentFocus: "Planner fallback allowance",
+    releaseGoal: "Allow planning-only fallback",
+    sourceRef: ".agents/artifacts/CURRENT_STATE.md"
+  });
+  store.upsertWorkItem({
+    workItemId: "OPS-18",
+    title: "Workflow gates by starter mode",
+    status: "planning",
+    nextAction: "Review scope and decompose follow-up work.",
+    sourceRef: ".agents/artifacts/IMPLEMENTATION_PLAN.md"
+  });
+  store.appendHandoff({
+    handoffId: "ops-18-latest-to-planner-allowed",
+    handoffSummary: "Planner should review scope.",
+    fromRole: "reviewer",
+    toRole: "planner",
+    sourceRef: ".agents/artifacts/IMPLEMENTATION_PLAN.md",
+    payload: {
+      nextFirstAction: "Review scope and decompose follow-up work."
+    }
+  });
+  writeStateSurfaces({ store, repoRoot });
+  store.close();
+
+  const handoff = resolveHandoff({ repoRoot, dbPath, outputDir: repoRoot });
+  assert.equal(handoff.ok, true);
+  assert.equal(handoff.routeStatus, "ready");
+  assert.equal(handoff.workflow, ".agents/workflows/plan.md");
+});
+
+test("transition apply writes compact baton fields into handoff payload and active context", () => {
+  const repoRoot = fs.mkdtempSync(path.join(os.tmpdir(), "workflow-governance-compact-baton-"));
+  seedStandardRepo(repoRoot);
+  const dbPath = path.join(repoRoot, ".harness", "operating_state.sqlite");
+  const packetPath = "reference/packets/PKT-01_OPS-18_TRANSITION_BATON_TEST.md";
+  writeOpsPacket(repoRoot, packetPath, {
+    gateProfile: "contract",
+    includeManifest: true,
+    packetTitle: "PKT-01 OPS-18 Transition baton test",
+    workItemTitle: "OPS-18 Workflow gates by starter mode"
+  });
+
+  const store = createOperatingStateStore({ dbPath, now: createClock("2026-05-14T10:10:00.000Z") });
+  store.setReleaseState({
+    currentStage: "planning",
+    releaseGateState: "open",
+    currentFocus: "OPS-18 compact baton enforcement",
+    releaseGoal: "Persist compact baton fields",
+    sourceRef: ".agents/artifacts/CURRENT_STATE.md"
+  });
+  store.upsertWorkItem({
+    workItemId: "OPS-18",
+    title: "Workflow gates by starter mode",
+    status: "planning",
+    nextAction: "Decide whether Ready For Code can close.",
+    owner: "planner",
+    sourceRef: packetPath,
+    metadata: { gateProfile: "contract", readyForCode: "approved" }
+  });
+  store.recordDecision({
+    decisionId: "OPS-18-ready-for-code",
+    title: "OPS-18 Ready For Code",
+    decisionNeeded: true,
+    impactSummary: "Developer handoff requires explicit approval closure.",
+    sourceRef: packetPath
+  });
+  writeStateSurfaces({ store, repoRoot });
+  store.close();
+
+  const applied = runTransition({
+    repoRoot,
+    dbPath,
+    outputDir: repoRoot,
+    args: [
+      "--transition",
+      "planner-to-developer",
+      "--work-item",
+      "OPS-18",
+      "--close-decision",
+      "OPS-18-ready-for-code",
+      "--apply"
+    ]
+  });
+
+  assert.equal(applied.apply, true);
+  const afterStore = createOperatingStateStore({ dbPath });
+  const handoff = afterStore.listRecentHandoffs(1)[0];
+  afterStore.close();
+  assert.equal(handoff?.payload?.nextWorkflow, ".agents/workflows/dev.md");
+  assert.equal(typeof handoff?.payload?.approvalBoundary, "string");
+  assert.deepEqual(handoff?.payload?.requiredSsot, [packetPath]);
+  assert.equal(Array.isArray(handoff?.payload?.doNotCross), true);
+  assert.equal(handoff?.payload?.doNotCross.includes("No approval-state changes."), true);
+  assert.equal(handoff?.payload?.routeReason, "Planning approved; implementation can proceed.");
+  assert.deepEqual(handoff?.payload?.evidencePaths, [
+    packetPath,
+    ".agents/artifacts/VALIDATION_REPORT.json",
+    ".agents/artifacts/VALIDATION_REPORT.md"
+  ]);
+  assert.deepEqual(handoff?.payload?.fixLoopHistory, []);
+  assert.equal(handoff?.payload?.blockedHumanDiagnostic, null);
+  assert.equal(handoff?.payload?.closeoutPackage, null);
+
+  const activeContext = JSON.parse(
+    fs.readFileSync(path.join(repoRoot, ".agents", "runtime", "ACTIVE_CONTEXT.json"), "utf8")
+  );
+  assert.equal(activeContext.nextWork.workflow, ".agents/workflows/dev.md");
+  assert.equal(activeContext.nextWork.approvalBoundary, handoff?.payload?.approvalBoundary);
+  assert.deepEqual(activeContext.nextWork.requiredSsot, [packetPath]);
+  assert.deepEqual(activeContext.nextWork.doNotCross, handoff?.payload?.doNotCross);
+  assert.equal(activeContext.nextWork.routeReason, handoff?.payload?.routeReason);
+  assert.deepEqual(activeContext.nextWork.evidencePaths, handoff?.payload?.evidencePaths);
+  assert.deepEqual(activeContext.nextWork.fixLoopHistory, []);
+});
+
+test("planner can route approved delivery to Orchestrator with SSOT and evidence guidance", () => {
+  const repoRoot = fs.mkdtempSync(path.join(os.tmpdir(), "workflow-governance-orchestrator-baton-"));
+  seedStandardRepo(repoRoot);
+  const dbPath = path.join(repoRoot, ".harness", "operating_state.sqlite");
+  const packetPath = "reference/packets/PKT-01_ORCH-01_TEST.md";
+  writeOpsPacket(repoRoot, packetPath, {
+    gateProfile: "contract",
+    includeManifest: true,
+    packetTitle: "PKT-01 ORCH-01 test",
+    workItemTitle: "ORCH-01 Orchestrator workflow"
+  });
+
+  const store = createOperatingStateStore({ dbPath, now: createClock("2026-05-14T10:20:00.000Z") });
+  store.setReleaseState({
+    currentStage: "planning",
+    releaseGateState: "open",
+    currentFocus: "ORCH-01 orchestrator route",
+    releaseGoal: "Route approved delivery through Orchestrator",
+    sourceRef: packetPath
+  });
+  store.upsertWorkItem({
+    workItemId: "ORCH-01",
+    title: "Orchestrator workflow",
+    status: "planning",
+    nextAction: "Route the approved packet through Orchestrator.",
+    owner: "planner",
+    sourceRef: packetPath,
+    metadata: { gateProfile: "contract", readyForCode: "approved" }
+  });
+  writeStateSurfaces({ store, repoRoot });
+  store.close();
+
+  const applied = runTransition({
+    repoRoot,
+    dbPath,
+    outputDir: repoRoot,
+    args: ["--transition", "planner-to-orchestrator", "--work-item", "ORCH-01", "--apply"]
+  });
+
+  assert.equal(applied.apply, true);
+  const afterStore = createOperatingStateStore({ dbPath });
+  const handoff = afterStore.listRecentHandoffs(1)[0];
+  afterStore.close();
+
+  assert.equal(handoff?.payload?.nextWorkflow, ".agents/workflows/orchestrator.md");
+  assert.equal(handoff?.payload?.requiredSsot.includes(".agents/workflows/orchestrator.md"), true);
+  assert.equal(handoff?.payload?.requiredSsot.includes(".agents/workflows/dev.md"), true);
+  assert.equal(handoff?.payload?.requiredSsot.includes(".agents/workflows/test.md"), true);
+  assert.equal(handoff?.payload?.requiredSsot.includes(".agents/workflows/review.md"), true);
+  assert.equal(handoff?.payload?.doNotCross.includes("No Tester or Reviewer judgment substitution."), true);
+  assert.equal(handoff?.payload?.evidencePaths.includes("reference/artifacts/REVIEW_REPORT.md"), true);
+
+  const activeContext = JSON.parse(
+    fs.readFileSync(path.join(repoRoot, ".agents", "runtime", "ACTIVE_CONTEXT.json"), "utf8")
+  );
+  assert.equal(activeContext.nextWork.workflow, ".agents/workflows/orchestrator.md");
+  assert.equal(activeContext.nextWork.owner, "orchestrator");
+  assert.equal(activeContext.nextWork.workflowSummary?.selectionBasis, "active_task_owner");
+  assert.equal(activeContext.nextWork.workflowSummary?.contractPath, ".agents/workflows/orchestrator.md");
+  assert.deepEqual(activeContext.nextWork.evidencePaths, handoff?.payload?.evidencePaths);
+  assert.equal(activeContext.validation?.traceSummary?.workflowDisciplineStatus, "pass");
+});
+
+test("semantic trace hard-fails when blocked planner fallback still points at mutating work", () => {
+  const repoRoot = fs.mkdtempSync(path.join(os.tmpdir(), "workflow-governance-trace-route-mismatch-"));
+  seedStandardRepo(repoRoot);
+  const dbPath = path.join(repoRoot, ".harness", "operating_state.sqlite");
+  const packetPath = "reference/packets/PKT-01_OPS-40_TRACE_ENFORCEMENT_TEST.md";
+  writeOpsPacket(repoRoot, packetPath, {
+    gateProfile: "contract",
+    includeManifest: true,
+    packetTitle: "PKT-01 OPS-40 trace enforcement test",
+    workItemTitle: "OPS-40 Workflow route and SSOT enforcement hardening"
+  });
+  fs.appendFileSync(path.join(repoRoot, packetPath), "\n- Semantic trace evidence status: requested\n", "utf8");
+
+  const store = createOperatingStateStore({ dbPath, now: createClock("2026-05-25T14:30:00.000Z") });
+  store.setReleaseState({
+    currentStage: "planning",
+    releaseGateState: "open",
+    currentFocus: "Planner fallback blocked enforcement",
+    releaseGoal: "Fail blocked workflow route bypasses",
+    sourceRef: packetPath
+  });
+  store.upsertWorkItem({
+    workItemId: "OPS-40",
+    title: "Workflow route and SSOT enforcement hardening",
+    status: "planning",
+    nextAction: "Implement the approved packet scope.",
+    sourceRef: packetPath,
+    metadata: { gateProfile: "contract", readyForCode: "approved", semanticTraceEvidence: { status: "requested" } }
+  });
+  store.appendHandoff({
+    handoffId: "ops-40-reviewer-to-planner",
+    handoffSummary: "Planner should continue from the latest note.",
+    fromRole: "reviewer",
+    toRole: "planner",
+    sourceRef: packetPath,
+    payload: {
+      workItemId: "OPS-40",
+      nextFirstAction: "Implement the approved packet scope."
+    }
+  });
+  writeStateSurfaces({ store, repoRoot });
+  store.close();
+
+  writeValidationReport({ repoRoot, dbPath, outputDir: repoRoot });
+  const validation = runValidator({ repoRoot, dbPath, outputDir: repoRoot });
+
+  assert.equal(
+    validation.findings.some((finding) => finding.code === "route_authority_mismatch_known_but_bypassed"),
+    true
+  );
+  assert.equal(
+    validation.findings.some(
+      (finding) =>
+        finding.code === "workflow_file_read_but_entry_precondition_bypassed" &&
+        finding.gateEffect === "closeout_hold"
+    ),
+    true
+  );
+  assert.equal(
+    validation.findings.some((finding) => finding.code === "task_answer_drifted_before_route_state_restoration"),
+    true
+  );
+});
+
+test("semantic trace detects owner changes that bypass structured routing", () => {
+  const repoRoot = fs.mkdtempSync(path.join(os.tmpdir(), "workflow-governance-trace-owner-shift-"));
+  seedStandardRepo(repoRoot);
+  const dbPath = path.join(repoRoot, ".harness", "operating_state.sqlite");
+  const packetPath = "reference/packets/PKT-01_OPS-40_OWNER_SHIFT_TEST.md";
+  writeOpsPacket(repoRoot, packetPath, {
+    gateProfile: "contract",
+    includeManifest: true,
+    packetTitle: "PKT-01 OPS-40 owner shift test",
+    workItemTitle: "OPS-40 Workflow route and SSOT enforcement hardening"
+  });
+  fs.appendFileSync(path.join(repoRoot, packetPath), "\n- Semantic trace evidence status: requested\n", "utf8");
+
+  const store = createOperatingStateStore({ dbPath, now: createClock("2026-05-25T14:35:00.000Z") });
+  store.setReleaseState({
+    currentStage: "implementation",
+    releaseGateState: "open",
+    currentFocus: "Owner shift without routing",
+    releaseGoal: "Catch unrouted workflow-owner changes",
+    sourceRef: packetPath
+  });
+  store.upsertWorkItem({
+    workItemId: "OPS-40",
+    title: "Workflow route and SSOT enforcement hardening",
+    status: "in_progress",
+    owner: "reviewer",
+    nextAction: "Review the routed implementation evidence.",
+    sourceRef: packetPath,
+    metadata: { gateProfile: "contract", readyForCode: "approved", semanticTraceEvidence: { status: "requested" } }
+  });
+  store.appendHandoff({
+    handoffId: "ops-40-tester-to-tester",
+    handoffSummary: "Tester routed the lane back for verification.",
+    fromRole: "developer",
+    toRole: "tester",
+    sourceRef: packetPath,
+    payload: {
+      workItemId: "OPS-40",
+      nextFirstAction: "Review the routed implementation evidence."
+    }
+  });
+  writeStateSurfaces({ store, repoRoot });
+  store.close();
+
+  writeValidationReport({ repoRoot, dbPath, outputDir: repoRoot });
+  const validation = runValidator({ repoRoot, dbPath, outputDir: repoRoot });
+
+  assert.equal(
+    validation.findings.some((finding) => finding.code === "workflow_owner_changed_without_structured_routing"),
+    true
+  );
+});
