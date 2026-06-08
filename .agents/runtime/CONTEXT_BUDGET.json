@@ -1,14 +1,23 @@
 {
-  "schemaVersion": "standard-harness-v2.3-context-budget/v1",
+  "schemaVersion": "standard-harness-v2.4-context-budget/v1",
   "defaultReadSetMaxDocuments": 3,
   "budgets": {
-    "micro": 800,
-    "docs-only": 800,
+    "micro": 1200,
+    "docs-only": 1200,
     "light": 1500,
-    "standard": 3000,
-    "strict": 6000,
-    "release": 6000,
-    "investigation": 4000
+    "standard": 2200,
+    "strict": 4000,
+    "release": 5000,
+    "investigation": 3000
+  },
+  "maxDocuments": {
+    "micro": 3,
+    "docs-only": 3,
+    "light": 3,
+    "standard": 3,
+    "strict": 4,
+    "release": 4,
+    "investigation": 3
   },
   "neverAutoRead": [
     "START_HERE.md",
@@ -19,5 +28,7 @@
     "reference/manuals/CLOUD_LOCAL_MERGE_PLAYBOOK.md",
     "reference/manuals/AUTOMATION_CATALOG.md"
   ],
-  "rawEvidencePolicy": "read digest first; open raw logs only on fail, unknown, mismatch, or explicit human request"
+  "rawEvidencePolicy": "read digest first; open raw logs only on fail, unknown, mismatch, or explicit human request",
+  "duplicateReadPolicy": "warn and use cached digest unless source changed",
+  "riskOverlayPolicy": "base lane stays lean; overlay-specific gates add evidence requirements without expanding default read set"
 }

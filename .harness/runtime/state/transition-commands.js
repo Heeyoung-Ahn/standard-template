@@ -62,6 +62,7 @@ import {
 } from "./validation-core.js";
 import { buildHarnessStatus } from "./status-commands.js";
 import { writeValidationReport } from "./validation-report.js";
+import { evaluateRiskAdaptiveGate } from "./risk-adaptive-gates.js";
 import { RELEASE_BASELINE, isInstallableReleaseMaintainerRepo } from "./release-baseline.js";
 import {
   isCanonicallyClosedWorkItem,
@@ -548,8 +549,26 @@ function buildTransitionPlan({ store, repoRoot, options }) {
   const metadataDeliveryRouteMode = normalizeDeliveryRouteMode(workItem?.metadata?.deliveryRouteMode);
   const deliveryRouteMode = packetDeliveryRouteMode ?? metadataDeliveryRouteMode;
   const packetRouteClass = readPacketRouteClass(repoRoot, packetSourceRef);
+  const changedFiles = parseListOption(options.changedFiles ?? options.changedFile);
+  const packetContent = packetSourceRef && fs.existsSync(path.resolve(repoRoot, packetSourceRef))
+    ? fs.readFileSync(path.resolve(repoRoot, packetSourceRef), "utf8")
+    : "";
+  const riskAdaptiveGate = packetContent
+    ? evaluateRiskAdaptiveGate({
+        repoRoot,
+        content: packetContent,
+        packetPath: packetSourceRef,
+        stage: startsApprovedDeliveryForTransition(transition) ? "implementation-transition" : isClosedStatus(status) ? "closeout" : "planning-open",
+        effectiveRisk: readPacketRiskClass(repoRoot, packetSourceRef) || "normal",
+        changedFiles,
+        transition,
+        deliveryRouteMode,
+        routeClass: packetRouteClass,
+        gateProfile: gateProfile?.id ?? null
+      })
+    : null;
   const metadataReadyForCode = normalizeReadyForCodeState(workItem?.metadata?.readyForCode);
-  const startsApprovedDelivery = transition === "planner-to-developer" || transition === "planner-to-orchestrator";
+  const startsApprovedDelivery = startsApprovedDeliveryForTransition(transition);
   const liveReadyForCode =
     startsApprovedDelivery
       ? packetReadyForCode === "approved"
@@ -645,6 +664,12 @@ function buildTransitionPlan({ store, repoRoot, options }) {
   if (!ownershipGuard.ok && ownershipGuard.message) {
     errors.push(ownershipGuard.message);
   }
+  if (riskAdaptiveGate?.blocking) {
+    for (const diagnostic of riskAdaptiveGate.diagnostics.filter((item) => item.status === "block")) {
+      errors.push(`V2.5 risk-adaptive gate blocks ${transition}: ${diagnostic.message}`);
+    }
+  }
+
   let plannerHoldReconciliation = null;
   if (transition === "planner-closeout-hold") {
     plannerHoldReconciliation = evaluatePlannerHoldCloseout({
@@ -674,6 +699,7 @@ function buildTransitionPlan({ store, repoRoot, options }) {
     readyForCode: liveReadyForCode,
     deliveryRouteMode,
     routeClass: packetRouteClass,
+    riskAdaptiveGate,
     gateProfileSummary: summarizeGateProfile(gateProfile),
     summary,
     nextAction,
@@ -702,6 +728,25 @@ function buildTransitionPlan({ store, repoRoot, options }) {
     ],
     errors
   };
+}
+
+
+function startsApprovedDeliveryForTransition(transition) {
+  return transition === "planner-to-developer" || transition === "planner-to-orchestrator";
+}
+
+function readPacketRiskClass(repoRoot, sourceRef) {
+  if (!sourceRef) return null;
+  const absolutePath = path.resolve(repoRoot, sourceRef);
+  if (!fs.existsSync(absolutePath)) return null;
+  const content = fs.readFileSync(absolutePath, "utf8");
+  const value =
+    readPacketHeaderValueFromContent(content, "Risk class") ??
+    readPacketHeaderValueFromContent(content, "Risk if started now") ??
+    readPacketBulletFieldValueFromContent(content, "Risk class") ??
+    readPacketBulletFieldValueFromContent(content, "Risk if started now");
+  const normalized = normalizePacketHeaderValue(value);
+  return ["low", "normal", "high", "critical"].includes(normalized) ? normalized : null;
 }
 
 function transitionDefaultsFor(transition = "custom") {

@@ -1,8 +1,9 @@
 {
-  "schemaVersion": "standard-harness-v2.3-doc-route/v1",
+  "schemaVersion": "standard-harness-v2.4-doc-route/v1",
   "lane": "standard",
   "phase": "day-start",
   "risk": "normal",
+  "riskOverlays": [],
   "profiles": [],
   "changedFiles": [],
   "read": [
@@ -24,8 +25,10 @@
     "reference/manuals/lanes/LANE_STANDARD.md"
   ],
   "budget": {
-    "targetTokens": 3000,
-    "maxDocuments": 3
+    "targetTokens": 2200,
+    "maxDocuments": 3,
+    "rawEvidencePolicy": "digest-first; raw logs only on fail, unknown, mismatch, or explicit human request",
+    "duplicateReadPolicy": "warn"
   },
-  "policy": "Human manuals are for humans. AI agents read only routed SSOT/reference/digest surfaces by default."
+  "policy": "Risk-adaptive routing: read active brief, route, and overlay-specific SSOT only; never auto-read human manuals."
 }

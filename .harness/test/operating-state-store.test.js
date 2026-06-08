@@ -179,3 +179,73 @@ function createClock(startIso) {
   const base = Date.parse(startIso);
   return () => new Date(base + offset++ * 1000).toISOString();
 }
+
+test("records v2.4 risk-adaptive evidence tables", () => {
+  const store = createOperatingStateStore({
+    dbPath: ":memory:",
+    now: createClock("2026-06-08T00:00:00.000Z")
+  });
+
+  const abstention = store.recordAbstentionDecision({
+    decisionId: "ABS-01",
+    workItemId: "PKT-01",
+    issueStatus: "not-reproducible",
+    codeChangeRequired: false,
+    evidencePath: "reference/reports/abstention/ABS-01.json",
+    decision: "abstain"
+  });
+  assert.equal(abstention.decision, "abstain");
+
+  const contextEvent = store.recordContextUsageEvent({
+    eventId: "CTX-01",
+    workItemId: "PKT-01",
+    lane: "standard",
+    phase: "implementation",
+    filePath: ".agents/runtime/DOC_ROUTE.json",
+    estimatedTokens: 120,
+    readReason: "route-selected",
+    reusedFromCache: true
+  });
+  assert.equal(contextEvent.reused_from_cache, 1);
+
+  const dependency = store.recordDependencyIntake({
+    intakeId: "DEP-01",
+    workItemId: "PKT-01",
+    packageName: "leftpad",
+    ecosystem: "npm",
+    registryVerified: true,
+    installScriptRisk: "absent",
+    decision: "allow"
+  });
+  assert.equal(dependency.registry_verified, 1);
+
+  const evidenceQuality = store.recordEvidenceQualityReport({
+    reportId: "EVQ-01",
+    workItemId: "PKT-01",
+    packetId: "PKT-01",
+    mode: "behavior",
+    decision: "allow",
+    evidence: { redObserved: true }
+  });
+  assert.equal(evidenceQuality.decision, "allow");
+
+  const secretScan = store.recordSecretScanReport({
+    reportId: "SEC-01",
+    workItemId: "PKT-01",
+    severity: "high",
+    status: "block",
+    findings: [{ kind: "token" }]
+  });
+  assert.equal(secretScan.status, "block");
+
+  const untrusted = store.recordUntrustedContentReport({
+    reportId: "UTC-01",
+    workItemId: "PKT-01",
+    trustLabel: "untrusted-external",
+    status: "digest-only",
+    findings: [{ pattern: "ignore previous instructions" }]
+  });
+  assert.equal(untrusted.trust_label, "untrusted-external");
+
+  store.close();
+});

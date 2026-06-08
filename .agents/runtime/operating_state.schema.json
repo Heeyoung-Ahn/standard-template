@@ -1,32 +1,87 @@
 {
-  "schemaVersion": 3,
+  "schemaVersion": 4,
   "schemaRole": "compatibility_summary",
   "engine": "sqlite",
   "defaultDbPath": ".harness/operating_state.sqlite",
   "authoritySource": ".harness/runtime/state/operating_state.schema.json",
   "tables": [
     {
-      "name": "release_state",
+      "name": "abstention_decision",
+      "primaryKey": "decision_id",
+      "kind": "append_only",
+      "fields": [
+        "decision_id",
+        "work_item_id",
+        "issue_status",
+        "code_change_required",
+        "evidence_path",
+        "decision",
+        "metadata_json",
+        "created_at"
+      ]
+    },
+    {
+      "name": "agent_session",
       "kind": "mutable"
     },
     {
-      "name": "work_item_registry",
+      "name": "artifact_index",
       "kind": "mutable"
+    },
+    {
+      "name": "context_usage_event",
+      "primaryKey": "event_id",
+      "kind": "append_only",
+      "fields": [
+        "event_id",
+        "work_item_id",
+        "lane",
+        "phase",
+        "file_path",
+        "estimated_tokens",
+        "read_reason",
+        "reused_from_cache",
+        "metadata_json",
+        "created_at"
+      ]
     },
     {
       "name": "decision_registry",
       "kind": "mutable"
     },
     {
+      "name": "dependency_intake",
+      "primaryKey": "intake_id",
+      "kind": "append_only",
+      "fields": [
+        "intake_id",
+        "work_item_id",
+        "package_name",
+        "ecosystem",
+        "version",
+        "registry_verified",
+        "install_script_risk",
+        "decision",
+        "evidence_json",
+        "created_at"
+      ]
+    },
+    {
+      "name": "evidence_quality_report",
+      "primaryKey": "report_id",
+      "kind": "append_only",
+      "fields": [
+        "report_id",
+        "work_item_id",
+        "packet_id",
+        "mode",
+        "decision",
+        "evidence_json",
+        "created_at"
+      ]
+    },
+    {
       "name": "gate_risk_registry",
-      "kind": "mutable"
-    },
-    {
-      "name": "handoff_log",
-      "kind": "append_only"
-    },
-    {
-      "name": "artifact_index",
       "kind": "mutable"
     },
     {
@@ -34,23 +89,11 @@
       "kind": "mutable"
     },
     {
-      "name": "agent_session",
-      "kind": "mutable"
-    },
-    {
-      "name": "route_job",
-      "kind": "mutable"
-    },
-    {
-      "name": "route_event",
+      "name": "handoff_log",
       "kind": "append_only"
     },
     {
-      "name": "tdd_evidence",
-      "kind": "mutable"
-    },
-    {
-      "name": "security_review_report",
+      "name": "learning_solution",
       "kind": "mutable"
     },
     {
@@ -58,7 +101,53 @@
       "kind": "mutable"
     },
     {
-      "name": "learning_solution",
+      "name": "release_state",
+      "kind": "mutable"
+    },
+    {
+      "name": "route_event",
+      "kind": "append_only"
+    },
+    {
+      "name": "route_job",
+      "kind": "mutable"
+    },
+    {
+      "name": "secret_scan_report",
+      "primaryKey": "report_id",
+      "kind": "append_only",
+      "fields": [
+        "report_id",
+        "work_item_id",
+        "severity",
+        "status",
+        "findings_json",
+        "created_at"
+      ]
+    },
+    {
+      "name": "security_review_report",
+      "kind": "mutable"
+    },
+    {
+      "name": "tdd_evidence",
+      "kind": "mutable"
+    },
+    {
+      "name": "untrusted_content_report",
+      "primaryKey": "report_id",
+      "kind": "append_only",
+      "fields": [
+        "report_id",
+        "work_item_id",
+        "trust_label",
+        "status",
+        "findings_json",
+        "created_at"
+      ]
+    },
+    {
+      "name": "work_item_registry",
       "kind": "mutable"
     }
   ],
@@ -78,6 +167,12 @@
     "recordTddEvidence",
     "recordSecurityReviewReport",
     "recordParallelBatch",
-    "recordLearningSolution"
+    "recordLearningSolution",
+    "recordAbstentionDecision",
+    "recordContextUsageEvent",
+    "recordDependencyIntake",
+    "recordEvidenceQualityReport",
+    "recordSecretScanReport",
+    "recordUntrustedContentReport"
   ]
 }

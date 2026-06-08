@@ -2,11 +2,15 @@ import fs from "node:fs";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 
-export const SCHEMA_VERSION = 3;
+export const SCHEMA_VERSION = 4;
 export const CORE_TABLES = [
+  "abstention_decision",
   "agent_session",
   "artifact_index",
+  "context_usage_event",
   "decision_registry",
+  "dependency_intake",
+  "evidence_quality_report",
   "gate_risk_registry",
   "generation_state",
   "handoff_log",
@@ -15,8 +19,10 @@ export const CORE_TABLES = [
   "release_state",
   "route_event",
   "route_job",
+  "secret_scan_report",
   "security_review_report",
   "tdd_evidence",
+  "untrusted_content_report",
   "work_item_registry"
 ];
 export const DEFAULT_DB_PATH = ".harness/operating_state.sqlite";
@@ -212,6 +218,72 @@ CREATE TABLE IF NOT EXISTS learning_solution (
   updated_at TEXT NOT NULL
 );
 
+
+CREATE TABLE IF NOT EXISTS abstention_decision (
+  decision_id TEXT PRIMARY KEY,
+  work_item_id TEXT,
+  issue_status TEXT NOT NULL,
+  code_change_required INTEGER NOT NULL CHECK (code_change_required IN (0, 1)),
+  evidence_path TEXT,
+  decision TEXT NOT NULL,
+  metadata_json TEXT NOT NULL DEFAULT '{}',
+  created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS context_usage_event (
+  event_id TEXT PRIMARY KEY,
+  work_item_id TEXT,
+  lane TEXT NOT NULL,
+  phase TEXT NOT NULL,
+  file_path TEXT,
+  estimated_tokens INTEGER NOT NULL,
+  read_reason TEXT,
+  reused_from_cache INTEGER NOT NULL DEFAULT 0 CHECK (reused_from_cache IN (0, 1)),
+  metadata_json TEXT NOT NULL DEFAULT '{}',
+  created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS dependency_intake (
+  intake_id TEXT PRIMARY KEY,
+  work_item_id TEXT,
+  package_name TEXT,
+  ecosystem TEXT NOT NULL DEFAULT 'unknown',
+  version TEXT,
+  registry_verified INTEGER NOT NULL CHECK (registry_verified IN (0, 1)),
+  install_script_risk TEXT,
+  decision TEXT NOT NULL,
+  evidence_json TEXT NOT NULL DEFAULT '{}',
+  created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS evidence_quality_report (
+  report_id TEXT PRIMARY KEY,
+  work_item_id TEXT,
+  packet_id TEXT,
+  mode TEXT NOT NULL,
+  decision TEXT NOT NULL,
+  evidence_json TEXT NOT NULL DEFAULT '{}',
+  created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS secret_scan_report (
+  report_id TEXT PRIMARY KEY,
+  work_item_id TEXT,
+  severity TEXT NOT NULL,
+  status TEXT NOT NULL,
+  findings_json TEXT NOT NULL DEFAULT '[]',
+  created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS untrusted_content_report (
+  report_id TEXT PRIMARY KEY,
+  work_item_id TEXT,
+  trust_label TEXT NOT NULL,
+  status TEXT NOT NULL,
+  findings_json TEXT NOT NULL DEFAULT '[]',
+  created_at TEXT NOT NULL
+);
+
 CREATE INDEX IF NOT EXISTS idx_work_item_status
   ON work_item_registry(status);
 
@@ -248,6 +320,19 @@ CREATE INDEX IF NOT EXISTS idx_parallel_batch_packet
 
 CREATE INDEX IF NOT EXISTS idx_learning_solution_packet
   ON learning_solution(source_packet_id, updated_at DESC);
+
+CREATE INDEX IF NOT EXISTS idx_context_usage_work_item
+  ON context_usage_event(work_item_id, created_at DESC);
+
+CREATE INDEX IF NOT EXISTS idx_dependency_intake_work_item
+  ON dependency_intake(work_item_id, created_at DESC);
+
+CREATE INDEX IF NOT EXISTS idx_abstention_decision_work_item
+  ON abstention_decision(work_item_id, created_at DESC);
+
+CREATE INDEX IF NOT EXISTS idx_secret_scan_work_item
+  ON secret_scan_report(work_item_id, created_at DESC);
+
 
 `;
 
@@ -1057,6 +1142,154 @@ export class OperatingStateStore {
          updated_at = excluded.updated_at`
     ).run(solutionId, sourcePacketId, workItemId, problemType, solutionPath, metadataJson, timestamp, timestamp);
     return this.db.prepare("SELECT * FROM learning_solution WHERE solution_id = ?").get(solutionId);
+  }
+
+  recordAbstentionDecision(payload) {
+    const decisionId = requiredText(payload.decisionId, "decisionId");
+    const workItemId = optionalText(payload.workItemId);
+    const issueStatus = requiredText(payload.issueStatus, "issueStatus");
+    const codeChangeRequired = payload.codeChangeRequired ? 1 : 0;
+    const evidencePath = optionalRelativePath(payload.evidencePath, "evidencePath");
+    const decision = requiredText(payload.decision ?? "pending", "decision");
+    const metadataJson = toJson(payload.metadata);
+    const createdAt = payload.createdAt ? requiredText(payload.createdAt, "createdAt") : this.now();
+    this.db.prepare(
+      `INSERT INTO abstention_decision (
+         decision_id, work_item_id, issue_status, code_change_required, evidence_path,
+         decision, metadata_json, created_at
+       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+       ON CONFLICT(decision_id) DO UPDATE SET
+         work_item_id = excluded.work_item_id,
+         issue_status = excluded.issue_status,
+         code_change_required = excluded.code_change_required,
+         evidence_path = excluded.evidence_path,
+         decision = excluded.decision,
+         metadata_json = excluded.metadata_json`
+    ).run(decisionId, workItemId, issueStatus, codeChangeRequired, evidencePath, decision, metadataJson, createdAt);
+    return this.db.prepare("SELECT * FROM abstention_decision WHERE decision_id = ?").get(decisionId);
+  }
+
+  recordContextUsageEvent(payload) {
+    const eventId = requiredText(payload.eventId, "eventId");
+    const workItemId = optionalText(payload.workItemId);
+    const lane = requiredText(payload.lane ?? "standard", "lane");
+    const phase = requiredText(payload.phase ?? "day-start", "phase");
+    const filePath = optionalRelativePath(payload.filePath, "filePath");
+    const estimatedTokens = Number(payload.estimatedTokens ?? 0);
+    if (!Number.isInteger(estimatedTokens) || estimatedTokens < 0) {
+      throw new ValidationError("estimatedTokens must be a non-negative integer");
+    }
+    const readReason = optionalText(payload.readReason);
+    const reusedFromCache = payload.reusedFromCache ? 1 : 0;
+    const metadataJson = toJson(payload.metadata);
+    const createdAt = payload.createdAt ? requiredText(payload.createdAt, "createdAt") : this.now();
+    this.db.prepare(
+      `INSERT INTO context_usage_event (
+         event_id, work_item_id, lane, phase, file_path, estimated_tokens,
+         read_reason, reused_from_cache, metadata_json, created_at
+       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+       ON CONFLICT(event_id) DO UPDATE SET
+         work_item_id = excluded.work_item_id,
+         lane = excluded.lane,
+         phase = excluded.phase,
+         file_path = excluded.file_path,
+         estimated_tokens = excluded.estimated_tokens,
+         read_reason = excluded.read_reason,
+         reused_from_cache = excluded.reused_from_cache,
+         metadata_json = excluded.metadata_json`
+    ).run(eventId, workItemId, lane, phase, filePath, estimatedTokens, readReason, reusedFromCache, metadataJson, createdAt);
+    return this.db.prepare("SELECT * FROM context_usage_event WHERE event_id = ?").get(eventId);
+  }
+
+  recordDependencyIntake(payload) {
+    const intakeId = requiredText(payload.intakeId, "intakeId");
+    const workItemId = optionalText(payload.workItemId);
+    const packageName = optionalText(payload.packageName);
+    const ecosystem = requiredText(payload.ecosystem ?? "unknown", "ecosystem");
+    const version = optionalText(payload.version);
+    const registryVerified = payload.registryVerified ? 1 : 0;
+    const installScriptRisk = optionalText(payload.installScriptRisk);
+    const decision = requiredText(payload.decision ?? "pending", "decision");
+    const evidenceJson = toJson(payload.evidence);
+    const createdAt = payload.createdAt ? requiredText(payload.createdAt, "createdAt") : this.now();
+    this.db.prepare(
+      `INSERT INTO dependency_intake (
+         intake_id, work_item_id, package_name, ecosystem, version, registry_verified,
+         install_script_risk, decision, evidence_json, created_at
+       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+       ON CONFLICT(intake_id) DO UPDATE SET
+         work_item_id = excluded.work_item_id,
+         package_name = excluded.package_name,
+         ecosystem = excluded.ecosystem,
+         version = excluded.version,
+         registry_verified = excluded.registry_verified,
+         install_script_risk = excluded.install_script_risk,
+         decision = excluded.decision,
+         evidence_json = excluded.evidence_json`
+    ).run(intakeId, workItemId, packageName, ecosystem, version, registryVerified, installScriptRisk, decision, evidenceJson, createdAt);
+    return this.db.prepare("SELECT * FROM dependency_intake WHERE intake_id = ?").get(intakeId);
+  }
+
+  recordEvidenceQualityReport(payload) {
+    const reportId = requiredText(payload.reportId, "reportId");
+    const workItemId = optionalText(payload.workItemId);
+    const packetId = optionalText(payload.packetId);
+    const mode = requiredText(payload.mode ?? "behavior", "mode");
+    const decision = requiredText(payload.decision ?? "pending", "decision");
+    const evidenceJson = toJson(payload.evidence);
+    const createdAt = payload.createdAt ? requiredText(payload.createdAt, "createdAt") : this.now();
+    this.db.prepare(
+      `INSERT INTO evidence_quality_report (
+         report_id, work_item_id, packet_id, mode, decision, evidence_json, created_at
+       ) VALUES (?, ?, ?, ?, ?, ?, ?)
+       ON CONFLICT(report_id) DO UPDATE SET
+         work_item_id = excluded.work_item_id,
+         packet_id = excluded.packet_id,
+         mode = excluded.mode,
+         decision = excluded.decision,
+         evidence_json = excluded.evidence_json`
+    ).run(reportId, workItemId, packetId, mode, decision, evidenceJson, createdAt);
+    return this.db.prepare("SELECT * FROM evidence_quality_report WHERE report_id = ?").get(reportId);
+  }
+
+  recordSecretScanReport(payload) {
+    const reportId = requiredText(payload.reportId, "reportId");
+    const workItemId = optionalText(payload.workItemId);
+    const severity = requiredText(payload.severity ?? "none", "severity");
+    const status = requiredText(payload.status ?? "pass", "status");
+    const findingsJson = JSON.stringify(payload.findings ?? []);
+    const createdAt = payload.createdAt ? requiredText(payload.createdAt, "createdAt") : this.now();
+    this.db.prepare(
+      `INSERT INTO secret_scan_report (
+         report_id, work_item_id, severity, status, findings_json, created_at
+       ) VALUES (?, ?, ?, ?, ?, ?)
+       ON CONFLICT(report_id) DO UPDATE SET
+         work_item_id = excluded.work_item_id,
+         severity = excluded.severity,
+         status = excluded.status,
+         findings_json = excluded.findings_json`
+    ).run(reportId, workItemId, severity, status, findingsJson, createdAt);
+    return this.db.prepare("SELECT * FROM secret_scan_report WHERE report_id = ?").get(reportId);
+  }
+
+  recordUntrustedContentReport(payload) {
+    const reportId = requiredText(payload.reportId, "reportId");
+    const workItemId = optionalText(payload.workItemId);
+    const trustLabel = requiredText(payload.trustLabel ?? "untrusted-external", "trustLabel");
+    const status = requiredText(payload.status ?? "digest-only", "status");
+    const findingsJson = JSON.stringify(payload.findings ?? []);
+    const createdAt = payload.createdAt ? requiredText(payload.createdAt, "createdAt") : this.now();
+    this.db.prepare(
+      `INSERT INTO untrusted_content_report (
+         report_id, work_item_id, trust_label, status, findings_json, created_at
+       ) VALUES (?, ?, ?, ?, ?, ?)
+       ON CONFLICT(report_id) DO UPDATE SET
+         work_item_id = excluded.work_item_id,
+         trust_label = excluded.trust_label,
+         status = excluded.status,
+         findings_json = excluded.findings_json`
+    ).run(reportId, workItemId, trustLabel, status, findingsJson, createdAt);
+    return this.db.prepare("SELECT * FROM untrusted_content_report WHERE report_id = ?").get(reportId);
   }
 
   recordAgentSession(payload) {
