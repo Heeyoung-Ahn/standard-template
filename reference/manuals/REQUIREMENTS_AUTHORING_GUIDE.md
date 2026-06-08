@@ -1,3 +1,12 @@
+---
+doc_id: REQUIREMENTS_AUTHORING_GUIDE
+audience: human
+authority: explanatory
+language: ko
+llm_read_policy: never_auto_read
+default_context: false
+summary_for_llm: reference/manuals/operator/MANUAL_INDEX.md
+---
 # Requirements Authoring Guide
 
 > MANUAL. Read this only when drafting, rebasing, or structurally updating `.agents/artifacts/REQUIREMENTS.md`.

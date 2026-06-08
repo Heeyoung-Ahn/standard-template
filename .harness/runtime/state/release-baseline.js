@@ -44,7 +44,7 @@ const MAINTAINER_RELEASE_PATHS = Object.freeze([
   "installer/install-harness.js",
   "packaging/build-windows-exe-installers.js",
   "packaging/build-release-package.js",
-  "reference/manuals/HARNESS_MANUAL.md"
+  "reference/manuals/human/HARNESS_MANUAL.md"
 ]);
 
 export function isInstallableReleaseMaintainerRepo(repoRoot = process.cwd()) {

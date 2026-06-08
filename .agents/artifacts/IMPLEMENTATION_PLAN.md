@@ -64,5 +64,5 @@
 - Project architecture truth: `.agents/artifacts/ARCHITECTURE_GUIDE.md`
 - Durable history when needed: `.agents/artifacts/PROJECT_HISTORY.md`
 - Compatibility fallback views: `.agents/artifacts/CURRENT_STATE.md`, `.agents/artifacts/TASK_LIST.md`
-- Operator manual: `reference/manuals/HARNESS_MANUAL.md`
+- Operator manual: `reference/manuals/human/HARNESS_MANUAL.md`
 - Packet authority: `reference/packets/*`

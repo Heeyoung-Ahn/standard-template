@@ -10,6 +10,10 @@ function readText(relativePath) {
   return fs.readFileSync(path.join(starterRoot, relativePath), "utf8");
 }
 
+function readHumanManual() {
+  return readText("reference/manuals/human/HARNESS_MANUAL.md");
+}
+
 function assertContainsCommands(content, commands) {
   for (const command of commands) {
     assert.match(content, new RegExp(escapeRegExp(command)), `missing command: ${command}`);
@@ -38,7 +42,7 @@ test("starter docs document copied-starter smoke and SQLite warning disposition"
     "npm run harness:context"
   ]);
 
-  const docs = ["START_HERE.md", "reference/manuals/HARNESS_MANUAL.md"];
+  const docs = ["START_HERE.md", "reference/manuals/human/HARNESS_MANUAL.md"];
   for (const docPath of docs) {
     const doc = readText(docPath);
 
@@ -51,7 +55,7 @@ test("starter docs document copied-starter smoke and SQLite warning disposition"
     ]);
     assert.match(doc, /known acceptable warning/);
     assert.match(doc, /SQLite dependency\/runtime 변경/);
-    if (docPath === "reference/manuals/HARNESS_MANUAL.md") {
+    if (docPath === "reference/manuals/human/HARNESS_MANUAL.md") {
       assert.match(doc, /LLM Judge/);
       assert.match(doc, /advisory-only/);
       assert.match(doc, /invalid-context/);
@@ -71,10 +75,10 @@ test("starter workspace entry contract has fresh-starter Active Context fallback
 });
 
 test("starter docs keep manual authority and short entry pointers", () => {
-  const manual = readText("reference/manuals/HARNESS_MANUAL.md");
+  const manual = readHumanManual();
   assert.match(manual, /Docs\/smoke authority boundary/);
-  assert.match(manual, /HARNESS_MANUAL\.md`가 운영 기준과 smoke 해석의 primary authority/);
-  assert.match(manual, /README\.md`와 `START_HERE\.md`는 짧은 진입 pointer/);
+  assert.match(manual, /reference\/manuals\/human\/HARNESS_MANUAL\.md`가 운영 기준과 smoke 해석의 primary authority/);
+  assert.match(manual, /README\.md`는 저장소 개요이고 `START_HERE\.md`는 사람용 시작 정본/);
   assert.match(manual, /root maintainer history, review evidence, walkthrough evidence, OPS\/PLN packet history는 root-only/);
   assert.match(manual, /새 smoke fixture, install\/copy 실행 흐름, release packaging smoke/);
   assert.match(manual, /targeted docs\/smoke tests, root full tests, `standard-template` full tests/);
@@ -82,19 +86,19 @@ test("starter docs keep manual authority and short entry pointers", () => {
 
   const readme = readText("README.md");
   const startHere = readText("START_HERE.md");
-  assert.match(readme, /짧은 진입 pointer/);
-  assert.match(startHere, /짧은 kickoff pointer/);
+  assert.match(readme, /START_HERE\.md`는 사람용 시작 정본/);
+  assert.match(startHere, /사람 운영자가 처음 읽는 정본 시작 문서/);
 
   const packetTemplate = readText("reference/packets/PKT-01_WORK_ITEM_PACKET_TEMPLATE.md");
   assert.match(packetTemplate, /Docs\/smoke packet note/);
-  assert.match(packetTemplate, /HARNESS_MANUAL\.md` as primary authority/);
-  assert.match(packetTemplate, /README\/START_HERE as short pointers/);
+  assert.match(packetTemplate, /reference\/manuals\/human\/HARNESS_MANUAL\.md` as the primary human guide/);
+  assert.match(packetTemplate, /START_HERE\.md` as the human start document/);
   assert.match(packetTemplate, /do not ship root maintainer history\/evidence/);
   assert.match(packetTemplate, /new smoke fixture or install\/copy execution flow grows/);
 });
 
 test("starter manual documents generated-state repair without direct generated-file edits", () => {
-  const manual = readText("reference/manuals/HARNESS_MANUAL.md");
+  const manual = readHumanManual();
 
   assertContainsCommands(manual, [
     "npm run harness:sync-state",
@@ -109,7 +113,7 @@ test("starter manual documents generated-state repair without direct generated-f
 
 test("starter docs and packet template document ordered refresh and route-mode selection", () => {
   const surfaces = [
-    "reference/manuals/HARNESS_MANUAL.md",
+    "reference/manuals/human/HARNESS_MANUAL.md",
     "reference/packets/PKT-01_WORK_ITEM_PACKET_TEMPLATE.md"
   ];
 
@@ -132,7 +136,7 @@ test("starter manual preserves generic fresh-start drill guidance without standa
     "fresh-start E2E manual should not ship as a standalone starter manual"
   );
 
-  const manual = readText("reference/manuals/HARNESS_MANUAL.md");
+  const manual = readHumanManual();
   assert.match(manual, /Fresh-start drill pattern/);
   assert.match(manual, /retired E2E worked manual/);
   assert.match(manual, /프로젝트 이름, work item ID, product command, browser smoke, evidence filename/);
@@ -155,7 +159,7 @@ test("starter manual preserves generic fresh-start drill guidance without standa
 });
 
 test("starter docs explain the full kickoff-to-deployment project flow", () => {
-  const manual = readText("reference/manuals/HARNESS_MANUAL.md");
+  const manual = readHumanManual();
   assert.match(manual, /End-to-end operator journey/);
   assert.match(manual, /kickoff -> requirements freeze -> packet -> Developer -> Tester -> Reviewer -> Planner closeout -> deployment\/cutover packet when needed/);
   assert.match(manual, /매 작업 운영 루프/);
@@ -186,7 +190,7 @@ test("starter docs explain the full kickoff-to-deployment project flow", () => {
 });
 
 test("starter operator manual exposes practical option combinations and prompt cookbook", () => {
-  const manual = readText("reference/manuals/HARNESS_MANUAL.md");
+  const manual = readHumanManual();
 
   assert.match(manual, /One-page lifecycle/);
   assert.match(manual, /Option combination matrix/);
@@ -210,7 +214,7 @@ test("starter operator manual exposes practical option combinations and prompt c
 });
 
 test("starter manual documents shipped advanced command references and hand-editable boundaries", () => {
-  const manual = readText("reference/manuals/HARNESS_MANUAL.md");
+  const manual = readHumanManual();
 
   assert.match(manual, /npm run harness:brief/);
   assert.match(manual, /npm run harness:agent/);
@@ -223,7 +227,7 @@ test("starter manual documents shipped advanced command references and hand-edit
 });
 
 test("starter first-packet and preflight guidance documents strict literals and compact manifest examples", () => {
-  const manual = readText("reference/manuals/HARNESS_MANUAL.md");
+  const manual = readHumanManual();
   assert.match(manual, /firstPacketReadiness/);
   assert.match(manual, /Quick Decision Header > Work item/);
   assert.match(manual, /authoringGuide/);
@@ -256,7 +260,7 @@ test("starter planner packet challenge loop is documented across planner, manual
   assert.match(workflow, /first-wave limit/);
   assert.match(workflow, /Challenge status: pass/);
 
-  const manual = readText("reference/manuals/HARNESS_MANUAL.md");
+  const manual = readHumanManual();
   assert.match(manual, /Planner Packet Challenge Review/);
   assert.match(manual, /packet 자체를 검토/);
   assert.match(manual, /implementation-transition.*non-pass를 block/);
@@ -285,7 +289,7 @@ test("starter planner packet challenge loop is documented across planner, manual
 });
 
 test("starter prototype lane contract blocks production promotion without modeling packet boundary", () => {
-  const manual = readText("reference/manuals/HARNESS_MANUAL.md");
+  const manual = readHumanManual();
   assert.match(manual, /Prototype lane/);
   assert.match(manual, /production-forbidden/);
   assert.match(manual, /Prototype sandbox path/);
@@ -321,7 +325,7 @@ test("starter prototype lane contract blocks production promotion without modeli
 
 test("starter long-memory boundary guidance stays generic", () => {
   const surfaces = [
-    "reference/manuals/HARNESS_MANUAL.md",
+    "reference/manuals/human/HARNESS_MANUAL.md",
     ".agents/artifacts/PROJECT_HISTORY.md",
     ".agents/artifacts/ARCHITECTURE_GUIDE.md",
     ".agents/artifacts/PREVENTIVE_MEMORY.md",
@@ -439,7 +443,7 @@ test("starter skill marketplace catalog preserves compact discovery and authorit
   for (const surfacePath of [
     ".agents/workflows/plan.md",
     ".agents/artifacts/SYSTEM_CONTEXT.md",
-    "reference/manuals/HARNESS_MANUAL.md"
+    "reference/manuals/human/HARNESS_MANUAL.md"
   ]) {
     const surface = readText(surfacePath);
 

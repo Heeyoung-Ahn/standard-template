@@ -1,15 +1,61 @@
-# Standard Harness Manual
+---
+doc_id: HUMAN_HARNESS_MANUAL_FULL
+audience: human
+authority: explanatory
+language: ko
+llm_read_policy: never_auto_read
+default_context: false
+summary_for_llm: reference/manuals/operator/MANUAL_INDEX.md
+canonical_human_manual: true
+---
+# Standard Harness Human Manual
 
-이 문서는 설치된 표준 하네스를 운영하는 사람을 위한 primary manual이다.
-처음 사용하는 사람은 `START_HERE.md`로 시작하고, 실제 운영 기준과 상세 설명은 이 문서를 기준으로 본다.
+이 문서는 **사람 운영자를 위한 한국어 전체 매뉴얼 정본**입니다.
+V2.3부터 AI가 준수해야 하는 정본(SSOT)은 `.agents/ssot/*`에 분리되어 있으며, 이 매뉴얼은 AI 자동 참조 대상이 아닙니다.
 
-이 문서는 설명용 guidebook이다.
-정본 SSOT, workflow authority, 승인 권한을 대체하지 않는다.
+## V2.3 문서 권위 구조
+
+| 구분 | 정본 위치 | 언어/성격 | AI 자동 참조 |
+|---|---|---|---:|
+| 사람용 시작 문서 | `START_HERE.md` | 한국어, 설명형 | 금지 |
+| 사람용 전체 매뉴얼 | `reference/manuals/human/HARNESS_MANUAL.md` | 한국어, 상세 설명 | 금지 |
+| AI 운영 정본 | `.agents/ssot/*` | 영어, 간결한 규칙 | 허용 |
+| AI 현재 상태 | `.agents/runtime/ACTIVE_CONTEXT.brief.md` | 영어, generated brief | 허용 |
+| AI 문서 라우팅 | `.agents/runtime/DOC_ROUTE.json` | machine-readable route | 허용 |
+| Evidence 구조 | `reference/schemas/*`, `reference/evidence/*` | 영어, 간결한 schema/digest | 조건부 |
+
+AI 기본 read set은 아래 3개입니다.
+
+```text
+.agents/runtime/ACTIVE_CONTEXT.brief.md
+.agents/runtime/DOC_ROUTE.json
+.agents/ssot/AI_OPERATING_CONTRACT.md
+```
+
+사람용 장문 매뉴얼, 개발 기초 설명, raw log, 전체 profile 원문은 AI가 자동으로 읽지 않습니다.
+막힌 경우에도 `DOC_ROUTE.json`, selected SSOT, evidence digest를 먼저 보고, 사람용 매뉴얼은 사용자의 명시 요청이나 수동 학습 목적으로만 엽니다.
+
+## 이 매뉴얼의 역할
+
+이 문서는 설치된 표준 하네스를 운영하는 사람이 하네스 개념, 프로젝트 진행 방식, packet, role, evidence, lane, closeout, release 흐름을 이해하기 위한 설명서입니다.
+실제 실행 권위는 아래 순서를 따릅니다.
+
+1. Runtime code and validators: `.harness/runtime/*`
+2. AI SSOT: `.agents/ssot/*`
+3. Machine-readable schemas: `reference/schemas/*`
+4. Current generated runtime context: `.agents/runtime/ACTIVE_CONTEXT.*`, `.agents/runtime/DOC_ROUTE.json`
+5. Governance artifacts: `.agents/artifacts/*`
+6. Human manuals: `START_HERE.md`, `reference/manuals/human/*`
+
+이 매뉴얼은 설명용 guidebook입니다. SSOT, workflow authority, validator, 승인 권한을 대체하지 않습니다.
 
 - AI entry adapter: `AGENTS.md`
-- AI constitutional entry contract: `.agents/rules/workspace.md`
-- 운영 규칙 정본: `.agents/rules/HARNESS_OPERATING_CONTRACT.md`
-- AI behavior contract: `.agents/rules/agent_behavior.md`
+- AI operating SSOT: `.agents/ssot/AI_OPERATING_CONTRACT.md`
+- Role authority SSOT: `.agents/ssot/ROLE_AUTHORITY_MATRIX.md`
+- Routing SSOT: `.agents/ssot/ROUTING_RULES.md`
+- Lane rule SSOT: `.agents/ssot/PACKET_LANE_RULES.md`
+- Evidence gate SSOT: `.agents/ssot/EVIDENCE_GATE_RULES.md`
+- Human conductor SSOT: `.agents/ssot/HUMAN_CONDUCTOR_RULES.md`
 - 상태/승인 정본: `.agents/artifacts/*`
 - 작업 단위 합의: `reference/packets/*`
 - 실행 workflow 계약: `.agents/workflows/*`
@@ -840,7 +886,7 @@ Goal: fresh standard-template copied starter에서 ACTIVE_CONTEXT.*가 아직 �
 - AGENTS.md
 - .agents/rules/workspace.md
 - START_HERE.md
-- reference/manuals/HARNESS_MANUAL.md
+- reference/manuals/human/HARNESS_MANUAL.md
 
 문제:
 fresh starter에는 .agents/runtime/ACTIVE_CONTEXT.json이 아직 없지만, AI load order는 ACTIVE_CONTEXT를 읽도록 되어 있어 최초 사용자가 필수 파일 누락으로 오해할 수 있다.
@@ -868,7 +914,7 @@ copied starter smoke baseline은 local starter baseline 확인이다. 여러 har
 
 대상 후보:
 - START_HERE.md
-- reference/manuals/HARNESS_MANUAL.md section 18 and FAQ
+- reference/manuals/human/HARNESS_MANUAL.md section 18 and FAQ
 - 필요 시 .harness/runtime/state/dev05-cli.js 또는 status/doctor 안내
 
 요구:
@@ -894,7 +940,7 @@ Role: Planner
 Goal: 비개발자 기획자가 "오늘은 이 파일과 이 질문만 보면 된다"는 수준으로 사용할 수 있는 Operator One-Page 운영판을 추가하거나 갱신한다.
 
 대상 후보:
-- reference/manuals/HARNESS_MANUAL.md section 2.2A
+- reference/manuals/human/HARNESS_MANUAL.md section 2.2A
 - 필요 시 reference/artifacts/OPERATOR_ONE_PAGE.md 신규 문서
 - START_HERE.md에서 해당 위치로 pointer
 
@@ -919,7 +965,7 @@ Goal: PKT-01_WORK_ITEM_PACKET_TEMPLATE.md가 너무 커서 처음 쓰는 사람�
 
 대상:
 - reference/packets/PKT-01_WORK_ITEM_PACKET_TEMPLATE.md
-- reference/manuals/HARNESS_MANUAL.md Packet Quick Start
+- reference/manuals/human/HARNESS_MANUAL.md Packet Quick Start
 
 포함할 최소 항목:
 - Goal
@@ -955,7 +1001,7 @@ Goal: Node/frontend 프로젝트에서 root package.json이 harness command wrap
 - reference/profiles/PRF-09_NODE_FRONTEND_WEB_APP_PROFILE.md
 - START_HERE.md optional profile 안내
 - reference/artifacts/PROJECT_STARTER_DOC_PACK.md
-- reference/manuals/HARNESS_MANUAL.md
+- reference/manuals/human/HARNESS_MANUAL.md
 
 요구:
 1. PRF-09 또는 Node/frontend 성격이면 product source root와 product test root를 Ready For Code 전에 선언하게 한다.
@@ -974,7 +1020,7 @@ Role: Planner
 Goal: harness:validate pass가 제품 기능 검증이 아니라는 점을 사용자-facing 문서와 CLI summary에서 더 강하게 드러낸다.
 
 대상 후보:
-- reference/manuals/HARNESS_MANUAL.md
+- reference/manuals/human/HARNESS_MANUAL.md
 - .harness/runtime/state/dev05-cli.js status / validation-report summary
 - .agents/workflows/test.md
 - .agents/workflows/review.md
@@ -998,7 +1044,7 @@ Goal: optional profile을 켰을 때 추가 evidence가 필요하다는 사실�
 
 대상:
 - START_HERE.md
-- reference/manuals/HARNESS_MANUAL.md
+- reference/manuals/human/HARNESS_MANUAL.md
 - reference/profiles/README.md
 - .agents/artifacts/ACTIVE_PROFILES.md template/init output
 
@@ -1020,7 +1066,7 @@ Goal: Orchestrator의 same-turn delivery 기대가 작은 approved packet에 적
 
 대상:
 - .agents/workflows/orchestrator.md
-- reference/manuals/HARNESS_MANUAL.md
+- reference/manuals/human/HARNESS_MANUAL.md
 - reference/manuals/ROLE_THREAD_PLAYBOOK.md
 
 요구:
@@ -1940,8 +1986,8 @@ npm run harness:packet-preflight -- --work-item WORK_ITEM_ID --stage implementat
 
 Docs/smoke authority boundary:
 
-- `reference/manuals/HARNESS_MANUAL.md`가 운영 기준과 smoke 해석의 primary authority다.
-- `README.md`와 `START_HERE.md`는 짧은 진입 pointer이며, manual의 운영 기준을 복제하거나 대체하지 않는다.
+- `reference/manuals/human/HARNESS_MANUAL.md`가 운영 기준과 smoke 해석의 primary authority다.
+- `README.md`는 저장소 개요이고 `START_HERE.md`는 사람용 시작 정본이며, 둘 다 AI SSOT와 validator 권위를 대체하지 않는다.
 - root maintainer history, review evidence, walkthrough evidence, OPS/PLN packet history는 root-only이며 `standard-template`에 ship하지 않는다.
 - copied starter smoke는 local starter baseline 확인이다. 새 smoke fixture, install/copy 실행 흐름, release packaging smoke는 이 baseline에 포함하지 않고 별도 packet으로 split한다.
 - smoke evidence는 targeted docs/smoke tests, root full tests, `standard-template` full tests, `validation-report`, `validate`, `status`, `context`로 닫는다.

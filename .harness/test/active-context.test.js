@@ -495,7 +495,7 @@ test("active context does not import CURRENT_STATE must-read bullets into canoni
       "",
       "## Must Read Next",
       "- `.agents/artifacts/REQUIREMENTS.md`",
-      "- `reference/manuals/HARNESS_MANUAL.md`"
+      "- `reference/manuals/human/HARNESS_MANUAL.md`"
     ].join("\n"),
     "utf8"
   );
@@ -503,7 +503,7 @@ test("active context does not import CURRENT_STATE must-read bullets into canoni
   const context = buildActiveContext({ store, repoRoot });
   store.close();
 
-  assert.equal(context.reentryContract.mustReadNext.includes("reference/manuals/HARNESS_MANUAL.md"), false);
+  assert.equal(context.reentryContract.mustReadNext.includes("reference/manuals/human/HARNESS_MANUAL.md"), false);
   assert.equal(context.reentryContract.mustReadNext.includes(".agents/artifacts/CURRENT_STATE.md"), false);
   assert.equal(context.reentryContract.mustReadNext.includes(".agents/artifacts/TASK_LIST.md"), false);
   assert.equal(context.nextWork.requiredSsot.includes(".agents/artifacts/CURRENT_STATE.md"), false);

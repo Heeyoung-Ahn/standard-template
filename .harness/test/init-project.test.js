@@ -54,8 +54,8 @@ test("initializes a copied starter repo and seeds active-context-ready state", (
   assert.match(currentState, /PROJECT_STARTER_DOC_PACK/);
   assert.match(taskList, /PROJECT_STARTER_DOC_PACK/);
   assert.match(readme, /START_HERE\.md/);
-  assert.match(readme, /README와 START_HERE는 짧은 진입 pointer/);
-  assert.match(readme, /primary authority는 `reference\/manuals\/HARNESS_MANUAL\.md`/);
+  assert.match(readme, /README는 저장소 개요이고 START_HERE.md는 사람용 시작 정본/);
+  assert.match(readme, /primary authority는 `reference\/manuals\/human\/HARNESS_MANUAL\.md`/);
   assert.match(result.nextAction, /PROJECT_STARTER_DOC_PACK/);
   assert.match(requirements, /PRF-01 admin grid application profile/);
   assert.match(requirements, /PRF-02 authoritative spreadsheet source profile/);

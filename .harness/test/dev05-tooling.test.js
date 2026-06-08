@@ -531,8 +531,8 @@ test("SEC-01 validation report includes the Security Review Summary contract", (
         status: "requested",
         scope: ["package manifests", "release-facing artifacts", "declared security/release paths"],
         declaredPaths: [
-          "reference/manuals/HARNESS_MANUAL.md",
-          "standard-template/reference/manuals/HARNESS_MANUAL.md"
+          "reference/manuals/human/HARNESS_MANUAL.md",
+          "standard-template/reference/manuals/human/HARNESS_MANUAL.md"
         ]
       }
     }
@@ -570,9 +570,9 @@ test("SEC-01 validation report blocks private key findings and preserves warning
     ),
     "utf8"
   );
-  fs.mkdirSync(path.join(repoRoot, "reference", "manuals"), { recursive: true });
+  fs.mkdirSync(path.join(repoRoot, "reference", "manuals", "human"), { recursive: true });
   fs.writeFileSync(
-    path.join(repoRoot, "reference", "manuals", "HARNESS_MANUAL.md"),
+    path.join(repoRoot, "reference", "manuals", "human", "HARNESS_MANUAL.md"),
     "# Harness Manual\nlegacy operator console historical wording\n-----BEGIN PRIVATE KEY-----\nABC\n-----END PRIVATE KEY-----\n",
     "utf8"
   );
@@ -598,7 +598,7 @@ test("SEC-01 validation report blocks private key findings and preserves warning
       securityReviewEvidence: {
         status: "requested",
         scope: ["package manifests", "release-facing artifacts", "declared security/release paths"],
-        declaredPaths: ["reference/manuals/HARNESS_MANUAL.md"]
+        declaredPaths: ["reference/manuals/human/HARNESS_MANUAL.md"]
       }
     }
   });
@@ -653,7 +653,7 @@ test("SEC-02 validation report activates reusable security review from packet me
       "- Required reading before code: `.agents/artifacts/CURRENT_STATE.md`, `.agents/artifacts/TASK_LIST.md`, this packet",
       "- Security review evidence status: requested",
       "- Security review evidence scope: package manifests; release-facing artifacts; declared security/release paths",
-      "- Declared security/release paths: reference/manuals/HARNESS_MANUAL.md; standard-template/reference/manuals/HARNESS_MANUAL.md"
+      "- Declared security/release paths: reference/manuals/human/HARNESS_MANUAL.md; standard-template/reference/manuals/human/HARNESS_MANUAL.md"
     ].join("\n"),
     "utf8"
   );
@@ -723,7 +723,7 @@ test("SEC-02 validation report activates reusable security review from packet me
   assert.match(markdown, /Activation source: packet metadata/);
   assert.match(
     markdown,
-    /Declared security\/release paths: reference\/manuals\/HARNESS_MANUAL\.md, standard-template\/reference\/manuals\/HARNESS_MANUAL\.md/
+    /Declared security\/release paths: reference\/manuals\/human\/HARNESS_MANUAL\.md, standard-template\/reference\/manuals\/human\/HARNESS_MANUAL\.md/
   );
 });
 
@@ -838,7 +838,7 @@ test("validator starter sync covers approved reusable documentation and schema-s
     ".agents/rules/HARNESS_OPERATING_CONTRACT.md",
     ".agents/runtime/operating_state.schema.json",
     "reference/README.md",
-    "reference/manuals/HARNESS_MANUAL.md"
+    "reference/manuals/human/HARNESS_MANUAL.md"
   ];
 
   for (const relativePath of cases) {
@@ -1132,7 +1132,7 @@ test("status and validation report expose chosen route while keeping rejection d
     "- schema change: no",
     "- workflow/validator authority: no",
     "- architecture or reusable runtime change: no",
-    "- files changed: reference/manuals/HARNESS_MANUAL.md",
+    "- files changed: reference/manuals/human/HARNESS_MANUAL.md",
     "- verification run: node --test .harness/test/dev05-tooling.test.js",
     "- residual risk: low",
     "- follow-up needed: none",

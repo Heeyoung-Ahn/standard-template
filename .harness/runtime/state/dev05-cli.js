@@ -24,6 +24,7 @@ import {
 import { runEvidenceCommand, runFirstPacketCommand } from "./fresh-start-helpers.js";
 import { runLearningCommand } from "./compound-learning.js";
 import { runP2Command } from "./v2-p2-conductor.js";
+import { runV23Command } from "./v2-3-lean-manuals.js";
 import { runPacketPreflightCommand } from "./packet-preflight.js";
 
 const command = process.argv[2];
@@ -53,12 +54,13 @@ const commands = {
   "cutover-preflight": () => runCutoverPreflight({ repoRoot, outputDir, dbPath }),
   "cutover-report": () => writeCutoverReport({ repoRoot, outputDir, dbPath }),
   learning: () => runLearningCommand({ repoRoot, outputDir, dbPath, args: process.argv.slice(3) }),
-  p2: () => runP2Command({ repoRoot, outputDir, dbPath, args: process.argv.slice(3) })
+  p2: () => runP2Command({ repoRoot, outputDir, dbPath, args: process.argv.slice(3) }),
+  v23: () => runV23Command({ repoRoot, outputDir, args: process.argv.slice(3) })
 };
 
 if (!command || !commands[command]) {
   process.stderr.write(
-    "Usage: node .harness/runtime/state/dev05-cli.js <validate|doctor|status|next|handoff|explain|validation-report|context|sync-state|transition|first-packet|evidence|packet-preflight|brief|agent|orchestrate|migration-preview|migration-apply|cutover-preflight|cutover-report|learning|p2>\n"
+    "Usage: node .harness/runtime/state/dev05-cli.js <validate|doctor|status|next|handoff|explain|validation-report|context|sync-state|transition|first-packet|evidence|packet-preflight|brief|agent|orchestrate|migration-preview|migration-apply|cutover-preflight|cutover-report|learning|p2|v23>\n"
   );
   process.exit(1);
 }
@@ -68,7 +70,7 @@ process.stdout.write(`${formatResult(result)}\n`);
 process.exit(result.ok === false || result.cutoverReady === false ? 1 : 0);
 
 function formatResult(result) {
-  if (["doctor", "status", "next", "handoff", "explain", "validation-report", "context", "context --repair", "sync-state", "transition", "first-packet", "evidence", "packet-preflight", "brief", "agent", "orchestrate", "learning", "p2"].includes(result.command)) {
+  if (["doctor", "status", "next", "handoff", "explain", "validation-report", "context", "context --repair", "sync-state", "transition", "first-packet", "evidence", "packet-preflight", "brief", "agent", "orchestrate", "learning", "p2", "v23"].includes(result.command)) {
     return `${formatHumanSummary(result)}\n\n${JSON.stringify(result, null, 2)}`;
   }
 
@@ -258,6 +260,17 @@ function formatHumanSummary(result) {
       `- Result: ${result.ok ? "pass" : "fail"}`,
       `- Apply: ${result.apply ? "yes" : "no"}`,
       `- Next action: ${result.nextAction ?? result.message ?? "none"}`
+    ].join("\n");
+  }
+
+  if (result.command === "v23") {
+    return [
+      "Harness V2.3 Lean Conductor",
+      `- Subcommand: ${result.subcommand ?? "report"}`,
+      `- Result: ${result.ok ? "pass" : "fail"}`,
+      `- Apply: ${result.apply ? "yes" : "no"}`,
+      `- Lane: ${result.lane ?? result.summary?.lane ?? "n/a"}`,
+      `- Next action: ${result.nextAction ?? result.message ?? "Use routed SSOT and avoid human manuals in default LLM context."}`
     ].join("\n");
   }
 

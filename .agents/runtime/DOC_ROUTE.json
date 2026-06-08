@@ -1,0 +1,31 @@
+{
+  "schemaVersion": "standard-harness-v2.3-doc-route/v1",
+  "lane": "standard",
+  "phase": "day-start",
+  "risk": "normal",
+  "profiles": [],
+  "changedFiles": [],
+  "read": [
+    ".agents/runtime/ACTIVE_CONTEXT.brief.md",
+    ".agents/runtime/DOC_ROUTE.json",
+    ".agents/ssot/AI_OPERATING_CONTRACT.md"
+  ],
+  "do_not_read": [
+    "START_HERE.md",
+    "reference/manuals/human/**",
+    "reference/manuals/full/**",
+    "reference/manuals/*GUIDE*.md",
+    "reference/manuals/*PLAYBOOK*.md",
+    "reference/manuals/CLOUD_LOCAL_MERGE_PLAYBOOK.md",
+    "reference/manuals/AUTOMATION_CATALOG.md"
+  ],
+  "fallback": [
+    "reference/manuals/cards/DAY_START_CARD.md",
+    "reference/manuals/lanes/LANE_STANDARD.md"
+  ],
+  "budget": {
+    "targetTokens": 3000,
+    "maxDocuments": 3
+  },
+  "policy": "Human manuals are for humans. AI agents read only routed SSOT/reference/digest surfaces by default."
+}

@@ -1,0 +1,13 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Standard Harness V2.3 Context Budget",
+  "type": "object",
+  "required": ["schemaVersion", "defaultReadSetMaxDocuments", "budgets", "neverAutoRead"],
+  "properties": {
+    "schemaVersion": { "const": "standard-harness-v2.3-context-budget/v1" },
+    "defaultReadSetMaxDocuments": { "type": "integer", "minimum": 1 },
+    "budgets": { "type": "object" },
+    "neverAutoRead": { "type": "array", "items": { "type": "string" } },
+    "rawEvidencePolicy": { "type": "string" }
+  }
+}

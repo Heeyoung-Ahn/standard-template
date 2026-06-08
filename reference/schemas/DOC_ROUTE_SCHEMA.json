@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Standard Harness V2.3 Doc Route",
+  "type": "object",
+  "required": ["schemaVersion", "lane", "phase", "read", "do_not_read", "fallback", "budget"],
+  "properties": {
+    "schemaVersion": { "const": "standard-harness-v2.3-doc-route/v1" },
+    "lane": { "type": "string" },
+    "phase": { "type": "string" },
+    "read": { "type": "array", "items": { "type": "string" } },
+    "do_not_read": { "type": "array", "items": { "type": "string" } },
+    "fallback": { "type": "array", "items": { "type": "string" } },
+    "budget": {
+      "type": "object",
+      "required": ["targetTokens", "maxDocuments"],
+      "properties": {
+        "targetTokens": { "type": "integer", "minimum": 0 },
+        "maxDocuments": { "type": "integer", "minimum": 1 }
+      }
+    }
+  }
+}

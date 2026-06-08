@@ -73,7 +73,7 @@ test("PRF-10 staging guidance is consistent across reusable docs", () => {
     for (const docPath of [
       `${target.prefix}reference/profiles/PRF-10_BI_ANALYTICS_PLATFORM_PROFILE.md`,
       `${target.prefix}reference/packets/PKT-01_WORK_ITEM_PACKET_TEMPLATE.md`,
-      `${target.prefix}reference/manuals/HARNESS_MANUAL.md`
+      `${target.prefix}reference/manuals/human/HARNESS_MANUAL.md`
     ]) {
       const doc = readText(docPath);
       for (const term of stagingTerms) {

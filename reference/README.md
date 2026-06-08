@@ -17,7 +17,7 @@ At project kickoff, most people only need:
 - `artifacts/HARNESS_FILE_ROUTE_AUDIT_MATRIX.md`: reusable audit map for checking which route reads which files and updates which surfaces
 - `artifacts/daily/`: optional daily-note area that should be created only when an actual daily log is needed
 - `artifacts/DECISION_LOG.md`, `HANDOFF_ARCHIVE.md`, `REVIEW_REPORT.md`, `WALKTHROUGH.md`: optional review/history artifacts created on first use rather than pre-shipped
-- `manuals/HARNESS_MANUAL.md`: primary operator manual; section 3 includes the generic fresh-start drill pattern for first full-flow rehearsal
+- `manuals/human/HARNESS_MANUAL.md`: primary human operator manual; section 3 includes the generic fresh-start drill pattern for first full-flow rehearsal
 - `profiles/`: optional profile packages for explicitly activated project types
 - `packets/`: task-level approval packet templates and created packets
 - `planning/`: kickoff interview, requirements-freeze, and lightweight planning materials such as `PLAN_CHECK_CANDIDATE.md`
