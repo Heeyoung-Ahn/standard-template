@@ -64,7 +64,7 @@ test("Planner close response checklist ships in the starter", () => {
 });
 
 function sectionText(markdown, heading) {
-  const match = markdown.match(new RegExp(`## ${escapeRegExp(heading)}\\n([\\s\\S]*?)(?=\\n## |$)`));
+  const match = markdown.match(new RegExp(`## ${escapeRegExp(heading)}\\r?\\n([\\s\\S]*?)(?=\\r?\\n## |$)`));
   assert.ok(match, `missing section: ${heading}`);
   return match[1];
 }
