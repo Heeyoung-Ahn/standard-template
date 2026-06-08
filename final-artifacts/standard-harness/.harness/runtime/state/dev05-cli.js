@@ -26,7 +26,7 @@ import { runLearningCommand } from "./compound-learning.js";
 import { runP2Command } from "./v2-p2-conductor.js";
 import { runV23Command } from "./v2-3-lean-manuals.js";
 import { runV24Command } from "./v2-4-risk-adaptive.js";
-import { runV25Command } from "./v2-5-gates.js";
+import { runV25Command, runV26Command } from "./v2-5-gates.js";
 import { runPacketPreflightCommand } from "./packet-preflight.js";
 
 const command = process.argv[2];
@@ -59,12 +59,13 @@ const commands = {
   p2: () => runP2Command({ repoRoot, outputDir, dbPath, args: process.argv.slice(3) }),
   v23: () => runV23Command({ repoRoot, outputDir, args: process.argv.slice(3) }),
   v24: () => runV24Command({ repoRoot, outputDir, args: process.argv.slice(3) }),
-  v25: () => runV25Command({ repoRoot, args: process.argv.slice(3) })
+  v25: () => runV25Command({ repoRoot, args: process.argv.slice(3) }),
+  v26: () => runV26Command({ repoRoot, args: process.argv.slice(3) })
 };
 
 if (!command || !commands[command]) {
   process.stderr.write(
-    "Usage: node .harness/runtime/state/dev05-cli.js <validate|doctor|status|next|handoff|explain|validation-report|context|sync-state|transition|first-packet|evidence|packet-preflight|brief|agent|orchestrate|migration-preview|migration-apply|cutover-preflight|cutover-report|learning|p2|v23|v24|v25>\n"
+    "Usage: node .harness/runtime/state/dev05-cli.js <validate|doctor|status|next|handoff|explain|validation-report|context|sync-state|transition|first-packet|evidence|packet-preflight|brief|agent|orchestrate|migration-preview|migration-apply|cutover-preflight|cutover-report|learning|p2|v23|v24|v25|v26>\n"
   );
   process.exit(1);
 }
@@ -74,7 +75,7 @@ process.stdout.write(`${formatResult(result)}\n`);
 process.exit(result.ok === false || result.cutoverReady === false ? 1 : 0);
 
 function formatResult(result) {
-  if (["doctor", "status", "next", "handoff", "explain", "validation-report", "context", "context --repair", "sync-state", "transition", "first-packet", "evidence", "packet-preflight", "brief", "agent", "orchestrate", "learning", "p2", "v23", "v24", "v25"].includes(result.command)) {
+  if (["doctor", "status", "next", "handoff", "explain", "validation-report", "context", "context --repair", "sync-state", "transition", "first-packet", "evidence", "packet-preflight", "brief", "agent", "orchestrate", "learning", "p2", "v23", "v24", "v25", "v26"].includes(result.command)) {
     return `${formatHumanSummary(result)}\n\n${JSON.stringify(result, null, 2)}`;
   }
 
@@ -290,14 +291,16 @@ function formatHumanSummary(result) {
   }
 
 
-  if (result.command === "v25") {
+  if (result.command === "v25" || result.command === "v26") {
     return [
-      "Harness V2.5 Gate",
+      result.command === "v26" ? "Harness V2.6 Gate Compatibility Alias" : "Harness V2.5 Gate",
       `- Subcommand: ${result.subcommand ?? "gate"}`,
       `- Result: ${result.ok ? "pass" : "fail"}`,
+      `- Gate class: ${result.gateClass ?? "n/a"}`,
       `- Stage: ${result.stage ?? "unspecified"}`,
       `- Lane: ${result.lane ?? "n/a"}`,
       `- Lane source: ${result.laneDecision?.laneSource ?? "unknown"}`,
+      `- Blocking state: ${result.blockingState ?? "n/a"}`,
       `- Warnings: ${result.warnings?.length ?? 0}`,
       `- Next action: ${result.nextAction ?? "none"}`
     ].join("\n");

@@ -38,3 +38,29 @@ Use this checklist when a sandbox, prototype, or pilot is used to learn before p
 - `Verification evidence`: command output, HTTP/browser smoke, screenshots, logs, or report paths.
 
 Pilot evidence can support planning and risk discovery, but it does not weaken strict/high production gates. Harness validation proves harness structure and state consistency; product acceptance still needs product-specific Tester/Reviewer evidence in the active packet.
+
+## Browser and HTTP smoke taxonomy
+
+Record HTTP smoke and Browser smoke as separate rows.
+
+| Evidence class | Valid states | Notes |
+|---|---|---|
+| HTTP smoke | `passed`, `failed`, `not_required`, `blocked_environment` | Proves server/API reachability or contract shape only. |
+| Browser smoke | `passed`, `failed`, `not_required`, `blocked_environment`, `not_run_agent_error` | Proves rendered UI flow only when the Browser workflow actually ran. |
+
+Use `not_run_agent_error` when the agent failed to initialize or execute the Codex Browser workflow. Do not rewrite that state as `tool unavailable`, product failure, or Browser pass.
+
+## Expense approval regression pilot checklist
+
+A repeatable release-hardening pilot should cover:
+
+- Roles: requester, manager, finance.
+- Expense request CRUD.
+- Approval and rejection state transitions.
+- RBAC/permission checks.
+- Audit log entries for create/update/approve/reject/export.
+- CSV export.
+- One no-change investigation packet for a not-reproducible bug.
+- Clean-payload boundary check before init.
+- Post-init project check after init.
+- HTTP smoke and Browser smoke as separate evidence rows.

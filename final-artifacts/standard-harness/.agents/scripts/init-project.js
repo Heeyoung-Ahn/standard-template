@@ -7,6 +7,7 @@ import {
   inspectStarterInitializationState,
   initializeProjectStarter,
   normalizeActiveProfiles,
+  runNonInteractiveInitCommand,
   slugifyProjectName
 } from "../../.harness/runtime/state/init-project.js";
 
@@ -46,6 +47,23 @@ const options = parseArgs({
 if (options.help) {
   process.stdout.write(HELP);
   process.exit(0);
+}
+
+if (options["non-interactive"]) {
+  const readiness = runNonInteractiveInitCommand({
+    repoRoot: process.cwd(),
+    args: process.argv.slice(2)
+  });
+  if (!readiness.ok) {
+    process.stderr.write(
+      [
+        "Non-interactive initialization requires explicit project goals.",
+        `- Missing: ${readiness.missingFields.join(", ")}`,
+        `- Example: ${readiness.commandExample}`
+      ].join("\n") + "\n"
+    );
+    process.exit(1);
+  }
 }
 
 let forceInitialization = Boolean(options.force);

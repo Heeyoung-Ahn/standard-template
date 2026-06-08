@@ -463,6 +463,73 @@ export function initializeProjectStarter({
   };
 }
 
+export function runNonInteractiveInitCommand({ args = [], repoRoot = process.cwd() } = {}) {
+  const parsed = parseInitArgs(args);
+  if (!parsed.options.nonInteractive) {
+    return {
+      ok: true,
+      mode: "interactive",
+      reason: "interactive_prompt_allowed",
+      missingFields: []
+    };
+  }
+
+  const required = ["projectName", "userGoal", "opsGoal", "approvalGoal"];
+  const labels = {
+    projectName: "--project-name",
+    userGoal: "--user-goal",
+    opsGoal: "--ops-goal",
+    approvalGoal: "--approval-goal"
+  };
+  const missingFields = required
+    .filter((field) => !hasText(parsed.options[field]))
+    .map((field) => labels[field]);
+
+  if (missingFields.length > 0) {
+    const projectName = parsed.options.projectName || defaultProjectName(repoRoot);
+    const projectSlug = parsed.options.projectSlug || slugifyProjectName(projectName);
+    return {
+      ok: false,
+      mode: "non-interactive",
+      reason: "missing_required_non_interactive_fields",
+      missingFields,
+      commandExample:
+        `npm run harness:init -- --non-interactive --project-name "${projectName}" --project-slug "${projectSlug}" ` +
+        `--user-goal "<user goal>" --ops-goal "<operator goal>" --approval-goal "<approval goal>" --profiles none`,
+      nextAction: "Provide all required non-interactive init fields, or run harness:init interactively."
+    };
+  }
+
+  return {
+    ok: true,
+    mode: "non-interactive",
+    reason: "ready",
+    missingFields: [],
+    options: parsed.options
+  };
+}
+
+function parseInitArgs(args = []) {
+  const options = {};
+  for (let index = 0; index < args.length; index += 1) {
+    const token = args[index];
+    if (!token.startsWith("--")) {
+      continue;
+    }
+    const raw = token.slice(2);
+    const [rawKey, inlineValue] = raw.split(/=(.*)/s).filter((part) => part !== undefined);
+    const key = rawKey.replace(/-([a-z])/g, (_, char) => char.toUpperCase());
+    if (inlineValue !== undefined) {
+      options[key] = inlineValue;
+    } else if (args[index + 1] && !args[index + 1].startsWith("--")) {
+      options[key] = args[++index];
+    } else {
+      options[key] = true;
+    }
+  }
+  return { options };
+}
+
 export function normalizeActiveProfiles(activeProfiles) {
   const values = Array.isArray(activeProfiles)
     ? activeProfiles
@@ -856,6 +923,10 @@ function defaultNextAction(workItemId, projectName) {
   }
 }
 
+function defaultProjectName(cwd) {
+  return String(cwd ?? process.cwd()).split(/[\\/]/).filter(Boolean).at(-1) ?? "new-project";
+}
+
 function renderActiveProfiles(activeProfiles) {
   if (activeProfiles.length === 0) {
     return "- none";
@@ -938,6 +1009,10 @@ function requireNonEmpty(value, fieldName) {
     throw new Error(`${fieldName} must be a non-empty string`);
   }
   return value.trim();
+}
+
+function hasText(value) {
+  return typeof value === "string" && value.trim().length > 0;
 }
 
 function readFile(filePath) {
