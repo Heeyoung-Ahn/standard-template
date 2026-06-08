@@ -12,8 +12,9 @@ import {
   readPacketHeaderValueFromContent,
   sliceSection
 } from "./lib/packet-markdown.js";
+import { scanSensitiveText } from "../security/redact-engine.js";
 
-export const P2_SCHEMA_VERSION = "standard-harness-v2.1-conductor-p2/v1";
+export const P2_SCHEMA_VERSION = "standard-harness-v2.2-conductor-p2/v1";
 export const DEFAULT_REVIEWER_PROFILE_DIR = ".agents/runtime/reviewer-profiles";
 export const DEFAULT_STALE_INDEX_JSON = ".agents/learnings/stale-index.json";
 export const DEFAULT_AUTOMATION_JSON = ".agents/runtime/automation-candidates.json";
@@ -25,6 +26,8 @@ export const DEFAULT_LEARNING_SOLUTIONS_DIR = ".agents/learnings/solutions";
 export const DEFAULT_SYSTEM_IMPROVEMENT_LEDGER = ".agents/artifacts/SYSTEM_IMPROVEMENT_LEDGER.md";
 export const DEFAULT_CAPABILITY_REGISTRY = ".agents/runtime/AGENT_CAPABILITY_REGISTRY.json";
 export const DEFAULT_REVIEWER_PROFILE_CATALOG = ".agents/modes/reviewer-profiles.json";
+export const DEFAULT_REVIEW_SCOPE_DIR = ".agents/runtime/reviews/scopes";
+export const DEFAULT_REVIEW_FINDINGS_DIR = ".agents/runtime/reviews/findings";
 
 const DEFAULT_STALENESS_DAYS = 180;
 const DEFAULT_AUTOMATION_THRESHOLD = 3;
@@ -34,6 +37,9 @@ const GOVERNANCE_PATTERNS = [/approval/i, /workflow/i, /state-machine/i, /role/i
 const UI_PATTERNS = [/ui/i, /ux/i, /component/i, /screen/i, /page/i, /view/i, /dashboard/i, /form/i];
 const RELEASE_PATTERNS = [/deploy/i, /release/i, /cutover/i, /rollback/i, /sre/i, /canary/i, /monitor/i, /topology/i, /ci/i, /cd/i];
 const CORE_PATTERNS = [/architecture/i, /api/i, /contract/i, /runtime/i, /harness/i, /shared/i, /core/i, /integration/i, /boundary/i];
+const REVIEW_SCOPE_MODES = new Set(["pull-request", "pull_request", "local-branch", "local_branch", "commit-range", "commit_range", "working-tree", "working_tree"]);
+const LEARNING_TRACK_VALUES = new Set(["bug", "knowledge", "decision", "pattern", "workflow", "implementation", "data", "security", "architecture"]);
+const LEARNING_STATUS_VALUES = new Set(["active", "fresh", "stale", "superseded", "deprecated", "draft", "pending"]);
 
 export function runP2Command({ repoRoot = process.cwd(), outputDir = repoRoot, dbPath = DEFAULT_DB_PATH, args = [] } = {}) {
   const parsed = parseArgs(args);
@@ -51,6 +57,12 @@ export function runP2Command({ repoRoot = process.cwd(), outputDir = repoRoot, d
   if (subcommand === "adapter-manifest" || subcommand === "adapter") {
     return runAdapterManifestCommand({ repoRoot, outputDir, options: parsed.options, apply });
   }
+  if (subcommand === "review-scope") {
+    return runReviewScopeCommand({ repoRoot, outputDir, options: parsed.options, apply });
+  }
+  if (subcommand === "review-findings") {
+    return runReviewFindingsCommand({ repoRoot, outputDir, options: parsed.options, apply });
+  }
   if (subcommand === "dashboard") {
     return runConductorDashboardCommand({ repoRoot, outputDir, dbPath, options: parsed.options, apply });
   }
@@ -65,7 +77,7 @@ export function runP2Command({ repoRoot = process.cwd(), outputDir = repoRoot, d
     command: "p2",
     subcommand,
     message: `Unsupported P2 subcommand: ${subcommand}`,
-    supported: ["report", "reviewer-profile", "learning-staleness", "automation-candidates", "adapter-manifest", "dashboard", "plan-quality"]
+    supported: ["report", "reviewer-profile", "learning-staleness", "automation-candidates", "adapter-manifest", "review-scope", "review-findings", "dashboard", "plan-quality"]
   };
 }
 
@@ -225,15 +237,28 @@ export function scanLearningStaleness({ repoRoot = process.cwd(), now = new Date
       ...parseDelimitedList(bodyFields["files changed"] ?? bodyFields["file refs"] ?? bodyFields["affected files"] ?? "")
     ]);
     const sourcePacketId = frontmatter.source_packet_id ?? bodyFields["source packet"] ?? bodyFields["source packet id"] ?? "";
+    const sourcePacketPath = frontmatter.source_packet_path ?? bodyFields["source packet path"] ?? sourcePacketId;
     const lastVerifiedRaw = frontmatter.last_verified_at ?? bodyFields["last verified at"] ?? bodyFields["last verified"] ?? "";
     const reasons = [];
-    for (const field of ["solution_id", "source_packet_id", "work_item_id", "problem_type"]) {
+    for (const field of ["solution_id", "source_packet_id", "source_packet_path", "work_item_id", "track", "problem_type", "module", "component", "status", "verification_command", "verification_exit_code"]) {
       if (!hasConcreteValue(frontmatter[field])) {
         reasons.push({ code: "learning_frontmatter_field_missing", field, message: `${relativePath} is missing ${field}.` });
       }
     }
-    if (sourcePacketId && looksLikePath(sourcePacketId) && !relativeExists(root, sourcePacketId)) {
-      reasons.push({ code: "learning_source_packet_missing", sourcePacketId, message: `${relativePath} cites missing source packet ${sourcePacketId}.` });
+    const track = normalizePacketHeaderValue(frontmatter.track ?? "");
+    if (track && !LEARNING_TRACK_VALUES.has(track)) {
+      reasons.push({ code: "learning_track_invalid", track: frontmatter.track, expected: [...LEARNING_TRACK_VALUES].join(" | "), message: `${relativePath} has invalid learning track ${frontmatter.track}.` });
+    }
+    const learningStatus = normalizePacketHeaderValue(frontmatter.status ?? "");
+    if (learningStatus && !LEARNING_STATUS_VALUES.has(learningStatus)) {
+      reasons.push({ code: "learning_status_invalid", status: frontmatter.status, expected: [...LEARNING_STATUS_VALUES].join(" | "), message: `${relativePath} has invalid learning status ${frontmatter.status}.` });
+    }
+    const verificationExitCode = Number(frontmatter.verification_exit_code);
+    if (learningStatus === "active" && (!Number.isInteger(verificationExitCode) || verificationExitCode !== 0)) {
+      reasons.push({ code: "learning_verification_exit_code_not_zero", value: frontmatter.verification_exit_code, message: `${relativePath} active learning must cite passing verification_exit_code 0.` });
+    }
+    if (sourcePacketPath && looksLikePath(sourcePacketPath) && !relativeExists(root, sourcePacketPath)) {
+      reasons.push({ code: "learning_source_packet_missing", sourcePacketId: sourcePacketPath, message: `${relativePath} cites missing source packet ${sourcePacketPath}.` });
     }
     for (const ref of fileRefs) {
       if (!relativeExists(root, ref)) {
@@ -254,6 +279,8 @@ export function scanLearningStaleness({ repoRoot = process.cwd(), now = new Date
       sourcePacketId,
       workItemId: frontmatter.work_item_id ?? bodyFields["work item"] ?? bodyFields["work item id"] ?? "",
       problemType: frontmatter.problem_type ?? "unknown",
+      track: frontmatter.track ?? "unknown",
+      component: frontmatter.component ?? "",
       fileRefs,
       lastVerifiedAt: hasConcreteValue(lastVerifiedRaw) ? lastVerifiedRaw : null,
       status: reasons.length > 0 ? "stale" : "fresh",
@@ -261,13 +288,15 @@ export function scanLearningStaleness({ repoRoot = process.cwd(), now = new Date
     };
     notes.push(note);
   }
+  const overlapWarnings = detectLearningOverlap(notes);
   return {
     schemaVersion: P2_SCHEMA_VERSION,
     scannedAt,
     thresholdDays,
     root: DEFAULT_LEARNING_SOLUTIONS_DIR,
     notes,
-    stale: notes.filter((note) => note.status === "stale")
+    stale: notes.filter((note) => note.status === "stale"),
+    overlapWarnings
   };
 }
 
@@ -365,6 +394,7 @@ export function runAdapterManifestCommand({ repoRoot = process.cwd(), outputDir 
 
 export function buildAdapterManifest({ repoRoot = process.cwd(), target = "generic-agent" } = {}) {
   const capabilityRegistry = readJsonIfExists(path.join(repoRoot, DEFAULT_CAPABILITY_REGISTRY)) ?? defaultCapabilityRegistry();
+  const capabilitySafety = validateCapabilityRegistrySafety(capabilityRegistry);
   const workflows = listMarkdownFiles(path.join(repoRoot, ".agents", "workflows")).map((filePath) => path.basename(filePath, ".md"));
   return {
     schemaVersion: P2_SCHEMA_VERSION,
@@ -383,6 +413,7 @@ export function buildAdapterManifest({ repoRoot = process.cwd(), target = "gener
       p2Report: "npm run harness:p2 -- report --apply"
     },
     capabilities: capabilityRegistry,
+    capabilitySafety,
     evidenceContracts: {
       tdd: "RED/GREEN/REFACTOR evidence for behavior-bearing code.",
       security: "Packet-bound CSO review report for high/security-risk work.",
@@ -455,6 +486,116 @@ export function buildConductorDashboard({ repoRoot = process.cwd(), dbPath = DEF
   }
 }
 
+
+export function runReviewScopeCommand({ repoRoot = process.cwd(), outputDir = repoRoot, options = {}, apply = false } = {}) {
+  const result = validateReviewScopeArtifacts({ repoRoot, artifactDir: options.dir ?? options.artifactDir ?? DEFAULT_REVIEW_SCOPE_DIR });
+  let outputPath = null;
+  if (apply && options.example) {
+    outputPath = writeJsonArtifact(outputDir, `${DEFAULT_REVIEW_SCOPE_DIR}/review-scope-example.json`, buildReviewScopeExample()).relativePath;
+  }
+  return { ok: result.ok, command: "p2", subcommand: "review-scope", apply, outputPath, ...result };
+}
+
+export function runReviewFindingsCommand({ repoRoot = process.cwd(), outputDir = repoRoot, options = {}, apply = false } = {}) {
+  const result = validateReviewFindingArtifacts({ repoRoot, artifactDir: options.dir ?? options.artifactDir ?? DEFAULT_REVIEW_FINDINGS_DIR });
+  let outputPath = null;
+  if (apply && options.example) {
+    outputPath = writeJsonArtifact(outputDir, `${DEFAULT_REVIEW_FINDINGS_DIR}/review-findings-example.json`, { findings: [buildReviewFindingExample()] }).relativePath;
+  }
+  return { ok: result.ok, command: "p2", subcommand: "review-findings", apply, outputPath, ...result };
+}
+
+export function validateReviewScopeArtifacts({ repoRoot = process.cwd(), artifactDir = DEFAULT_REVIEW_SCOPE_DIR } = {}) {
+  const root = path.resolve(repoRoot);
+  const files = collectJsonArtifactFiles(root, artifactDir);
+  const findings = [];
+  const scopes = [];
+  for (const { relativePath, absolutePath } of files) {
+    const scope = readJsonOrFinding(absolutePath, relativePath, findings, "review_scope_invalid_json");
+    if (!scope) continue;
+    scopes.push({ path: relativePath, baseRef: scope.base_ref ?? scope.baseRef, headRef: scope.head_ref ?? scope.headRef, changedFileCount: Array.isArray(scope.changed_files ?? scope.changedFiles) ? (scope.changed_files ?? scope.changedFiles).length : 0 });
+    validateReviewScopeArtifact(scope, { artifactPath: relativePath, findings });
+  }
+  return { status: files.length === 0 ? "not-configured" : "validated", scopes, findings, ok: findings.every((finding) => finding.severity !== "error") };
+}
+
+export function validateReviewFindingArtifacts({ repoRoot = process.cwd(), artifactDir = DEFAULT_REVIEW_FINDINGS_DIR } = {}) {
+  const root = path.resolve(repoRoot);
+  const files = collectJsonArtifactFiles(root, artifactDir);
+  const findings = [];
+  const findingArtifacts = [];
+  const fingerprints = new Map();
+  for (const { relativePath, absolutePath } of files) {
+    const artifact = readJsonOrFinding(absolutePath, relativePath, findings, "review_findings_invalid_json");
+    if (!artifact) continue;
+    const list = Array.isArray(artifact.findings) ? artifact.findings : [artifact];
+    findingArtifacts.push({ path: relativePath, findingCount: list.length });
+    for (const [index, finding] of list.entries()) {
+      validateReviewFinding(finding, { artifactPath: relativePath, findingIndex: index, findings, fingerprints });
+    }
+  }
+  return { status: files.length === 0 ? "not-configured" : "validated", findingArtifacts, findings, ok: findings.every((finding) => finding.severity !== "error") };
+}
+
+function validateReviewScopeArtifact(scope, { artifactPath, findings }) {
+  for (const [field, value] of [
+    ["base_ref", scope.base_ref ?? scope.baseRef],
+    ["head_ref", scope.head_ref ?? scope.headRef],
+    ["mode", scope.mode],
+    ["review_mode", scope.review_mode ?? scope.reviewMode]
+  ]) {
+    if (!hasConcreteValue(value)) findings.push({ code: "review_scope_required_field_missing", severity: "error", artifactPath, field, message: `${artifactPath} is missing review scope field ${field}.` });
+  }
+  const mode = normalizePacketHeaderValue(scope.mode ?? "");
+  if (mode && !REVIEW_SCOPE_MODES.has(mode)) findings.push({ code: "review_scope_mode_invalid", severity: "error", artifactPath, mode: scope.mode, expected: [...REVIEW_SCOPE_MODES].join(" | "), message: `${artifactPath} mode must describe the actual review scope source.` });
+  const reviewMode = normalizePacketHeaderValue(scope.review_mode ?? scope.reviewMode ?? "");
+  if (reviewMode && !["no-mutation", "read-only"].includes(reviewMode)) findings.push({ code: "review_scope_not_read_only", severity: "error", artifactPath, reviewMode, message: `${artifactPath} review_mode must be no-mutation/read-only.` });
+  const changedFiles = scope.changed_files ?? scope.changedFiles;
+  if (!Array.isArray(changedFiles) || changedFiles.length === 0) findings.push({ code: "review_scope_changed_files_missing", severity: "error", artifactPath, message: `${artifactPath} must declare changed_files from the actual diff/base ref.` });
+  for (const file of changedFiles ?? []) {
+    const normalized = normalizeRelativePath(typeof file === "string" ? file : file.path);
+    if (!normalized) findings.push({ code: "review_scope_changed_file_unsafe", severity: "error", artifactPath, file, message: `${artifactPath} contains unsafe changed file path.` });
+  }
+  const deletedFiles = scope.deleted_files ?? scope.deletedFiles ?? [];
+  for (const file of deletedFiles) {
+    const normalized = normalizeRelativePath(typeof file === "string" ? file : file.path);
+    if ((normalized?.startsWith(".agents/") || normalized?.startsWith("reference/") || normalized?.startsWith(".harness/")) && !hasConcreteValue(scope.protected_artifact_deletion_approved_by ?? scope.protectedArtifactDeletionApprovedBy)) {
+      findings.push({ code: "review_scope_protected_artifact_deletion_unapproved", severity: "error", artifactPath, file: normalized, message: `${artifactPath} deletes protected artifact ${normalized} without explicit approval.` });
+    }
+  }
+}
+
+function validateReviewFinding(finding, { artifactPath, findingIndex, findings, fingerprints }) {
+  const required = ["id", "severity", "confidence", "reviewer", "file", "line", "title", "evidence", "recommendation", "fingerprint", "validation_status"];
+  for (const field of required) {
+    if (!hasConcreteValue(finding[field])) findings.push({ code: "review_finding_required_field_missing", severity: "error", artifactPath, findingIndex, field, message: `${artifactPath} finding ${findingIndex + 1} is missing ${field}.` });
+  }
+  const severity = normalizePacketHeaderValue(finding.severity ?? "");
+  if (severity && !["p0", "p1", "p2", "p3"].includes(severity)) findings.push({ code: "review_finding_severity_invalid", severity: "error", artifactPath, findingIndex, findingSeverity: finding.severity, message: `${artifactPath} finding ${findingIndex + 1} severity must be P0-P3.` });
+  const confidence = Number(finding.confidence);
+  if (!Number.isFinite(confidence) || confidence < 0 || confidence > 100) findings.push({ code: "review_finding_confidence_invalid", severity: "error", artifactPath, findingIndex, confidence: finding.confidence, message: `${artifactPath} finding ${findingIndex + 1} confidence must be 0-100.` });
+  const status = normalizePacketHeaderValue(finding.validation_status ?? "");
+  if (status && !["verified", "unverified", "tentative", "false-positive", "suppressed"].includes(status)) findings.push({ code: "review_finding_validation_status_invalid", severity: "error", artifactPath, findingIndex, status: finding.validation_status, message: `${artifactPath} finding ${findingIndex + 1} validation_status must be verified, unverified, tentative, false-positive, or suppressed.` });
+  const secretFindings = scanSensitiveText(JSON.stringify(finding ?? {}));
+  if (secretFindings.length > 0) {
+    findings.push({ code: "review_finding_unredacted_secret_like_evidence", severity: "error", artifactPath, findingIndex, secretTypes: unique(secretFindings.map((secret) => secret.type)), message: `${artifactPath} finding ${findingIndex + 1} contains unredacted secret-like evidence.` });
+  }
+  const fingerprint = String(finding.fingerprint ?? "").trim();
+  if (fingerprint) {
+    const first = fingerprints.get(fingerprint);
+    if (first) findings.push({ code: "review_finding_duplicate_fingerprint", severity: "error", artifactPath, findingIndex, fingerprint, duplicateOf: first, message: `${artifactPath} duplicates review finding fingerprint ${fingerprint}; dedupe before closeout.` });
+    else fingerprints.set(fingerprint, artifactPath);
+  }
+}
+
+function buildReviewScopeExample() {
+  return { schemaVersion: P2_SCHEMA_VERSION, base_ref: "origin/main", head_ref: "HEAD", mode: "local_branch", review_mode: "no-mutation", changed_files: ["src/example.ts"], deleted_files: [], protected_artifact_deletion_approved_by: null };
+}
+
+function buildReviewFindingExample() {
+  return { id: "REV-001", severity: "P2", confidence: 85, reviewer: "staff-engineer", file: "src/example.ts", line: 1, title: "Example finding", evidence: "quoted evidence", recommendation: "fix recommendation", fingerprint: "sha256:example", validation_status: "verified" };
+}
+
 export function runPlanQualityCommand({ repoRoot = process.cwd(), options = {} } = {}) {
   const packetPath = options.packet ?? options.packetPath;
   if (!packetPath) {
@@ -503,6 +644,61 @@ export function evaluatePlanQuality({ packet, stage = "planning-open" } = {}) {
     diagnostics,
     blocking
   };
+}
+
+
+function detectLearningOverlap(notes) {
+  const grouped = new Map();
+  for (const note of notes) {
+    const key = normalizeCandidate([note.track, note.problemType, note.component].filter(Boolean).join(" "));
+    if (!key) continue;
+    const peers = grouped.get(key) ?? [];
+    peers.push(note.path);
+    grouped.set(key, peers);
+  }
+  return [...grouped.entries()].filter(([, peers]) => peers.length > 1).map(([key, peers]) => ({ code: "learning_high_overlap_update_existing_recommended", key, notePaths: peers, recommendation: "Update/consolidate an existing solution note instead of creating a duplicate." }));
+}
+
+function validateCapabilityRegistrySafety(registry) {
+  const findings = [];
+  const serialized = JSON.stringify(registry ?? {});
+  const secretFindings = scanSensitiveText(serialized);
+  if (secretFindings.length > 0) findings.push({ code: "adapter_manifest_secret_like_value", severity: "error", secretTypes: secretFindings.map((finding) => finding.type), message: "Capability registry/adapter manifest contains secret-like values. Use placeholders or references only." });
+  for (const candidatePath of collectPotentialAdapterPaths(registry)) {
+    if (!normalizeRelativePath(candidatePath)) findings.push({ code: "adapter_manifest_unsafe_path", severity: "error", path: candidatePath, message: "Adapter manifest contains unsafe path; use repository-relative paths only." });
+  }
+  return { ok: findings.every((finding) => finding.severity !== "error"), findings };
+}
+
+function collectPotentialAdapterPaths(value) {
+  const paths = [];
+  function walk(node) {
+    if (!node || typeof node !== "object") return;
+    for (const [key, val] of Object.entries(node)) {
+      if (/path|paths|mount|mounts|write/i.test(key)) {
+        if (Array.isArray(val)) paths.push(...val.map((item) => typeof item === "string" ? item : item?.path));
+        else if (typeof val === "string") paths.push(val);
+      }
+      if (typeof val === "object") walk(val);
+    }
+  }
+  walk(value);
+  return paths.filter(Boolean);
+}
+
+function collectJsonArtifactFiles(root, artifactDir) {
+  const normalized = normalizeRelativePath(artifactDir);
+  if (!normalized) return [];
+  const absoluteDir = path.resolve(root, normalized);
+  if (!isInside(root, absoluteDir) || !fs.existsSync(absoluteDir)) return [];
+  const stat = fs.statSync(absoluteDir);
+  if (stat.isFile()) return [{ relativePath: normalized, absolutePath: absoluteDir }];
+  return fs.readdirSync(absoluteDir).filter((file) => file.endsWith(".json")).sort().map((file) => ({ relativePath: path.posix.join(normalized, file), absolutePath: path.join(absoluteDir, file) }));
+}
+
+function readJsonOrFinding(absolutePath, relativePath, findings, code) {
+  try { return JSON.parse(fs.readFileSync(absolutePath, "utf8")); }
+  catch (error) { findings.push({ code, severity: "error", artifactPath: relativePath, message: `${relativePath} is not valid JSON: ${error.message}` }); return null; }
 }
 
 function resolveWorkItem({ store, repoRoot, workItemId }) {

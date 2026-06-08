@@ -34,7 +34,10 @@ test("v2 TDD evidence gate blocks behavior-bearing closeout without RED/GREEN ev
 test("v2 TDD evidence gate accepts closed RED/GREEN/REFACTOR evidence", () => {
   const repoRoot = fs.mkdtempSync(path.join(os.tmpdir(), "v2-tdd-pass-"));
   fs.mkdirSync(path.join(repoRoot, "test"), { recursive: true });
+  fs.mkdirSync(path.join(repoRoot, "reference", "reports", "tdd"), { recursive: true });
   fs.writeFileSync(path.join(repoRoot, "test", "budget.test.ts"), "// failing regression then green\n", "utf8");
+  fs.writeFileSync(path.join(repoRoot, "reference", "reports", "tdd", "red.log"), "expected failure reproduced\n", "utf8");
+  fs.writeFileSync(path.join(repoRoot, "reference", "reports", "tdd", "green.log"), "test passed\n", "utf8");
   const content = [
     "# Packet",
     "",
@@ -42,10 +45,19 @@ test("v2 TDD evidence gate accepts closed RED/GREEN/REFACTOR evidence", () => {
     "- TDD mode: required",
     "- Red test file: test/budget.test.ts",
     "- Red command: npm test -- budget.test.ts",
+    "- Red exit code: 1",
+    "- Red failure kind: expected-regression-failure",
+    "- Red ran at: 2026-01-01T00:00:00.000Z",
     "- Red output excerpt: expected failure reproduced",
+    "- Red output artifact: reference/reports/tdd/red.log",
     "- Green command: npm test -- budget.test.ts",
+    "- Green exit code: 0",
+    "- Green ran at: 2026-01-01T00:01:00.000Z",
     "- Green output excerpt: test passed",
-    "- Refactor verified: yes"
+    "- Green output artifact: reference/reports/tdd/green.log",
+    "- Refactor verified: yes",
+    "- Behavior-level test: yes",
+    "- Test-only production hook: no"
   ].join("\n");
 
   const result = evaluateTddEvidenceContract({
@@ -90,16 +102,27 @@ test("v2 CSO evidence gate accepts packet-bound redacted pass report", () => {
   fs.writeFileSync(
     path.join(repoRoot, "reference", "reports", "SEC-01.json"),
     JSON.stringify({
+      schema_version: "standard-harness-cso-security-review/v2.2",
       packet_path: "reference/packets/PKT-SEC.md",
       work_item_id: "SEC-01",
+      mode: "daily",
+      phases_run: [0, 1, 2, 3, 9, 10, 12, 13, 14],
+      filter_stats: { raw_candidates: 1, suppressed_false_positives: 0, main_findings: 1 },
       decision: "pass",
       findings: [
         {
+          id: "SEC-001",
           severity: "low",
           status: "fixed",
+          confidence: 9,
+          phase: 9,
+          fingerprint: "sha256:sec-001",
           file: "src/auth/permissions.ts",
           line: 12,
-          evidence_excerpt_redacted: "[REDACTED_SECRET]"
+          evidence_quote_redacted: "role check now denies unauthorized approval",
+          exploit_scenario: "Unauthorized user attempts approval state transition.",
+          impact: "Invalid approval state would be blocked.",
+          recommendation: "Keep regression coverage on permission boundary."
         }
       ]
     }, null, 2),

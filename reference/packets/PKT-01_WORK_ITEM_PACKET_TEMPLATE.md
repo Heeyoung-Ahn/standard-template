@@ -480,10 +480,23 @@
 - TDD mode: required / exempt / not-applicable
 - Red test file:
 - Red command:
+- Red exit code:
+- Red failure kind: expected-behavior-failure / expected-regression-failure / expected-contract-failure / expected-test-failure
+- Red ran at:
 - Red output excerpt:
+- Red output artifact:
+- Red output sha256:
 - Green command:
+- Green exit code:
+- Green ran at:
 - Green output excerpt:
-- Refactor verified: yes / not-needed
+- Green output artifact:
+- Green output sha256:
+- Refactor verified: yes / no / not-needed
+- Behavior-level test: yes / no
+- Test-only production hook: no / yes
+- Production code written first: no / yes
+- Production-first remediation:
 - TDD exception reason:
 - TDD approved by:
 
@@ -492,20 +505,47 @@
 - Security review evidence scope:
 - Security review report path:
 - Security review decision: pending / pass / pass_with_findings / block
+- Security review mode: daily / comprehensive / scoped / diff / release
+- Required CSO phases: 0,1,12,13,14
+- Finding quality required: file,line,evidence_quote_redacted,confidence,phase,fingerprint,exploit_scenario,impact,recommendation
+- Accepted-risk authority:
+- Redaction status: raw-secrets-blocked / pending / not-needed
 - Declared security/release paths:
 
 ## Parallel Execution Plan
 - Parallel batch plan path:
 - Parallel execution strategy: serial / parallel_shared / parallel_worktree
 - File-overlap policy: serial_downgrade / require_worktree / block
+- Baseline test evidence:
+- Dependency graph status: cycle-free / pending / not-needed
+- Worktree isolation evidence:
+- Actual-file reconciliation:
+- Merge order evidence:
 - Merge-after-test evidence:
+- Cleanup evidence:
 
 ## Compound Learning Closeout
 - Compound learning mode: required / not-needed
 - Compound solution note path:
+- Solution schema version: standard-harness-learning-solution/v2.2
+- Solution track: bug / knowledge / workflow / data / security / architecture
+- Source packet path:
+- Verification command:
+- Verification exit code:
 - Related solution refs:
+- Related solution overlap check: pass / update-existing / consolidate / pending
 - Staleness check result:
 
+
+## Review Evidence Pipeline
+- Review scope artifact path:
+- Review findings artifact path:
+- Review base ref:
+- Review head ref:
+- Review mode: no-mutation / read-only
+- Changed files from actual diff:
+- Protected artifact deletion approval:
+- Finding dedupe/fingerprint status:
 
 ## 50/50 Allocation Review
 - Feature-building work:
