@@ -3,7 +3,6 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const FORBIDDEN_PATHS = [
-  ".codex-plugin",
   "docs/planning",
   "docs/operator",
   "final-artifacts",
@@ -44,6 +43,7 @@ export function checkPayloadBoundary({ root = process.cwd(), mode = "clean-paylo
 
   const generatedRuntimeFindings = findGeneratedRuntimeArtifacts(root);
   findings.push(...generatedRuntimeFindings);
+  findings.push(...findCodexPluginPayloadFindings(root));
 
   return {
     ok: findings.length === 0,
@@ -53,6 +53,30 @@ export function checkPayloadBoundary({ root = process.cwd(), mode = "clean-paylo
     forbiddenPathCount: findings.length,
     findings
   };
+}
+
+function findCodexPluginPayloadFindings(root) {
+  const findings = [];
+  const manifestPath = path.join(root, ".codex-plugin", "plugin.json");
+  if (!fs.existsSync(manifestPath)) return findings;
+  try {
+    const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
+    const skills = String(manifest.skills ?? "");
+    if (path.isAbsolute(skills) || skills.includes("..")) {
+      findings.push({
+        severity: "block",
+        path: ".codex-plugin/plugin.json",
+        reason: "Codex plugin skills path must be relative and must not traverse outside the starter payload."
+      });
+    }
+  } catch {
+    findings.push({
+      severity: "block",
+      path: ".codex-plugin/plugin.json",
+      reason: "Codex plugin manifest must be valid JSON."
+    });
+  }
+  return findings;
 }
 
 function scopeNoteForMode(mode) {

@@ -20,6 +20,8 @@ import { evaluateSecurityReviewEvidence } from "./security-evidence.js";
 import { evaluateTddEvidenceContract } from "./tdd-evidence.js";
 import { evaluateRiskAdaptiveGate } from "./risk-adaptive-gates.js";
 import { selectActiveWorkItem } from "./workflow-routing.js";
+import { evaluateEvidenceManifestBinding } from "./evidence-manifest.js";
+import { evaluateBrowserEvidenceBinding } from "./browser-evidence.js";
 
 const RISK_ORDER = {
   low: 1,
@@ -199,6 +201,27 @@ function buildPacketPreflight({ store, repoRoot, options }) {
         routeClass: changeZoneClassification?.effectiveRouteClass ?? routeClass
       })
     : null;
+  const evidenceManifest = content
+    ? evaluateEvidenceManifestBinding({
+        repoRoot,
+        content,
+        packetPath,
+        workItemId: workItemId ?? activeTask?.workItemId ?? null,
+        stage,
+        strict: Boolean(options.strictEvidenceManifest || options.requireEvidenceManifest)
+      })
+    : null;
+  const browserEvidence = content
+    ? evaluateBrowserEvidenceBinding({
+        repoRoot,
+        content,
+        packetPath,
+        workItemId: workItemId ?? activeTask?.workItemId ?? null,
+        stage,
+        changedFiles,
+        strict: Boolean(options.strictBrowserEvidence || options.requireBrowserEvidence || options.strictEvidenceManifest)
+      })
+    : null;
 
   addHeaderCheck(checks, findings, packet, "Ready For Code");
   addHeaderCheck(checks, findings, packet, "Gate profile");
@@ -330,6 +353,50 @@ function buildPacketPreflight({ store, repoRoot, options }) {
     }
   }
 
+  if (evidenceManifest) {
+    checks.push({
+      field: "Evidence Manifest Contract",
+      status: evidenceManifest.blocking ? "block" : evidenceManifest.diagnostics.length > 0 ? "hold" : "pass",
+      current: `${evidenceManifest.manifestPaths.length} manifest path(s); diagnostics=${evidenceManifest.diagnostics.length}`,
+      expected: "packet-bound evidence manifests use supported V2.7/V2.8 schema and match packet_path/work_item_id"
+    });
+    findings.push(...evidenceManifest.diagnostics.map((diagnostic) => ({
+      field: diagnostic.field ?? "Evidence Manifest",
+      status: diagnostic.severity === "error" ? "block" : "hold",
+      current: diagnostic.code ?? "diagnostic",
+      expected: "valid packet-bound evidence manifest",
+      reason: diagnostic.message,
+      message: diagnostic.message
+    })));
+    if (evidenceManifest.blocking) {
+      errors.push(...evidenceManifest.diagnostics
+        .filter((item) => item.severity === "error")
+        .map((item) => item.message));
+    }
+  }
+
+  if (browserEvidence) {
+    checks.push({
+      field: "Browser Evidence Contract",
+      status: browserEvidence.blocking ? "block" : browserEvidence.diagnostics.length > 0 ? "hold" : "pass",
+      current: `required=${browserEvidence.required ? "yes" : "no"}; browser manifests=${browserEvidence.manifestPaths.length}; diagnostics=${browserEvidence.diagnostics.length}`,
+      expected: "UI/user-facing closeout has packet-bound Codex Browser or optional Playwright evidence"
+    });
+    findings.push(...browserEvidence.diagnostics.map((diagnostic) => ({
+      field: diagnostic.field ?? "Browser Evidence",
+      status: diagnostic.severity === "error" ? "block" : "hold",
+      current: diagnostic.code ?? "diagnostic",
+      expected: "valid Codex Browser or optional Playwright browser evidence",
+      reason: diagnostic.message,
+      message: diagnostic.message
+    })));
+    if (browserEvidence.blocking) {
+      errors.push(...browserEvidence.diagnostics
+        .filter((item) => item.severity === "error")
+        .map((item) => item.message));
+    }
+  }
+
   findings.push(...stageDecision.findings);
   if (stageDecision.blocking) {
     errors.push(...stageDecision.errors);
@@ -374,6 +441,8 @@ function buildPacketPreflight({ store, repoRoot, options }) {
     securityReview,
     parallelBatch,
     riskAdaptive,
+    evidenceManifest,
+    browserEvidence,
     authoringGuide,
     risk,
     checks,
@@ -549,6 +618,14 @@ function buildAuthoringGuide({ semanticDiagnostics, enumDiagnostics }) {
         "- active context: regenerated or not-needed",
         "- review closeout: Reviewer report or not-needed"
       ]
+    },
+    evidenceManifest: {
+      heading: "## Evidence Manifest",
+      minimalExample: [
+        "- Evidence manifest path: reference/evidence/manifests/WI-01-tdd.json",
+        "- Security evidence manifest path: reference/evidence/manifests/WI-01-security.json"
+      ],
+      createCommand: "npm run harness:evidence-manifest -- create --type tdd --work-item WI-01 --packet reference/packets/PKT-01.md --source-command 'npm test' --apply"
     },
     plannerPacketChallenge: {
       heading: PLANNER_PACKET_CHALLENGE_HEADING,

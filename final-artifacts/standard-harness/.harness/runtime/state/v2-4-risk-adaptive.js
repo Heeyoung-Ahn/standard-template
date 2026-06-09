@@ -946,34 +946,81 @@ export function auditV24Policies({ repoRoot = process.cwd(), includeAllMarkdown 
   return { schemaVersion: V24_SCHEMA_VERSION, checks, ok: checks.every((check) => check.severity !== "error") };
 }
 
-function buildAdapterManifest({ options = {} } = {}) {
-  const enabled = new Set(parseList(options.hosts ?? "claude,codex,opencode,gemini,kiro"));
-  const adapters = {};
-  if (enabled.has("claude")) adapters.claude = { skillsPath: ".claude/skills/standard-harness", hooksSupported: true, managedArtifactRoot: ".claude" };
-  if (enabled.has("codex")) adapters.codex = { agentsPath: ".codex/agents.md", pluginsSupported: true, managedArtifactRoot: ".codex" };
-  if (enabled.has("opencode")) adapters.opencode = { configPath: "opencode.json", permissionsMode: options.permissionsMode ?? "none", managedArtifactRoot: ".opencode" };
-  if (enabled.has("gemini")) adapters.gemini = { skillsPath: ".gemini/skills/standard-harness", managedArtifactRoot: ".gemini" };
-  if (enabled.has("kiro")) adapters.kiro = { steeringPath: ".kiro/steering/standard-harness.md", managedArtifactRoot: ".kiro" };
+export function buildCodexAdapterManifest({ options = {} } = {}) {
+  const pluginManifestPath = options.pluginManifestPath ?? ".codex-plugin/plugin.json";
+  const agentsPath = options.agentsPath ?? "AGENTS.md";
+  const skillsPath = options.skillsPath ?? "reference/skills";
+  const managedArtifactRoot = options.managedArtifactRoot ?? ".codex";
   return {
-    schemaVersion: "standard-harness-v2.4-adapter-manifest/v1",
+    schemaVersion: "standard-harness-codex-adapter-manifest/v1",
     generatedAt: new Date().toISOString(),
-    managedBy: "standard-harness-v2.4",
-    adapterBoundary: "Only files listed under managed artifacts may be created, updated, or removed by adapter commands.",
-    adapters,
+    managedBy: "standard-harness-v2.6-codex",
+    target: "codex",
+    adapterBoundary: "Only Codex plugin metadata and declared managed artifacts may be created, updated, or removed by adapter commands.",
+    codex: {
+      pluginManifestPath,
+      agentsPath,
+      skillsPath,
+      managedArtifactRoot,
+      nativePluginSupported: true,
+      modelPolicy: {
+        type: "single-target",
+        supportedRuntime: "Codex App",
+        multiModelRouting: false
+      }
+    },
     capabilitySafety: {
       ok: true,
-      rules: ["path traversal denied", "managed artifact cleanup only", "user files preserved by default"]
+      rules: [
+        "path traversal denied",
+        "managed artifact cleanup only",
+        "user files preserved by default",
+        "no non-Codex adapter generation by default"
+      ]
     }
   };
 }
 
-function validateAdapterManifest(manifest) {
+export function buildAdapterManifest({ options = {} } = {}) {
+  if (options.allowLegacyAdapters || options.hosts) {
+    const enabled = new Set(parseList(options.hosts ?? "codex"));
+    const adapters = {};
+    if (enabled.has("codex")) adapters.codex = { agentsPath: "AGENTS.md", pluginsSupported: true, managedArtifactRoot: ".codex", pluginManifestPath: ".codex-plugin/plugin.json" };
+    return {
+      schemaVersion: "standard-harness-v2.4-adapter-manifest/v1",
+      generatedAt: new Date().toISOString(),
+      managedBy: "standard-harness-v2.6-codex-legacy-diagnostic",
+      adapterBoundary: "Legacy diagnostic mode. Default standard-harness v2.6 adapter output is Codex-only.",
+      adapters,
+      capabilitySafety: { ok: true, rules: ["path traversal denied", "managed artifact cleanup only", "user files preserved by default"] }
+    };
+  }
+  return buildCodexAdapterManifest({ options });
+}
+
+export function validateAdapterManifest(manifest) {
   const findings = [];
   if (!manifest || typeof manifest !== "object") {
     return { ok: false, findings: [{ code: "adapter_manifest_unreadable", severity: "error", message: "Adapter manifest is missing or invalid JSON." }] };
   }
-  if (!String(manifest.schemaVersion ?? "").startsWith("standard-harness-v2.4-adapter-manifest")) {
-    findings.push({ code: "adapter_manifest_schema_invalid", severity: "error", message: "Adapter manifest must use standard-harness-v2.4-adapter-manifest schema." });
+  const schema = String(manifest.schemaVersion ?? "");
+  if (schema.startsWith("standard-harness-codex-adapter-manifest")) {
+    if (manifest.target !== "codex") findings.push({ code: "adapter_manifest_target_not_codex", severity: "error", message: "Codex-only manifest target must be codex." });
+    if (!manifest.codex || typeof manifest.codex !== "object") findings.push({ code: "adapter_manifest_codex_block_missing", severity: "error", message: "Codex-only manifest must include codex block." });
+    const serialized = JSON.stringify(manifest).toLowerCase();
+    for (const forbidden of ["claude", "gemini", "opencode", "kiro"]) {
+      if (serialized.includes(forbidden)) findings.push({ code: "adapter_manifest_non_codex_target_present", severity: "error", value: forbidden, message: `Non-Codex target ${forbidden} must not appear in Codex-only manifest.` });
+    }
+    for (const [key, value] of Object.entries(manifest.codex ?? {})) {
+      if (!key.toLowerCase().includes("path") && !key.toLowerCase().includes("root") && !key.toLowerCase().includes("agents")) continue;
+      if (typeof value !== "string") continue;
+      const normalized = normalizeRelativePath(value);
+      if (!normalized) findings.push({ code: "adapter_manifest_path_unsafe", severity: "error", path: `codex.${key}`, message: `Unsafe adapter path: ${value}` });
+    }
+    return { ok: findings.every((finding) => finding.severity !== "error"), findings };
+  }
+  if (!schema.startsWith("standard-harness-v2.4-adapter-manifest")) {
+    findings.push({ code: "adapter_manifest_schema_invalid", severity: "error", message: "Adapter manifest must use standard-harness-codex-adapter-manifest/v1 or standard-harness-v2.4-adapter-manifest/v1." });
   }
   for (const [name, adapter] of Object.entries(manifest.adapters ?? {})) {
     for (const [key, value] of Object.entries(adapter ?? {})) {

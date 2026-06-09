@@ -165,3 +165,31 @@ kickoff -> requirements freeze -> packet -> Developer -> Tester -> Reviewer -> P
 
 첫 리허설은 `Fresh-start drill pattern`으로 진행합니다. 구현 전에는 packet의 `Verification Manifest`와 lane을 확인합니다. 파일/권한/route 기준은 `reference/artifacts/HARNESS_FILE_ROUTE_AUDIT_MATRIX.md`에서 확인합니다.
 
+
+
+## Codex Quick Start
+
+Use this starter through Codex App.
+
+```bash
+npm run harness:codex-start
+npm run harness:codex-ready
+npm run harness:codex-task -- --task TASK-001 --apply
+```
+
+Do not start implementation when `codex-ready` returns `HOLD` or `BLOCKED`. Create or repair the packet, evidence, reviewer profile, or approval boundary first.
+
+---
+
+## V2.8 Codex Browser evidence intake
+
+For UI changes, V2.8 expects Codex Browser evidence or an equivalent real-browser evidence source before strict closeout.
+
+```bash
+npm run browser:evidence:prompt -- --apply --packet <packet-path> --work-item <work-item-id> --base-url <app-url>
+npm run browser:evidence:intake -- --apply --packet <packet-path> --work-item <work-item-id> --status pass --screenshot <png-paths> --observed-result "<observed result>" --scenario-result "<SCENARIO-ID>=pass:<observed behavior>" --console-errors none --network-errors none --output reference/evidence/manifests/<work-item-id>-browser.json
+npm run browser:evidence:audit -- --packet <packet-path> --work-item <work-item-id> --strict
+npm run harness:packet-preflight -- --stage closeout --packet <packet-path> --work-item <work-item-id> --strict-evidence-manifest --strict-browser-evidence
+```
+
+Keep this starter clean: product code, project fixtures, generated state, browser artifacts, evidence manifests, and run logs belong to the initialized project, not to the starter payload.

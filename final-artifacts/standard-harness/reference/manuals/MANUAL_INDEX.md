@@ -1,0 +1,16 @@
+# Manual Index
+
+Use this index to find the V2.8 starter manuals.
+
+| Manual | Purpose |
+|---|---|
+| `../../README.md` | Repository overview, runtime, and gate semantics |
+| `../../START_HERE.md` | First-run sequence for a new project |
+| `browser-evidence.md` | Codex Browser evidence prompt, intake, audit, and closeout binding |
+| `closeout.md` | Closeout gate and evidence acceptance rules |
+| `troubleshooting.md` | Common block reasons and recovery commands |
+| `operator/OPERATOR_QUICKSTART.md` | Compact operator flow |
+| `operator/DRIFT_RECOVERY_RUNBOOK.md` | SQLite/generated docs drift recovery |
+| `human/HARNESS_MANUAL.md` | Broader human-facing harness manual |
+| `cards/FIRST_PACKET_CARD.md` | First packet checklist |
+| `cards/CLOSEOUT_CARD.md` | Closeout checklist |

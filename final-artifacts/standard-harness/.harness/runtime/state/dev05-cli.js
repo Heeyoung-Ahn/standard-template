@@ -26,8 +26,15 @@ import { runLearningCommand } from "./compound-learning.js";
 import { runP2Command } from "./v2-p2-conductor.js";
 import { runV23Command } from "./v2-3-lean-manuals.js";
 import { runV24Command } from "./v2-4-risk-adaptive.js";
-import { runV25Command, runV26Command } from "./v2-5-gates.js";
+import { runV25Command, runV26Command, runV27Command, runV28Command } from "./v2-5-gates.js";
 import { runPacketPreflightCommand } from "./packet-preflight.js";
+import { runCodexPluginCommand } from "./codex-plugin-writer.js";
+import { runCodexReadyDashboardCommand, runCodexStartCommand } from "./codex-ready-dashboard.js";
+import { runReviewerProfilesCommand } from "./reviewer-profiles.js";
+import { runLearningSurfaceCommand } from "./learning-surface.js";
+import { runEvidenceManifestCommand } from "./evidence-manifest.js";
+import { runBrowserEvidenceCommand } from "./browser-evidence.js";
+import { runDocsCommandInventoryCommand } from "./docs-command-inventory.js";
 
 const command = process.argv[2];
 const repoRoot = process.env.REPO_ROOT ?? process.cwd();
@@ -36,6 +43,13 @@ const dbPath = process.env.HARNESS_DB_PATH ?? DEFAULT_DB_PATH;
 
 const commands = {
   validate: () => runValidator({ repoRoot, outputDir, dbPath }),
+  "codex-start": () => runCodexStartCommand({ repoRoot, args: process.argv.slice(3) }),
+  "codex-plugin": () => runCodexPluginCommand({ repoRoot, outputDir, args: process.argv.slice(3) }),
+  "codex-ready": () => runCodexReadyDashboardCommand({ repoRoot, args: process.argv.slice(3) }),
+  "codex-task": () => ({ ...runV24Command({ repoRoot, outputDir, args: ["task-brief", ...process.argv.slice(3)] }), command: "codex-task" }),
+  reviewers: () => runReviewerProfilesCommand({ repoRoot, args: process.argv.slice(3) }),
+  "reviewer-report": () => runReviewerProfilesCommand({ repoRoot, args: ["report", ...process.argv.slice(3)] }),
+  learn: () => runLearningSurfaceCommand({ repoRoot, args: process.argv.slice(3) }),
   doctor: () => runDoctor({ repoRoot, outputDir, dbPath }),
   status: () => buildHarnessStatus({ repoRoot, outputDir, dbPath }),
   next: () => recommendNextAction({ repoRoot, outputDir, dbPath }),
@@ -47,6 +61,9 @@ const commands = {
   transition: () => runTransition({ repoRoot, outputDir, dbPath, args: process.argv.slice(3) }),
   "first-packet": () => runFirstPacketCommand({ repoRoot, outputDir, dbPath, args: process.argv.slice(3) }),
   evidence: () => runEvidenceCommand({ repoRoot, outputDir, dbPath, args: process.argv.slice(3) }),
+  "evidence-manifest": () => runEvidenceManifestCommand({ repoRoot, args: process.argv.slice(3) }),
+  "browser-evidence": () => runBrowserEvidenceCommand({ repoRoot, args: process.argv.slice(3) }),
+  "docs-commands": () => runDocsCommandInventoryCommand({ repoRoot, args: process.argv.slice(3) }),
   "packet-preflight": () => runPacketPreflightCommand({ repoRoot, dbPath, args: process.argv.slice(3) }),
   brief: () => buildRoleBriefCommand({ repoRoot, outputDir, dbPath, args: process.argv.slice(3) }),
   agent: () => runAgentCommand({ repoRoot, outputDir, dbPath, args: process.argv.slice(3) }),
@@ -60,12 +77,14 @@ const commands = {
   v23: () => runV23Command({ repoRoot, outputDir, args: process.argv.slice(3) }),
   v24: () => runV24Command({ repoRoot, outputDir, args: process.argv.slice(3) }),
   v25: () => runV25Command({ repoRoot, args: process.argv.slice(3) }),
-  v26: () => runV26Command({ repoRoot, args: process.argv.slice(3) })
+  v26: () => runV26Command({ repoRoot, args: process.argv.slice(3) }),
+  v27: () => runV27Command({ repoRoot, args: process.argv.slice(3) }),
+  v28: () => runV28Command({ repoRoot, args: process.argv.slice(3) })
 };
 
 if (!command || !commands[command]) {
   process.stderr.write(
-    "Usage: node .harness/runtime/state/dev05-cli.js <validate|doctor|status|next|handoff|explain|validation-report|context|sync-state|transition|first-packet|evidence|packet-preflight|brief|agent|orchestrate|migration-preview|migration-apply|cutover-preflight|cutover-report|learning|p2|v23|v24|v25|v26>\n"
+    "Usage: node .harness/runtime/state/dev05-cli.js <validate|codex-start|codex-plugin|codex-ready|codex-task|reviewers|reviewer-report|learn|doctor|status|next|handoff|explain|validation-report|context|sync-state|transition|first-packet|evidence|evidence-manifest|browser-evidence|docs-commands|packet-preflight|brief|agent|orchestrate|migration-preview|migration-apply|cutover-preflight|cutover-report|learning|p2|v23|v24|v25|v26|v27|v28>\n"
   );
   process.exit(1);
 }
@@ -75,7 +94,7 @@ process.stdout.write(`${formatResult(result)}\n`);
 process.exit(result.ok === false || result.cutoverReady === false ? 1 : 0);
 
 function formatResult(result) {
-  if (["doctor", "status", "next", "handoff", "explain", "validation-report", "context", "context --repair", "sync-state", "transition", "first-packet", "evidence", "packet-preflight", "brief", "agent", "orchestrate", "learning", "p2", "v23", "v24", "v25", "v26"].includes(result.command)) {
+  if (["codex-start", "codex-plugin", "codex-ready", "codex-task", "reviewers", "reviewer-report", "learn", "doctor", "status", "next", "handoff", "explain", "validation-report", "context", "context --repair", "sync-state", "transition", "first-packet", "evidence", "evidence-manifest", "browser-evidence", "docs-commands", "packet-preflight", "brief", "agent", "orchestrate", "learning", "p2", "v23", "v24", "v25", "v26", "v27", "v28"].includes(result.command)) {
     return `${formatHumanSummary(result)}\n\n${JSON.stringify(result, null, 2)}`;
   }
 
@@ -83,6 +102,70 @@ function formatResult(result) {
 }
 
 function formatHumanSummary(result) {
+  if (result.command === "codex-start") {
+    return [
+      "Standard Harness Codex Start",
+      `- Result: ${result.ok ? "pass" : "fail"}`,
+      `- Readiness: ${result.readiness?.verdict ?? "unknown"}`,
+      `- Next action: ${result.nextAction ?? "none"}`
+    ].join("\n");
+  }
+
+  if (result.command === "codex-plugin") {
+    return [
+      "Standard Harness Codex Plugin",
+      `- Subcommand: ${result.subcommand ?? "validate"}`,
+      `- Result: ${result.ok ? "pass" : "fail"}`,
+      `- Payload files: ${result.payloadCount ?? result.manifest?.managedArtifacts?.length ?? "n/a"}`,
+      `- Unsafe paths: ${result.unsafePaths?.length ?? result.manifest?.safety?.unsafePaths?.length ?? 0}`
+    ].join("\n");
+  }
+
+  if (result.command === "codex-ready") {
+    return [
+      "Standard Harness Codex Readiness",
+      `- Verdict: ${result.verdict ?? "unknown"}`,
+      `- Lane: ${result.lane ?? "n/a"}`,
+      `- Packet: ${result.packet ?? "none"}`,
+      `- Gates: ${result.gates?.map((gate) => `${gate.gate}=${gate.status}`).join(", ") ?? "n/a"}`,
+      `- Reason: ${result.reason ?? "none"}`,
+      `- Next hard gate: ${result.nextHardGateCommand ?? "npm run harness:packet-preflight"}`,
+      `- Approval boundary: ${result.approvalBoundary ?? "codex-ready is not an approval gate"}`
+    ].join("\n");
+  }
+
+  if (result.command === "codex-task") {
+    return [
+      "Standard Harness Codex Task Brief",
+      `- Result: ${result.ok ? "pass" : "fail"}`,
+      `- Task: ${result.taskId ?? "unknown"}`,
+      `- Lane: ${result.lane ?? "n/a"}`,
+      `- Apply: ${result.apply ? "yes" : "no"}`,
+      `- Artifacts: ${result.artifactsWritten?.join(", ") || "preview-only"}`
+    ].join("\n");
+  }
+
+  if (result.command === "reviewers" || result.command === "reviewer-report") {
+    return [
+      "Standard Harness Reviewer Profiles",
+      `- Subcommand: ${result.subcommand ?? "resolve"}`,
+      `- Result: ${result.ok ? "pass" : "fail"}`,
+      `- Required: ${result.required?.map((profile) => profile.id).join(", ") || "none"}`,
+      `- Missing: ${result.missing?.map((profile) => profile.id).join(", ") || result.missingReports?.map((profile) => profile.id).join(", ") || "none"}`
+    ].join("\n");
+  }
+
+  if (result.command === "learn") {
+    return [
+      "Standard Harness Learnings",
+      `- Subcommand: ${result.subcommand ?? "recent"}`,
+      `- Result: ${result.ok ? "pass" : "fail"}`,
+      `- Entries: ${result.entries?.length ?? result.count ?? "n/a"}`,
+      `- Stale: ${result.stale?.length ?? 0}`,
+      `- Contradictions: ${result.contradictions?.length ?? 0}`
+    ].join("\n");
+  }
+
   if (result.command === "doctor") {
     return [
       "Harness Doctor",
@@ -199,6 +282,48 @@ function formatHumanSummary(result) {
     ].join("\n");
   }
 
+
+  if (result.command === "evidence-manifest") {
+    return [
+      "Harness Evidence Manifest",
+      `- Subcommand: ${result.subcommand ?? "audit"}`,
+      `- Result: ${result.ok ? "pass" : "fail"}`,
+      `- Schema: ${result.schemaVersion ?? "n/a"}`,
+      `- Target: ${result.targetPath ?? result.manifestPath ?? "n/a"}`,
+      `- Manifests: ${result.manifestCount ?? result.manifests?.length ?? (result.manifest ? 1 : 0)}`,
+      `- Diagnostics: ${result.diagnostics?.length ?? 0}`,
+      `- Next action: ${result.nextAction ?? "none"}`
+    ].join("\n");
+  }
+
+
+  if (result.command === "browser-evidence") {
+    return [
+      "Harness Browser Evidence",
+      `- Subcommand: ${result.subcommand ?? "audit"}`,
+      `- Result: ${result.ok ? "pass" : "fail"}`,
+      `- Schema: ${result.schemaVersion ?? "n/a"}`,
+      `- Strict: ${result.strict ? "yes" : "no"}`,
+      `- Target: ${result.targetPath ?? result.manifestPath ?? "n/a"}`,
+      `- Manifests: ${result.manifestCount ?? result.manifests?.length ?? (result.manifest ? 1 : 0)}`,
+      `- Diagnostics: ${result.diagnostics?.length ?? 0}`,
+      `- Next action: ${result.nextAction ?? "none"}`
+    ].join("\n");
+  }
+
+  if (result.command === "docs-commands") {
+    return [
+      "Harness Docs Command Inventory",
+      `- Subcommand: ${result.subcommand ?? "audit"}`,
+      `- Result: ${result.ok ? "pass" : "fail"}`,
+      `- Docs: ${result.docCount ?? 0}`,
+      `- Commands: ${result.commandCount ?? 0}`,
+      `- Diagnostics: ${result.diagnostics?.length ?? 0}`,
+      `- Output: ${result.outputPath ?? "not written"}`,
+      `- Next action: ${result.nextAction ?? "none"}`
+    ].join("\n");
+  }
+
   if (result.command === "packet-preflight") {
     return [
       "Harness Packet Preflight",
@@ -210,6 +335,7 @@ function formatHumanSummary(result) {
       `- Ready For Code: ${result.readyForCode ?? "missing"}`,
       `- Risk: declared=${result.risk?.declared ?? "unknown"}; derived=${result.risk?.derived ?? "unknown"}; effective=${result.risk?.effective ?? "unknown"}`,
       `- Risk trigger: ${result.risk?.triggerReason ?? "unknown"}`,
+      `- Evidence manifests: ${result.evidenceManifest?.manifestPaths?.length ?? 0}; diagnostics=${result.evidenceManifest?.diagnostics?.length ?? 0}`,
       `- Enum diagnostics: ${result.enumDiagnostics?.length ?? 0}`,
       `- Next action: ${result.nextAction ?? "none"}`
     ].join("\n");
@@ -291,17 +417,25 @@ function formatHumanSummary(result) {
   }
 
 
-  if (result.command === "v25" || result.command === "v26") {
+  if (["v25", "v26", "v27", "v28"].includes(result.command)) {
     return [
-      result.command === "v26" ? "Harness V2.6 Gate Compatibility Alias" : "Harness V2.5 Gate",
+      result.command === "v28"
+        ? "Harness V2.8 Browser Evidence and Manual Hardening Gate"
+        : result.command === "v27"
+        ? "Harness V2.7 Release-Hardening Gate"
+        : result.command === "v26"
+          ? "Harness V2.6 Gate Compatibility Alias"
+          : "Harness V2.5 Gate",
       `- Subcommand: ${result.subcommand ?? "gate"}`,
       `- Result: ${result.ok ? "pass" : "fail"}`,
       `- Gate class: ${result.gateClass ?? "n/a"}`,
+      `- Hard gate: ${result.notHardGate ? "no" : result.hardGate ? "yes" : "n/a"}`,
       `- Stage: ${result.stage ?? "unspecified"}`,
       `- Lane: ${result.lane ?? "n/a"}`,
       `- Lane source: ${result.laneDecision?.laneSource ?? "unknown"}`,
       `- Blocking state: ${result.blockingState ?? "n/a"}`,
       `- Warnings: ${result.warnings?.length ?? 0}`,
+      `- Required hard gates: ${result.hardGateCommands?.join("; ") ?? "packet-preflight; validate"}`,
       `- Next action: ${result.nextAction ?? "none"}`
     ].join("\n");
   }

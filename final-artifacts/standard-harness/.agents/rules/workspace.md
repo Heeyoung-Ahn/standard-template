@@ -4,7 +4,7 @@ trigger: always_on
 
 # Workspace Constitution
 
-This file is the constitutional entry point for Antigravity and any other agent that supports workspace rules. Codex may arrive here through `AGENTS.md`, but this file remains the complete starter entry contract.
+This file is the constitutional entry point for Codex App sessions using standard-harness. Codex enters through `AGENTS.md`; this file remains the complete starter entry contract.
 
 ## Entry Load Policy
 
@@ -26,6 +26,7 @@ This file is the constitutional entry point for Antigravity and any other agent 
 - generated operational summaries: `.agents/runtime/generated-state-docs/*`
 - Active Context: `.agents/runtime/ACTIVE_CONTEXT.json` and `.agents/runtime/ACTIVE_CONTEXT.md` are generated re-entry summaries and first-read re-entry contracts
 - optional extension material: `reference/*`
+- Codex plugin material: `.codex-plugin/plugin.json` and `reference/skills/*`
 
 ## Conflict Rule
 
@@ -45,6 +46,7 @@ This file is the constitutional entry point for Antigravity and any other agent 
 - keep handoff and lock changes explicit
 - do not treat generated docs as editable operational truth
 - do not load `reference/*` unless the current task actually needs it
+- do not generate, route, or clean non-Codex adapter artifacts unless an explicit migration diagnostic asks for legacy inspection
 
 ## Git And Worktree Discipline
 

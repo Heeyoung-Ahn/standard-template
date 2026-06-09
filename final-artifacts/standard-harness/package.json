@@ -1,5 +1,5 @@
 {
-  "name": "standard-harness-starter",
+  "name": "standard-harness-v2.8-starter",
   "private": true,
   "type": "module",
   "engines": {
@@ -7,6 +7,18 @@
   },
   "scripts": {
     "test": "node --test .harness/test/*.test.js",
+    "harness:codex-start": "node .harness/runtime/state/dev05-cli.js codex-start",
+    "harness:codex-plugin": "node .harness/runtime/state/dev05-cli.js codex-plugin",
+    "harness:codex-ready": "node .harness/runtime/state/dev05-cli.js codex-ready",
+    "harness:codex-task": "node .harness/runtime/state/dev05-cli.js codex-task",
+    "harness:reviewers": "node .harness/runtime/state/dev05-cli.js reviewers",
+    "harness:reviewer-report": "node .harness/runtime/state/dev05-cli.js reviewer-report",
+    "harness:learn": "node .harness/runtime/state/dev05-cli.js learn",
+    "harness:learn-search": "node .harness/runtime/state/dev05-cli.js learn search",
+    "harness:learn-prune": "node .harness/runtime/state/dev05-cli.js learn prune",
+    "harness:learn-export": "node .harness/runtime/state/dev05-cli.js learn export",
+    "harness:skills-generate": "node .harness/runtime/skills/generate-skill-docs.js",
+    "harness:skills-check": "node .harness/runtime/skills/generate-skill-docs.js --dry-run",
     "harness:init": "node .agents/scripts/init-project.js",
     "harness:validate": "node .harness/runtime/state/dev05-cli.js validate",
     "harness:doctor": "node .harness/runtime/state/dev05-cli.js doctor",
@@ -29,7 +41,7 @@
     "harness:cutover-preflight": "node .harness/runtime/state/dev05-cli.js cutover-preflight",
     "harness:cutover-report": "node .harness/runtime/state/dev05-cli.js cutover-report",
     "harness:payload-boundary": "node .harness/runtime/state/payload-boundary.js",
-    "pretest": "node .harness/runtime/state/check-node-version.js",
+    "pretest": "node .harness/runtime/state/check-node-version.js && npm run harness:skills-check",
     "harness:learning": "node .harness/runtime/state/dev05-cli.js learning",
     "harness:p2": "node .harness/runtime/state/dev05-cli.js p2",
     "harness:reviewer-profile": "node .harness/runtime/state/dev05-cli.js p2 reviewer-profile",
@@ -65,7 +77,19 @@
     "harness:v24-policy-audit": "node .harness/runtime/state/dev05-cli.js v24 policy-audit",
     "harness:v25": "node .harness/runtime/state/dev05-cli.js v25",
     "harness:v26": "node .harness/runtime/state/dev05-cli.js v26",
-    "harness:risk-gate": "node .harness/runtime/state/dev05-cli.js v25 gate"
+    "harness:risk-gate": "node .harness/runtime/state/dev05-cli.js v25 gate",
+    "harness:evidence-manifest": "node .harness/runtime/state/dev05-cli.js evidence-manifest",
+    "harness:v27": "node .harness/runtime/state/dev05-cli.js v27",
+    "harness:adapter-guard": "node .harness/runtime/state/dev05-cli.js v27 adapter-guard",
+    "harness:v28": "node .harness/runtime/state/dev05-cli.js v28",
+    "harness:browser-evidence": "node .harness/runtime/state/dev05-cli.js browser-evidence",
+    "docs:commands:check": "npm run harness:docs-commands -- audit --write",
+    "harness:docs-commands": "node .harness/runtime/state/dev05-cli.js docs-commands",
+    "browser:evidence": "npm run browser:evidence:prompt --",
+    "browser:evidence:prompt": "node .harness/runtime/state/dev05-cli.js browser-evidence prompt",
+    "browser:evidence:intake": "node .harness/runtime/state/dev05-cli.js browser-evidence intake",
+    "browser:evidence:audit": "node .harness/runtime/state/dev05-cli.js browser-evidence audit"
   },
-  "version": "2.6.0"
+  "version": "2.8.0",
+  "description": "Clean Standard Harness V2.8 starter payload with Codex Browser evidence intake."
 }

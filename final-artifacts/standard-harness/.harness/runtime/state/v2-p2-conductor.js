@@ -404,7 +404,10 @@ export function detectAutomationCandidates({ repoRoot = process.cwd(), threshold
 }
 
 export function runAdapterManifestCommand({ repoRoot = process.cwd(), outputDir = repoRoot, options = {}, apply = false } = {}) {
-  const target = safeTarget(options.target ?? "generic-agent");
+  const target = safeTarget(options.target ?? "codex");
+  if (target !== "codex" && !options.allowLegacyTarget) {
+    return { ok: false, command: "p2", subcommand: "adapter-manifest", apply, outputPath: null, code: "non_codex_target_disabled", message: "standard-harness v2.6 is Codex-only. Use --allow-legacy-target only for migration diagnostics." };
+  }
   const result = buildAdapterManifest({ repoRoot, target });
   let outputPath = null;
   if (apply) {
@@ -420,7 +423,7 @@ export function runAdapterManifestCommand({ repoRoot = process.cwd(), outputDir 
   };
 }
 
-export function buildAdapterManifest({ repoRoot = process.cwd(), target = "generic-agent" } = {}) {
+export function buildAdapterManifest({ repoRoot = process.cwd(), target = "codex" } = {}) {
   const capabilityRegistry = readJsonIfExists(path.join(repoRoot, DEFAULT_CAPABILITY_REGISTRY)) ?? defaultCapabilityRegistry();
   const capabilitySafety = validateCapabilityRegistrySafety(capabilityRegistry);
   const workflows = listMarkdownFiles(path.join(repoRoot, ".agents", "workflows")).map((filePath) => path.basename(filePath, ".md"));
