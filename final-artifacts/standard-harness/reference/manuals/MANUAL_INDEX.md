@@ -1,6 +1,6 @@
 # Manual Index
 
-Use this index to find the V2.8 starter manuals.
+Use this index to find the starter manuals.
 
 | Manual | Purpose |
 |---|---|

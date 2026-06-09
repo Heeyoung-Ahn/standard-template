@@ -1,4 +1,4 @@
-# Closeout Manual — V2.8
+# Closeout Manual
 
 Closeout is the hard gate that decides whether a packet can be marked complete.
 

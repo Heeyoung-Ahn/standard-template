@@ -31,10 +31,10 @@ npm run harness:context
 
 이 명령들은 reusable starter payload boundary, harness structural/state 상태와 starter consistency를 확인한다. product/feature verification pass는 별도 Tester/Reviewer evidence로 닫는다.
 
-## V2.6 starter identity
+## Starter identity
 
-- V2.6 alias: `npm run harness:v26`
-- Backward compatibility: `npm run harness:v25` and `npm run harness:risk-gate` remain available.
+- `npm run harness:codex-start`, `npm run harness:codex-ready`, and `npm run harness:codex-task` cover the Codex App quick start path.
+- Legacy diagnostic commands remain available for compatibility.
 - Quick gate output is a focused precheck; packet-aware final decisions use `npm run harness:packet-preflight`.
 - `harness:payload-boundary` is a clean reusable payload packaging check. Post-init runtime files belong to initialized projects, not release payloads.
 - Browser smoke and HTTP smoke are separate evidence classes. If the agent fails to run the Codex Browser workflow, report `not_run_agent_error` instead of claiming the browser tool or product failed.
@@ -75,7 +75,7 @@ repo-local `.harness/operating_state.sqlite`는 starter seed가 아니라 genera
 
 ## Codex 5-Minute Happy Path
 
-standard-harness v2.6 is Codex App-only at the product surface.
+This starter is Codex App-oriented at the product surface.
 
 1. Run `npm run harness:codex-start` to confirm plugin, SSOT, and starter state.
 2. Run `npm run harness:codex-ready` before implementation handoff. Treat `HOLD` as a stop condition.
@@ -87,11 +87,11 @@ Legacy `harness:v23`, `harness:v24`, `harness:v25`, `harness:v26`, and `harness:
 
 ---
 
-## V2.8 clean starter note
+## Clean starter note
 
-This package is a Standard Harness V2.8 starter payload. It should remain free of product implementation files, project fixtures, generated SQLite state, validation run logs, active packet evidence manifests, browser screenshots, traces, and synthetic evidence.
+This package is a Standard Harness starter payload. It should remain free of product implementation files, project fixtures, generated SQLite state, validation run logs, active packet evidence manifests, browser screenshots, traces, and synthetic evidence.
 
-V2.8 browser evidence uses Codex Browser evidence intake as the canonical Codex-based path. Playwright is optional as a CI/headless fallback.
+Codex Browser evidence uses the canonical Codex-based intake path. Playwright is optional as a CI/headless fallback.
 
 ```bash
 npm run browser:evidence:prompt -- --apply --packet <packet-path> --work-item <work-item-id> --base-url <app-url>
