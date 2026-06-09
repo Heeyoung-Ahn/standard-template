@@ -1,4 +1,4 @@
-# Packet Registry Contract V2.7
+# Packet Registry Contract
 
 ## Canonical sources
 
@@ -9,7 +9,7 @@
 | Packet artifact registration | `.harness/operating_state.sqlite` / `artifact_index` | validation report |
 | Active context | generated from SQLite plus validation | `.agents/runtime/ACTIVE_CONTEXT.json`, `.agents/runtime/ACTIVE_CONTEXT.md` |
 
-## V2.7 lifecycle
+## Lifecycle
 
 ```text
 registered work item
@@ -25,7 +25,7 @@ registered work item
 
 ## Non-negotiable rules
 
-1. Do not treat `harness:v26`, `harness:v27`, or `harness:codex-ready` as approval gates.
+1. Do not treat helper commands or `harness:codex-ready` as approval gates.
 2. State-changing movement must use `harness:transition --apply` or a helper that delegates to it.
 3. Evidence reused from another packet must fail binding unless its `packet_path` and `work_item_id` match the active packet.
 4. Generated docs and Active Context are read models; repair them with `harness:sync-state` or `harness:context --repair` rather than manual edits.

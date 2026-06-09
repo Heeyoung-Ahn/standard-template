@@ -527,7 +527,7 @@
 ## Compound Learning Closeout
 - Compound learning mode: required / not-needed
 - Compound solution note path:
-- Solution schema version: standard-harness-learning-solution/v2.2
+- Solution schema identifier: standard-harness-learning-solution
 - Solution track: bug / knowledge / workflow / data / security / architecture
 - Source packet path:
 - Verification command:
@@ -556,7 +556,7 @@
 - System improvement ledger reference: .agents/artifacts/SYSTEM_IMPROVEMENT_LEDGER.md
 
 ## 15. Packet Exit Quality Gate
-- Packet exit metadata version: v1
+- Packet exit metadata identifier: packet-exit-metadata
 - Packet exit metadata gate reference: reference/artifacts/PACKET_EXIT_QUALITY_GATE.md
 - Packet exit metadata exit recommendation: approved / hold / rejected / pending
 - Packet exit metadata source parity result: pass / fail / pending / not-needed

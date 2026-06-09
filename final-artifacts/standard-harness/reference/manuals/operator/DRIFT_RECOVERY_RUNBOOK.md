@@ -1,4 +1,4 @@
-# Drift Recovery Runbook V2.7
+# Drift Recovery Runbook
 
 Use this runbook when validation reports generated-doc drift, ACTIVE_CONTEXT staleness, branch-switch drift, or merge conflict residue.
 

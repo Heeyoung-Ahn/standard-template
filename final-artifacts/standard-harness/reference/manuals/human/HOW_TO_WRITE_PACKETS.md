@@ -11,7 +11,7 @@ default_context: false
 ## 원칙
 
 패킷은 짧을수록 좋지만, 위험한 작업은 충분히 닫혀야 합니다.
-V2.3에서는 lane별 template을 사용합니다.
+lane별 template을 사용합니다.
 
 ## Micro
 

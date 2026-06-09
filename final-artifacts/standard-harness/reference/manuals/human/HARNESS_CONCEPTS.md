@@ -23,7 +23,7 @@ Lane은 작업의 무게를 조절하는 장치입니다. 모든 작업에 full 
 ## Evidence
 
 Evidence는 완료 주장의 근거입니다. 테스트, 보안검토, 리뷰, 배포, 학습 결과가 모두 evidence가 될 수 있습니다.
-V2.3에서는 긴 evidence 원문 대신 digest를 먼저 봅니다.
+긴 evidence 원문 대신 digest를 먼저 봅니다.
 
 ## Compound Learning
 

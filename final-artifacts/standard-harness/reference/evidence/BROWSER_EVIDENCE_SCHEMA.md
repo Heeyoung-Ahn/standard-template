@@ -1,4 +1,4 @@
-# Browser Evidence Schema — V2.8
+# Browser Evidence Schema
 
 Browser evidence proves that a browser-observable change was exercised in a real browser session and bound to the correct packet.
 

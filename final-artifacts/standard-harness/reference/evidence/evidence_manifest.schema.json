@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "standard-harness-evidence-manifest/v2.8",
-  "title": "Standard Harness Evidence Manifest V2.8",
+  "title": "Standard Harness Evidence Manifest",
   "type": "object",
   "additionalProperties": false,
   "required": [

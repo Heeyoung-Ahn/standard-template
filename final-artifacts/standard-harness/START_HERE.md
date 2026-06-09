@@ -86,9 +86,9 @@ npm run harness:context
 npm run harness:status
 ```
 
-## 4. V2.3 Lean Conductor 기본 운영
+## 4. Lean Conductor 기본 운영
 
-V2.3에서는 먼저 lane을 고릅니다.
+먼저 lane을 고릅니다.
 
 | Lane | 사용 상황 | 기본 강도 |
 |---|---|---|

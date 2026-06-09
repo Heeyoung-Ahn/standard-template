@@ -9,7 +9,7 @@ token_budget: 700
 ---
 # Evidence Digest Guide
 
-Evidence digest is the default evidence surface for V2.3.
+Evidence digest is the default evidence surface for the harness.
 
 ## Required Fields
 - packet_id

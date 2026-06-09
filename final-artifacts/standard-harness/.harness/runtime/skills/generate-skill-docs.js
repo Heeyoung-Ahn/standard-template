@@ -17,6 +17,7 @@ const HEADER_LINES = [
 const FORBIDDEN_PLACEHOLDERS = ["MODEL_OVERLAY", "CLAUDE_PREAMBLE", "HOST_SPECIFIC_TOOLS", "TELEMETRY", "AUTO_UPDATE"];
 
 function render(template, skill) {
+  template = template.replace(/\r\n/g, "\n");
   for (const forbidden of FORBIDDEN_PLACEHOLDERS) {
     if (template.includes(`{{${forbidden}}}`)) throw new Error(`Forbidden skill placeholder ${forbidden} in ${skill}`);
   }
@@ -24,6 +25,7 @@ function render(template, skill) {
 }
 
 function insertGeneratedHeader(content, skill) {
+  content = content.replace(/\r\n/g, "\n");
   const header = HEADER_LINES.map((line) => line.replace("<skill>", skill)).join("\n");
   if (!content.startsWith("---\n")) return header + content.trimEnd() + "\n";
   const end = content.indexOf("\n---\n", 4);
