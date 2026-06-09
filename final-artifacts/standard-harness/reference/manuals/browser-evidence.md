@@ -1,6 +1,6 @@
-# Browser Evidence Manual — V2.8
+# Browser Evidence Manual
 
-V2.8 uses Codex Browser evidence intake as the canonical browser evidence path for Codex-based projects. Playwright or another headless browser can be used as an optional CI fallback, but it is not mandatory for the starter payload.
+Codex Browser evidence intake is the canonical browser evidence path for Codex-based projects. Playwright or another headless browser can be used as an optional CI fallback, but it is not mandatory for the starter payload.
 
 ## When browser evidence is required
 

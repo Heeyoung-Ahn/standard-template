@@ -1,4 +1,4 @@
-# Operator Quickstart — V2.8 Starter
+# Operator Quickstart
 
 Use this compact sequence after copying the starter into a new project.
 

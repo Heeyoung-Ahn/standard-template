@@ -1,4 +1,4 @@
-# Troubleshooting — V2.8 Starter
+# Troubleshooting
 
 | Symptom | Likely cause | Recovery |
 |---|---|---|
