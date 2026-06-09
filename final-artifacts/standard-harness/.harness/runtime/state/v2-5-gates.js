@@ -2,9 +2,12 @@ import fs from "node:fs";
 import path from "node:path";
 
 import { resolveLaneDecision } from "./lane-classifier.js";
+import { validateAdapterCommand } from "./adapter-safety.js";
 
 export const V25_SCHEMA_VERSION = "standard-harness-v2.5-gate/v1";
 export const V26_SCHEMA_VERSION = "standard-harness-v2.6-gate/v1";
+export const V27_SCHEMA_VERSION = "standard-harness-v2.7-gate/v1";
+export const V28_SCHEMA_VERSION = "standard-harness-v2.8-gate/v1";
 
 export function runV25Command({ repoRoot = process.cwd(), args = [] } = {}) {
   const parsed = parseArgs(args);
@@ -31,23 +34,98 @@ export function runV25Command({ repoRoot = process.cwd(), args = [] } = {}) {
   if (subcommand === "guard" || subcommand === "freeze") {
     return runGuardCommand({ options });
   }
+  if (subcommand === "adapter-guard" || subcommand === "adapter-safety") {
+    return runAdapterGuardCommand({ repoRoot, options });
+  }
   return {
     ok: false,
     command: "v25",
     subcommand,
     message: `Unsupported V2.5 subcommand: ${subcommand}`,
-    supported: ["gate", "repro-check", "abstain", "dependency-intake", "secret-scan", "untrusted-scan", "guard"]
+    supported: ["gate", "repro-check", "abstain", "dependency-intake", "secret-scan", "untrusted-scan", "guard", "adapter-guard"]
   };
 }
 
 export function runV26Command({ repoRoot = process.cwd(), args = [] } = {}) {
   const result = runV25Command({ repoRoot, args });
+  const stage = result.stage ?? "unspecified";
   return {
     ...result,
     command: "v26",
     schemaVersion: result.subcommand === "gate" ? V26_SCHEMA_VERSION : result.schemaVersion,
     compatibilityAliasFor: "v25",
-    compatibilityNote: "V2.6 keeps V2.5 gate command compatibility while adding release-hardening reporting fields."
+    compatibilityNote: "V2.6 keeps V2.5 gate command compatibility while adding release-hardening reporting fields.",
+    gateClass: result.gateClass ?? "quick-compatibility",
+    notHardGate: true,
+    hardGate: false,
+    approvalSubstitute: false,
+    scopeNote:
+      "Quick compatibility gate only. This output never substitutes for packet-preflight, validate, or stage-specific evidence review.",
+    hardGateCommands: [
+      `npm run harness:packet-preflight -- --stage ${stage}`,
+      "npm run harness:validate"
+    ],
+    nextAction: result.ok === false
+      ? result.nextAction
+      : "Use this as a quick signal only; run packet-preflight and validate before implementation transition or closeout."
+  };
+}
+
+export function runV27Command({ repoRoot = process.cwd(), args = [] } = {}) {
+  const result = runV26Command({ repoRoot, args });
+  return {
+    ...result,
+    command: "v27",
+    schemaVersion: result.subcommand === "gate" ? V27_SCHEMA_VERSION : result.schemaVersion,
+    releaseHardeningContract: true,
+    compatibilityAliasFor: "v26",
+    compatibilityNote:
+      "V2.7 preserves the V2.6 quick-gate surface while making official hard gates, evidence manifests, and adapter safety explicit.",
+    requiredContracts: [
+      "Node 24 official validation",
+      "packet-preflight hard gate",
+      "packet-bound evidence manifest",
+      "adapter command/path safety"
+    ],
+    hardGateCommands: [
+      `npm run harness:packet-preflight -- --stage ${result.stage ?? "unspecified"}`,
+      "npm run harness:validate",
+      "npm run harness:evidence-manifest audit"
+    ],
+    nextAction: result.ok === false
+      ? result.nextAction
+      : "Treat v27 as a release-hardening dashboard; run the required hard gates before approval."
+  };
+}
+
+export function runV28Command({ repoRoot = process.cwd(), args = [] } = {}) {
+  const result = runV27Command({ repoRoot, args });
+  return {
+    ...result,
+    command: "v28",
+    schemaVersion: result.subcommand === "gate" ? V28_SCHEMA_VERSION : result.schemaVersion,
+    browserEvidenceHardening: true,
+    manualReproducibilityHardening: true,
+    compatibilityAliasFor: "v27",
+    compatibilityNote:
+      "V2.8 preserves V2.7 release-hardening while accepting Codex Browser as the canonical UI evidence source and requiring docs-command reproducibility for operator manuals.",
+    requiredContracts: [
+      ...new Set([
+        ...(result.requiredContracts ?? []),
+        "Codex Browser evidence intake",
+        "browser evidence manifest audit",
+        "manual command inventory audit",
+        "README/START_HERE/reference manuals reproducibility"
+      ])
+    ],
+    hardGateCommands: [
+      ...(result.hardGateCommands ?? []),
+      "npm run harness:browser-evidence -- audit --strict",
+      "npm run harness:docs-commands -- audit --write"
+    ],
+    nextAction: result.ok === false
+      ? result.nextAction
+      : "Treat v28 as a browser-evidence/manual-hardening dashboard; run packet-preflight, browser-evidence audit, docs-command audit, and validate before closeout."
   };
 }
 
@@ -68,7 +146,7 @@ export function runV25GateCommand({ repoRoot = process.cwd(), options = {} } = {
     changedFiles,
     explicitUserFacingImpact: options.userFacingImpact ?? options.userFacing ?? options.userFacingSignal,
     packetUserFacingImpact: packetMetadata.userFacingImpact,
-    browserEvidencePath: options.browserEvidence ?? options.browserEvidencePath ?? options.playwrightReport,
+    browserEvidencePath: options.browserEvidence ?? options.browserEvidencePath ?? options.codexBrowserEvidence ?? options.playwrightReport,
     browserEvidenceStatus: options.browserEvidenceStatus ?? options.browserStatus
   });
   const stage = options.stage ?? "unspecified";
@@ -104,10 +182,38 @@ export function runV25GateCommand({ repoRoot = process.cwd(), options = {} } = {
     findings,
     warnings: laneDecision.warnings,
     nextAction: findings.length > 0
-      ? "Attach browser evidence before closeout."
+      ? "Attach Codex Browser or equivalent real-browser evidence before closeout."
       : laneDecision.warnings.length > 0
       ? "Review lane warning before treating the gate result as low-risk."
       : "Continue with stage-specific gate checks."
+  };
+}
+
+
+export function runAdapterGuardCommand({ repoRoot = process.cwd(), options = {} } = {}) {
+  const allowlist = parseList(options.allowlist ?? options.allowedCommands);
+  const paths = parseList(options.path ?? options.paths ?? options.changedFiles);
+  const result = validateAdapterCommand({
+    repoRoot,
+    command: options.command ?? options.adapterCommand,
+    allowlist: allowlist.length > 0 ? allowlist : undefined,
+    paths
+  });
+  return {
+    ok: result.ok,
+    command: "v25",
+    subcommand: "adapter-guard",
+    schemaVersion: "standard-harness-v2.7-adapter-guard/v1",
+    executed: false,
+    commandAllowed: result.ok,
+    argv: result.argv,
+    allowlist: result.allowlist,
+    pathCount: paths.length,
+    diagnostics: result.diagnostics,
+    decision: result.ok ? "allow" : "block",
+    nextAction: result.ok
+      ? "Adapter command is allowlisted and shell-free; execute only through argv/shell:false runners."
+      : "Do not execute the adapter command; remove shell metacharacters, path escapes, or non-allowlisted commands."
   };
 }
 

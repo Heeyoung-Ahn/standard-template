@@ -1,16 +1,31 @@
----
-doc_id: OPERATOR_QUICKSTART
-audience: human
-authority: explanatory
-language: ko
-llm_read_policy: never_auto_read
-default_context: false
----
-# 운영자 Quickstart
+# Operator Quickstart — V2.8 Starter
 
-1. `npm test`로 하네스 자체 상태를 확인합니다.
-2. `harness:v23 lane`으로 작업 lane을 고릅니다.
-3. `harness:v23 manual-route --apply`로 AI read set을 갱신합니다.
-4. `harness:v23 context-brief --apply`로 최소 context를 만듭니다.
-5. lane에 맞는 packet 또는 note를 작성합니다.
-6. 완료 시 evidence digest와 learning 후보만 남깁니다.
+Use this compact sequence after copying the starter into a new project.
+
+```bash
+npm run harness:validate
+npm run harness:init
+npm run harness:validate
+npm run harness:status
+```
+
+Prepare the first approved packet, then run:
+
+```bash
+npm run harness:packet-preflight -- --stage implementation-transition --packet <packet-path> --work-item <work-item-id>
+```
+
+For UI changes, generate and run Codex Browser evidence:
+
+```bash
+npm run browser:evidence:prompt -- --apply --packet <packet-path> --work-item <work-item-id> --base-url <app-url>
+npm run browser:evidence:intake -- --apply --packet <packet-path> --work-item <work-item-id> --status pass --screenshot <png-paths> --observed-result "<observed result>" --scenario-result "<SCENARIO-ID>=pass:<observed behavior>" --console-errors none --network-errors none --output reference/evidence/manifests/<work-item-id>-browser.json
+npm run browser:evidence:audit -- --packet <packet-path> --work-item <work-item-id> --strict
+```
+
+Close the packet:
+
+```bash
+npm run harness:packet-preflight -- --stage closeout --packet <packet-path> --work-item <work-item-id> --strict-evidence-manifest --strict-browser-evidence
+npm run harness:validate
+```

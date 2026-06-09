@@ -1,31 +1,19 @@
 {
-  "schemaVersion": "standard-harness-v2.4-adapter-manifest/v1",
-  "generatedAt": "2026-06-08T11:36:53.393Z",
-  "managedBy": "standard-harness-v2.4",
-  "adapterBoundary": "Only files listed under managed artifacts may be created, updated, or removed by adapter commands.",
-  "adapters": {
-    "claude": {
-      "skillsPath": ".claude/skills/standard-harness",
-      "hooksSupported": true,
-      "managedArtifactRoot": ".claude"
-    },
-    "codex": {
-      "agentsPath": ".codex/agents.md",
-      "pluginsSupported": true,
-      "managedArtifactRoot": ".codex"
-    },
-    "opencode": {
-      "configPath": "opencode.json",
-      "permissionsMode": "none",
-      "managedArtifactRoot": ".opencode"
-    },
-    "gemini": {
-      "skillsPath": ".gemini/skills/standard-harness",
-      "managedArtifactRoot": ".gemini"
-    },
-    "kiro": {
-      "steeringPath": ".kiro/steering/standard-harness.md",
-      "managedArtifactRoot": ".kiro"
+  "schemaVersion": "standard-harness-codex-adapter-manifest/v1",
+  "generatedAt": "2026-06-09T00:00:00.000Z",
+  "managedBy": "standard-harness-v2.6-codex",
+  "target": "codex",
+  "adapterBoundary": "Only Codex plugin metadata and declared managed artifacts may be created, updated, or removed by adapter commands.",
+  "codex": {
+    "pluginManifestPath": ".codex-plugin/plugin.json",
+    "agentsPath": "AGENTS.md",
+    "skillsPath": "reference/skills",
+    "managedArtifactRoot": ".codex",
+    "nativePluginSupported": true,
+    "modelPolicy": {
+      "type": "single-target",
+      "supportedRuntime": "Codex App",
+      "multiModelRouting": false
     }
   },
   "capabilitySafety": {
@@ -33,7 +21,8 @@
     "rules": [
       "path traversal denied",
       "managed artifact cleanup only",
-      "user files preserved by default"
+      "user files preserved by default",
+      "no non-Codex adapter generation by default"
     ]
   }
 }

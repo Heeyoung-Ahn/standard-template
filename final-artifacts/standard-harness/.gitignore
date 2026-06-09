@@ -8,3 +8,24 @@ backup/
 .tmp/
 .agents/runtime/reports/
 .agents/runtime/agent-sessions/
+# V2.8 browser evidence heavy artifacts
+verification/evidence/browser/playwright/html-report/
+verification/evidence/browser/playwright/test-results/
+verification/evidence/browser/playwright/**/*.zip
+!verification/evidence/browser/playwright/.gitkeep
+
+# Browser evidence runtime artifacts: keep manifests, ignore large local traces by default.
+evidence/browser/playwright/*.zip
+evidence/browser/playwright/*.webm
+evidence/browser/playwright/.tmp/
+playwright-report/
+test-results/
+
+# V2.8 Codex Browser evidence local artifacts
+# Keep prompt/manifests in source control when useful, but avoid large session exports.
+evidence/browser/codex/*.zip
+evidence/browser/codex/*.webm
+evidence/browser/codex/.tmp/
+evidence/browser/codex-browser/**/*.zip
+evidence/browser/codex-browser/**/*.webm
+evidence/browser/codex-browser/**/.tmp/

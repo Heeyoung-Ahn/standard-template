@@ -11,10 +11,11 @@ import { runV25Command, runV25GateCommand } from "../runtime/state/v2-5-gates.js
 const TEST_DIR = path.dirname(fileURLToPath(import.meta.url));
 const PAYLOAD_ROOT = path.resolve(TEST_DIR, "..", "..");
 
-test("starter payload exposes V2.6 release identity without carrying release-build artifacts", () => {
+test("starter payload exposes V2.8 release identity without carrying release-build artifacts", () => {
   const packageJson = JSON.parse(fs.readFileSync(path.join(PAYLOAD_ROOT, "package.json"), "utf8"));
-  assert.equal(packageJson.version, "2.6.0");
+  assert.equal(packageJson.version, "2.8.0");
   assert.equal(packageJson.scripts["harness:v26"], "node .harness/runtime/state/dev05-cli.js v26");
+  assert.equal(packageJson.scripts["harness:v28"], "node .harness/runtime/state/dev05-cli.js v28");
   assert.match(packageJson.scripts["harness:risk-gate"], /v25 gate$/);
 
   assert.equal(fs.existsSync(path.join(PAYLOAD_ROOT, "reference", "artifacts", "V2_6_RELEASE_NOTES.md")), false);

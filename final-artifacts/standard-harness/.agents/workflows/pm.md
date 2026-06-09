@@ -84,3 +84,14 @@
 - Escalate to the user when priorities, approval boundaries, or delivery tradeoffs conflict.
 - Escalate to `Planner` when the PM lane uncovers missing scope, acceptance criteria, or packet evidence.
 - Escalate to `Handoff` when workflow ownership cannot be resolved from current task owner, `Next Recommended Agent`, or latest handoff.
+
+
+## PM / Orchestrator Collision Handling
+
+When PM coordination conflicts with Orchestrator routing:
+1. Check whether Ready For Code is explicit and the active packet is approved.
+2. If not approved, PM owns coordination and routes to Planner or the next single responsible workflow.
+3. If approved and Orchestrator has a concrete route payload with evidence paths, Orchestrator owns post-plan delivery routing.
+4. PM may not override Tester, Reviewer, validator, or transition evidence.
+5. If the collision involves scope, residual risk, SSOT applicability, release approval, or human approval, stop and escalate to Planner or user.
+6. Emit or request a `CONFLICT_RESOLUTION_RECORD` before changing route state.

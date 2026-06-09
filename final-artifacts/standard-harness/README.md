@@ -71,3 +71,34 @@ npm run harness:context
 repo-local `.harness/operating_state.sqlite`는 starter seed가 아니라 generated-only runtime state다. 새 프로젝트에서는 `INIT_STANDARD_HARNESS.cmd` 또는 `npm run harness:init`가 현재 repo 기준으로 새 sqlite state를 만든다.
 
 `.agents/skills/*`는 active operational skill surface로 남기고, `reference/skills/*`는 optional reference library로 유지한다. 현재 baseline에서는 optional skill deletion/consolidation을 하지 않는다.
+
+
+## Codex 5-Minute Happy Path
+
+standard-harness v2.6 is Codex App-only at the product surface.
+
+1. Run `npm run harness:codex-start` to confirm plugin, SSOT, and starter state.
+2. Run `npm run harness:codex-ready` before implementation handoff. Treat `HOLD` as a stop condition.
+3. After a packet is approved, run `npm run harness:codex-task -- --task <id> --apply` to create a Codex task brief.
+4. Implement only inside the approved task brief boundary.
+5. Before completion, run required evidence, reviewer, and readiness checks again.
+
+Legacy `harness:v23`, `harness:v24`, `harness:v25`, `harness:v26`, and `harness:p2` commands remain available for diagnostics and compatibility, but new users should start with the `harness:codex-*` commands.
+
+---
+
+## V2.8 clean starter note
+
+This package is a Standard Harness V2.8 starter payload. It should remain free of product implementation files, project fixtures, generated SQLite state, validation run logs, active packet evidence manifests, browser screenshots, traces, and synthetic evidence.
+
+V2.8 browser evidence uses Codex Browser evidence intake as the canonical Codex-based path. Playwright is optional as a CI/headless fallback.
+
+```bash
+npm run browser:evidence:prompt -- --apply --packet <packet-path> --work-item <work-item-id> --base-url <app-url>
+npm run browser:evidence:intake -- --apply --packet <packet-path> --work-item <work-item-id> --status pass --screenshot <png-paths> --observed-result "<observed result>" --scenario-result "<SCENARIO-ID>=pass:<observed behavior>" --console-errors none --network-errors none --output reference/evidence/manifests/<work-item-id>-browser.json
+npm run browser:evidence:audit -- --packet <packet-path> --work-item <work-item-id> --strict
+npm run harness:packet-preflight -- --stage closeout --packet <packet-path> --work-item <work-item-id> --strict-evidence-manifest --strict-browser-evidence
+npm run docs:commands:check
+```
+
+Static HTTP/API smoke evidence is supporting evidence only; it is not sufficient for strict UI closeout.

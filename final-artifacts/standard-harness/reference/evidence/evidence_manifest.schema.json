@@ -1,0 +1,75 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "standard-harness-evidence-manifest/v2.8",
+  "title": "Standard Harness Evidence Manifest V2.8",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "evidence_id",
+    "packet_path",
+    "work_item_id",
+    "evidence_type",
+    "status",
+    "source_command",
+    "generated_at",
+    "artifact_paths",
+    "summary",
+    "limitations"
+  ],
+  "properties": {
+    "schema_version": {
+      "enum": [
+        "standard-harness-evidence-manifest/v2.7",
+        "standard-harness-evidence-manifest/v2.8"
+      ]
+    },
+    "evidence_id": { "type": "string", "minLength": 1 },
+    "packet_path": { "type": "string", "pattern": "^(reference|verification)/.*\\.md$" },
+    "work_item_id": { "type": "string", "minLength": 1 },
+    "evidence_type": { "enum": ["tdd", "security", "browser", "dependency", "release", "manual_exception"] },
+    "status": { "enum": ["pass", "warn", "block", "not_applicable"] },
+    "source_command": { "type": "string", "minLength": 1 },
+    "generated_at": { "type": "string", "format": "date-time" },
+    "artifact_paths": { "type": "array", "items": { "type": "string" } },
+    "summary": { "type": "string" },
+    "limitations": { "type": "array", "items": { "type": "string" } },
+    "browser_details": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["schema_version", "browser_mode", "browser_engine", "runner", "screenshot_paths"],
+      "properties": {
+        "schema_version": { "const": "standard-harness-browser-evidence/v2.8" },
+        "browser_mode": { "enum": ["codex_browser", "playwright", "screenshot_trace", "screenshot", "trace", "static", "manual", "not_applicable"] },
+        "browser_engine": { "enum": ["codex-browser", "playwright", "static", "manual", "not-applicable", "http-smoke", "curl"] },
+        "runner": { "type": "string" },
+        "browser_name": { "type": ["string", "null"] },
+        "base_url": { "type": ["string", "null"] },
+        "viewport": { "type": ["string", "null"] },
+        "scenario_count": { "type": ["integer", "null"] },
+        "passed_scenarios": { "type": ["integer", "null"] },
+        "scenario_results": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["scenario_id", "status", "observed_result"],
+            "properties": {
+              "scenario_id": { "type": "string", "minLength": 1 },
+              "status": { "enum": ["pass", "warn", "block", "not_applicable"] },
+              "observed_result": { "type": "string", "minLength": 1 }
+            }
+          }
+        },
+        "observed_result": { "type": ["string", "null"] },
+        "screenshot_paths": { "type": "array", "items": { "type": "string" } },
+        "trace_path": { "type": ["string", "null"] },
+        "session_artifact_path": { "type": ["string", "null"] },
+        "log_path": { "type": ["string", "null"] },
+        "report_path": { "type": ["string", "null"] },
+        "console_errors": { "type": "array", "items": { "type": "string" } },
+        "network_errors": { "type": "array", "items": { "type": "string" } }
+      }
+    }
+  }
+}

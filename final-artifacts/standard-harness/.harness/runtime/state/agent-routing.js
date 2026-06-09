@@ -1,5 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
+
+import { validateAdapterCommand } from "./adapter-safety.js";
 import { spawnSync } from "node:child_process";
 
 import { ACTIVE_CONTEXT_JSON } from "./active-context.js";
@@ -809,8 +811,29 @@ function invokeAdapter({ adapter, options, env }) {
     };
   }
 
-  const result = spawnSync(command, {
-    shell: true,
+  const safety = validateAdapterCommand({
+    command,
+    allowlist: options.adapterAllowlist ?? process.env.HARNESS_AGENT_ADAPTER_ALLOWLIST,
+    repoRoot: options.repoRoot ?? process.cwd(),
+    paths: [env.HARNESS_CONTEXT_PATH, env.HARNESS_PROMPT_PATH, env.HARNESS_OUTPUT_PATH].filter(Boolean)
+  });
+  if (!safety.ok) {
+    return {
+      output: buildAdapterErrorOutput("Adapter command failed V2.7 safety preflight."),
+      error: "Adapter command failed safety preflight.",
+      diagnostics: {
+        adapter,
+        status: null,
+        safety,
+        stdout: "",
+        stderr: safety.diagnostics.map((diagnostic) => diagnostic.message).join("\n")
+      }
+    };
+  }
+
+  const [file, ...argv] = safety.argv;
+  const result = spawnSync(file, argv, {
+    shell: false,
     encoding: "utf8",
     env: {
       ...process.env,
@@ -824,7 +847,8 @@ function invokeAdapter({ adapter, options, env }) {
       adapter,
       status: result.status,
       stdout: result.stdout,
-      stderr: result.stderr
+      stderr: result.stderr,
+      safety: { ...safety, executed: result.status != null }
     }
   };
 }

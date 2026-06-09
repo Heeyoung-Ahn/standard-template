@@ -101,3 +101,18 @@
 - Escalate to the user when residual risk acceptance, scope expansion, policy interpretation, or approval boundary is unclear.
 - Escalate to `Planner` when packet scope, SSOT applicability, architecture meaning, or closeout decision cannot be resolved by downstream workflows.
 - Escalate to `Handoff` when route state is internally inconsistent and the next workflow cannot be resolved safely.
+
+
+## PM / Orchestrator Collision Handling
+
+Orchestrator owns routing only after all are true:
+- Ready For Code is explicit.
+- Active packet is approved for post-plan delivery.
+- next workflow, next first action, required SSOT, route reason, and evidence paths are concrete.
+- the route does not require scope, residual risk, release, or user approval decisions.
+
+If PM status, baton text, or generated context conflicts with delivery evidence:
+1. prefer original Tester, Reviewer, validator, or transition evidence over PM summary;
+2. produce a `CONFLICT_RESOLUTION_RECORD`;
+3. route to Planner/user if authority belongs outside Orchestrator;
+4. never continue a bounded delivery loop after the same blocking finding repeats twice or the full loop runs three times.
