@@ -31,9 +31,11 @@ npm run harness:context
 
 이 명령들은 reusable starter payload boundary, harness structural/state 상태와 starter consistency를 확인한다. product/feature verification pass는 별도 Tester/Reviewer evidence로 닫는다.
 
-## V2.6 starter identity
+## V2.8 starter identity
 
-- V2.6 alias: `npm run harness:v26`
+- Current starter release identity: `2.8.0`
+- V2.8 canonical alias: `npm run harness:v28`
+- V2.6 compatibility alias: `npm run harness:v26`
 - Backward compatibility: `npm run harness:v25` and `npm run harness:risk-gate` remain available.
 - Quick gate output is a focused precheck; packet-aware final decisions use `npm run harness:packet-preflight`.
 - `harness:payload-boundary` is a clean reusable payload packaging check. Post-init runtime files belong to initialized projects, not release payloads.
@@ -83,7 +85,7 @@ standard-harness v2.6 is Codex App-only at the product surface.
 4. Implement only inside the approved task brief boundary.
 5. Before completion, run required evidence, reviewer, and readiness checks again.
 
-Legacy `harness:v23`, `harness:v24`, `harness:v25`, `harness:v26`, and `harness:p2` commands remain available for diagnostics and compatibility, but new users should start with the `harness:codex-*` commands.
+Legacy `harness:v23`, `harness:v24`, `harness:v25`, `harness:v26`, and `harness:p2` commands remain available for diagnostics and compatibility. New users should start with `harness:v28` or the `harness:codex-*` commands, depending on their workflow.
 
 ---
 

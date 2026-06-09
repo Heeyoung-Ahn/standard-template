@@ -9,7 +9,7 @@ canonical_human_start: true
 canonical_human_manual: reference/manuals/human/HARNESS_MANUAL.md
 summary_for_llm: reference/manuals/operator/MANUAL_INDEX.md
 ---
-# Standard Harness V2.6 시작 안내
+# Standard Harness V2.8 시작 안내
 
 이 파일은 **사람 운영자가 처음 읽는 정본 시작 문서**입니다.
 AI가 자동으로 읽는 문서가 아니며, AI가 준수해야 하는 정본은 `.agents/ssot/*`입니다.
@@ -65,10 +65,11 @@ npm run harness:validation-report
 
 `harness:payload-boundary`는 clean reusable starter payload에 maintainer/root-only 산출물이나 prebuilt runtime state가 섞였는지 확인합니다. 초기화가 끝난 실제 프로젝트에는 sqlite, ACTIVE_CONTEXT, validation report 같은 runtime output이 생길 수 있으므로 clean-payload packaging check와 post-init project check를 같은 의미로 보고하지 않습니다. `harness:validate`, `harness:status`, `harness:context`, `harness:validation-report`는 하네스의 structural/state 상태를 확인합니다. 이것은 product/feature verification pass가 아닙니다.
 
-## 3.1 V2.6 release identity
+## 3.1 V2.8 release identity
 
-- 현재 starter release identity는 `2.6.0`입니다.
-- `npm run harness:v26`은 V2.6 alias입니다.
+- 현재 starter release identity는 `2.8.0`입니다.
+- `npm run harness:v28`은 V2.8 canonical alias입니다.
+- `npm run harness:v26`은 V2.6 compatibility alias로 유지됩니다.
 - `npm run harness:v25`와 `npm run harness:risk-gate`는 기존 자동화를 위해 유지됩니다.
 - maintainer release note는 root repository artifact이며 clean starter payload에는 포함하지 않습니다.
 
