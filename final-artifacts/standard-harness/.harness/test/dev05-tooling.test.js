@@ -3449,7 +3449,7 @@ test("mutating transitions block conflicting active operators", () => {
     repoRoot,
     dbPath,
     outputDir: repoRoot,
-    args: ["developer-to-tester", "--work-item", "OPS-33", "--operator", "antigravity-main"]
+    args: ["developer-to-tester", "--work-item", "OPS-33", "--operator", "codex-secondary"]
   });
 
   assert.equal(preview.ok, false);
@@ -3515,9 +3515,9 @@ test("planner-routed explicit takeover supersedes the active operator claim", ()
       "--work-item",
       "OPS-33",
       "--operator",
-      "antigravity-main",
+      "codex-secondary",
       "--operator-label",
-      "Antigravity Main",
+      "Codex Secondary",
       "--takeover",
       "--apply"
     ]
@@ -3529,8 +3529,8 @@ test("planner-routed explicit takeover supersedes the active operator claim", ()
   const workItem = afterStore.getWorkItem("OPS-33");
   afterStore.close();
 
-  assert.equal(workItem?.metadata?.activeOperatorId, "antigravity-main");
-  assert.equal(workItem?.metadata?.activeOperatorLabel, "Antigravity Main");
+  assert.equal(workItem?.metadata?.activeOperatorId, "codex-secondary");
+  assert.equal(workItem?.metadata?.activeOperatorLabel, "Codex Secondary");
   assert.equal(workItem?.metadata?.ownershipMode, "takeover");
 });
 
