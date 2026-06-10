@@ -495,7 +495,7 @@ export function runNonInteractiveInitCommand({ args = [], repoRoot = process.cwd
       missingFields,
       commandExample:
         `npm run harness:init -- --non-interactive --project-name "${projectName}" --project-slug "${projectSlug}" ` +
-        `--user-goal "<user goal>" --ops-goal "<operator goal>" --approval-goal "<approval goal>" --profiles none`,
+        `--user-goal "<user goal>" --ops-goal "<operator goal>" --approval-goal "<approval goal>" --profiles PRF-10`,
       nextAction: "Provide all required non-interactive init fields, or run harness:init interactively."
     };
   }
@@ -537,13 +537,30 @@ export function normalizeActiveProfiles(activeProfiles) {
         .split(",")
         .map((item) => item.trim())
         .filter(Boolean);
-  const normalized = [...new Set(values.map((item) => item.toUpperCase()).filter((item) => item !== "NONE"))];
+  const normalized = [...new Set(values.map(normalizeProfileToken).filter((item) => item !== "NONE"))];
   for (const profile of normalized) {
     if (!KNOWN_PROFILES[profile]) {
-      throw new Error(`Unknown optional profile: ${profile}`);
+      throw new Error(`Unknown optional profile: ${profile}. Use short profile IDs such as PRF-10 or PRF-10,PRF-9.`);
     }
   }
   return normalized.sort();
+}
+
+function normalizeProfileToken(value) {
+  const token = String(value ?? "").trim().toUpperCase();
+  if (!token) {
+    return "";
+  }
+  if (token === "NONE") {
+    return "NONE";
+  }
+  if (/^PRF-\d$/.test(token)) {
+    return token.replace(/^PRF-(\d)$/, "PRF-0$1");
+  }
+  if (/^PRF-\d{2}$/.test(token)) {
+    return token;
+  }
+  throw new Error(`Unknown optional profile: ${token}. Use short profile IDs such as PRF-10 or PRF-10,PRF-9.`);
 }
 
 export function slugifyProjectName(projectName) {

@@ -7,6 +7,7 @@ This folder contains reusable optional profile packages that extend the standard
 - Nothing in `reference/profiles/` is part of the default constitutional load order.
 - Read a profile only when `Active Profile Selection` explicitly activates it and the active task depends on that profile.
 - When a profile is active, the task packet must cite the profile reference path and record the required profile-specific evidence.
+- CLI initialization accepts only short profile IDs such as `PRF-10`, `PRF-9`, or `PRF-10,PRF-9`. Full profile filenames are citation paths, not `--profiles` values.
 
 ## Current Profiles
 

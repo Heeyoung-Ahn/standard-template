@@ -12,7 +12,7 @@ test("reference skills are generated and not placeholders", () => {
   for (const skill of skills) {
     const content = fs.readFileSync(path.join(root, "reference", "skills", skill, "SKILL.md"), "utf8");
     assert.match(content, /GENERATED FILE/);
-    assert.match(content, /^---\n/m);
+    assert.match(content, /^---\r?\n/m);
     assert.match(content, /## Use When/);
     assert.match(content, /## Workflow/);
     assert.match(content, /## Evidence To Produce/);

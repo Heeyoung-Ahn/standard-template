@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { validateCodexPluginManifestAtPath } from "./codex-plugin-manifest.js";
+import { createOperatingStateStore, DEFAULT_DB_PATH } from "./operating-state-store.js";
 import { resolveReviewerProfiles } from "./reviewer-profiles.js";
 
 function parseArgs(args = []) {
@@ -46,6 +47,20 @@ export function buildCodexReadinessDashboard({ repoRoot = process.cwd(), options
   gates.push(gate("SSOT load", ssotExists ? "PASS" : "FAIL", ssotExists ? "-" : "missing SSOT", "runtime", ssotExists ? "-" : "restore .agents/ssot"));
   const reviewers = resolveReviewerProfiles({ repoRoot, lane, profiles, files, text: options.text ?? "" });
   gates.push(gate("Reviewer profiles", reviewers.ok ? "PASS" : "FAIL", reviewers.ok ? "-" : `missing reviewer profiles: ${reviewers.missing?.map((x) => x.id).join(", ") || "index"}`, "reviewer", "add required reviewer profile evidence"));
+  const workflow = readWorkflowReadiness({ repoRoot });
+  if (workflow.available) {
+    gates.push(gate(
+      "Workflow decisions",
+      workflow.openDecisionCount === 0 && workflow.openRiskCount === 0 ? "PASS" : "FAIL",
+      workflow.openDecisionCount === 0 && workflow.openRiskCount === 0
+        ? "-"
+        : `${workflow.openDecisionCount} open workflow decision(s), ${workflow.openRiskCount} open risk(s)`,
+      "planner",
+      workflow.openDecisionCount === 0 && workflow.openRiskCount === 0
+        ? "-"
+        : "close or explicitly defer open decisions and risks before implementation handoff"
+    ));
+  }
   const tddStatus = lane === "docs-only" || lane === "micro" ? "NOT_APPLICABLE" : (options.tddEvidence ? "PASS" : "WARN");
   gates.push(gate("TDD evidence", tddStatus, tddStatus === "WARN" ? "RED/GREEN evidence not recorded yet" : "-", "developer", tddStatus === "WARN" ? "capture TDD evidence before closeout" : "-"));
   const releaseStatus = lane === "release" ? (options.releaseEvidence ? "PASS" : "FAIL") : "NOT_APPLICABLE";
@@ -75,6 +90,23 @@ export function buildCodexReadinessDashboard({ repoRoot = process.cwd(), options
     approvalBoundary: "codex-ready is a readiness dashboard, not an implementation or closeout approval gate.",
     approvalSubstitute: false
   };
+}
+
+function readWorkflowReadiness({ repoRoot }) {
+  const dbPath = path.join(repoRoot, DEFAULT_DB_PATH);
+  if (!fs.existsSync(dbPath)) {
+    return { available: false, openDecisionCount: 0, openRiskCount: 0 };
+  }
+  const store = createOperatingStateStore({ dbPath });
+  try {
+    return {
+      available: true,
+      openDecisionCount: store.listDecisions({ status: "open" }).length,
+      openRiskCount: store.listGateRisks({ status: "open" }).length
+    };
+  } finally {
+    store.close();
+  }
 }
 
 export function runCodexReadyDashboardCommand({ repoRoot = process.cwd(), args = [] } = {}) {

@@ -20,6 +20,15 @@ AI가 준수해야 하는 정본은 `.agents/ssot/*`이며, 사람용 장문 매
 
 ## 기본 smoke 명령
 
+먼저 새 터미널에서 로컬 Node/npm을 확인한다.
+
+```bash
+node --version
+npm --version
+```
+
+Windows 로컬 프로젝트라면 Node.js 다운로드 화면에서 `using Docker`를 고른 명령은 컨테이너용이다. Docker 안에서 개발할 계획이 아니라면 Windows installer 또는 nvm-windows 방식으로 Node.js 24 이상을 설치한다.
+
 ```bash
 npm install
 npm run harness:payload-boundary
@@ -34,6 +43,7 @@ npm run harness:context
 ## Starter identity
 
 - `npm run harness:codex-start`, `npm run harness:codex-ready`, and `npm run harness:codex-task` cover the Codex App quick start path.
+- Init profile values use short IDs only: `PRF-10`, `PRF-9`, or comma-separated forms such as `PRF-10,PRF-9`. Profile filenames such as `PRF-10_BI_ANALYTICS_PLATFORM_PROFILE` are references, not CLI input values.
 - Legacy diagnostic commands remain available for compatibility.
 - Quick gate output is a focused precheck; packet-aware final decisions use `npm run harness:packet-preflight`.
 - `harness:payload-boundary` is a clean reusable payload packaging check. Post-init runtime files belong to initialized projects, not release payloads.

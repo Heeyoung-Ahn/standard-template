@@ -28,12 +28,18 @@ test("PRF-10 is visible in init profile catalog and help text", () => {
   assert.equal(KNOWN_PROFILES["PRF-10"].label, "PRF-10 BI analytics platform profile");
   assert.deepEqual(normalizeActiveProfiles("PRF-10"), ["PRF-10"]);
   assert.deepEqual(normalizeActiveProfiles("PRF-09,PRF-10"), ["PRF-09", "PRF-10"]);
+  assert.deepEqual(normalizeActiveProfiles("PRF-10, PRF-9"), ["PRF-09", "PRF-10"]);
+  assert.throws(
+    () => normalizeActiveProfiles("PRF-10_BI_ANALYTICS_PLATFORM_PROFILE"),
+    /Use short profile IDs such as PRF-10 or PRF-10,PRF-9/
+  );
 
   for (const target of targetRoots()) {
     const help = readText(`${target.prefix}.agents/scripts/init-project.js`);
     const initCatalog = readText(`${target.prefix}.harness/runtime/state/init-project.js`);
 
-    assert.match(help, /PRF-01\.\.PRF-10/, `${target.label} help omits PRF-10 range`);
+    assert.match(help, /short profile IDs/, `${target.label} help omits short profile ID guidance`);
+    assert.match(help, /PRF-10,PRF-9/, `${target.label} help omits PRF-10,PRF-9 example`);
     assert.match(initCatalog, /"PRF-10"/, `${target.label} catalog omits PRF-10`);
     assert.match(
       initCatalog,

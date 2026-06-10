@@ -50,7 +50,7 @@ for (const { name, tmpl } of skillTemplates()) {
   const outDir = path.join(OUT, name);
   const outFile = path.join(outDir, "SKILL.md");
   const existing = fs.existsSync(outFile) ? fs.readFileSync(outFile, "utf8") : "";
-  if (existing !== rendered) {
+  if (normalizeNewlines(existing) !== normalizeNewlines(rendered)) {
     changed = true;
     if (!DRY_RUN) {
       fs.mkdirSync(outDir, { recursive: true });
@@ -62,4 +62,8 @@ for (const { name, tmpl } of skillTemplates()) {
 if (DRY_RUN && changed) {
   console.error("Generated skill docs are stale. Run npm run harness:skills-generate.");
   process.exit(1);
+}
+
+function normalizeNewlines(value) {
+  return String(value ?? "").replace(/\r\n/g, "\n");
 }

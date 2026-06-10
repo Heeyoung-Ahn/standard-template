@@ -50,7 +50,14 @@ AI 기본 read set은 아래 3개입니다.
 
 ## 3. 최초 설치 및 검증
 
-Node.js 24 이상에서 실행합니다.
+Node.js 24 이상에서 실행합니다. Windows에서 일반 로컬 프로젝트로 쓸 경우 Node.js 다운로드 화면의 `using Docker` 명령은 컨테이너 내부용입니다. Docker 안에서 개발할 계획이 아니라면 Windows installer 또는 nvm-windows 같은 로컬 Node 설치 방식을 사용하고, 새 PowerShell에서 아래 명령으로 확인합니다.
+
+```bash
+node --version
+npm --version
+```
+
+정상이라면 `node --version`은 `v24.x.x` 이상, `npm --version`은 npm 버전을 출력합니다. PowerShell에서 `node` 또는 `npm`을 찾을 수 없으면 Node 설치 후 새 터미널을 열거나 PATH 설정을 확인합니다.
 
 ```bash
 npm install
@@ -70,6 +77,7 @@ npm run harness:validation-report
 - `npm run harness:codex-start`로 Codex App 시작 경로를 엽니다.
 - `npm run harness:codex-ready`로 구현 시작 전 상태를 확인합니다.
 - `npm run harness:codex-task`로 작업 단위 실행을 시작합니다.
+- 초기화 profile 입력은 짧은 ID만 사용합니다: `PRF-10`, `PRF-9`, 또는 `PRF-10,PRF-9`. `PRF-10_BI_ANALYTICS_PLATFORM_PROFILE` 같은 파일명은 입력값이 아닙니다.
 - 기존 진단/호환성 명령은 유지됩니다.
 - maintainer release note는 root repository artifact이며 clean starter payload에는 포함하지 않습니다.
 

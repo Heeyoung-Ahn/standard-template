@@ -54,8 +54,6 @@
     "harness:v23",
     "harness:v24",
     "harness:v24-policy-audit",
-    "harness:v25",
-    "harness:v26",
     "harness:v28",
     "harness:validate",
     "harness:validation-report"
@@ -111,8 +109,6 @@
     "harness:v23",
     "harness:v24",
     "harness:v24-policy-audit",
-    "harness:v25",
-    "harness:v26",
     "harness:v28",
     "harness:validate",
     "harness:validation-report"
@@ -142,18 +138,18 @@
     },
     {
       "docPath": "README.md",
-      "command": "npm run harness:v26",
-      "script": "harness:v26"
+      "command": "npm run harness:codex-start",
+      "script": "harness:codex-start"
     },
     {
       "docPath": "README.md",
-      "command": "npm run harness:v25",
-      "script": "harness:v25"
+      "command": "npm run harness:codex-ready",
+      "script": "harness:codex-ready"
     },
     {
       "docPath": "README.md",
-      "command": "npm run harness:risk-gate",
-      "script": "harness:risk-gate"
+      "command": "npm run harness:codex-task",
+      "script": "harness:codex-task"
     },
     {
       "docPath": "README.md",
@@ -237,18 +233,18 @@
     },
     {
       "docPath": "START_HERE.md",
-      "command": "npm run harness:v26",
-      "script": "harness:v26"
+      "command": "npm run harness:codex-start",
+      "script": "harness:codex-start"
     },
     {
       "docPath": "START_HERE.md",
-      "command": "npm run harness:v25",
-      "script": "harness:v25"
+      "command": "npm run harness:codex-ready",
+      "script": "harness:codex-ready"
     },
     {
       "docPath": "START_HERE.md",
-      "command": "npm run harness:risk-gate",
-      "script": "harness:risk-gate"
+      "command": "npm run harness:codex-task",
+      "script": "harness:codex-task"
     },
     {
       "docPath": "START_HERE.md",

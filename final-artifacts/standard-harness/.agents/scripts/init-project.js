@@ -21,7 +21,7 @@ Options:
   --user-goal <text>         Primary user goal
   --ops-goal <text>          Primary operator goal
   --approval-goal <text>     First approval target
-  --profiles <list>          Comma-separated optional profiles (PRF-01..PRF-10 or none)
+  --profiles <list>          Comma-separated short profile IDs (PRF-10, PRF-9, PRF-10,PRF-9, or none)
   --force                    Reinitialize an already-edited starter repo
   --non-interactive          Do not prompt; fill missing values with defaults
   --help                     Show this message
@@ -132,7 +132,7 @@ const profiles =
     : await prompt(
         "Active profiles",
         "none",
-        "Use comma-separated IDs like PRF-01,PRF-02 or type none."
+        "Use comma-separated short IDs like PRF-10,PRF-9 or type none. Do not use profile filenames."
       ));
 
 try {

@@ -612,7 +612,8 @@ function runProductCommand({ repoRoot, entry }) {
     cwd,
     shell: true,
     encoding: "utf8",
-    maxBuffer: 1024 * 1024
+    maxBuffer: 1024 * 1024,
+    env: productCommandEnv()
   });
   return {
     command: entry.command,
@@ -830,4 +831,15 @@ function truncateOutput(value) {
 
 function asCodeBlock(value) {
   return `\n\`\`\`text\n${value}\n\`\`\``;
+}
+
+function productCommandEnv() {
+  const nodeDir = path.dirname(process.execPath);
+  const separator = process.platform === "win32" ? ";" : ":";
+  const pathKey = Object.keys(process.env).find((key) => key.toLowerCase() === "path") ?? "PATH";
+  const currentPath = process.env[pathKey] ?? "";
+  return {
+    ...process.env,
+    [pathKey]: currentPath ? `${nodeDir}${separator}${currentPath}` : nodeDir
+  };
 }
