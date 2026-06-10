@@ -2,7 +2,7 @@
   "ok": true,
   "schemaVersion": "standard-harness-docs-command-inventory/v2.8",
   "docCount": 39,
-  "commandCount": 225,
+  "commandCount": 209,
   "uniqueScripts": [
     "browser:evidence:audit",
     "browser:evidence:intake",
@@ -114,92 +114,12 @@
     "harness:validation-report"
   ],
   "doc_count": 39,
-  "command_count": 225,
+  "command_count": 209,
   "commands": [
-    {
-      "docPath": "README.md",
-      "command": "npm run harness:payload-boundary",
-      "script": "harness:payload-boundary"
-    },
-    {
-      "docPath": "README.md",
-      "command": "npm run harness:validate",
-      "script": "harness:validate"
-    },
-    {
-      "docPath": "README.md",
-      "command": "npm run harness:status",
-      "script": "harness:status"
-    },
-    {
-      "docPath": "README.md",
-      "command": "npm run harness:context",
-      "script": "harness:context"
-    },
-    {
-      "docPath": "README.md",
-      "command": "npm run harness:codex-start",
-      "script": "harness:codex-start"
-    },
-    {
-      "docPath": "README.md",
-      "command": "npm run harness:codex-ready",
-      "script": "harness:codex-ready"
-    },
-    {
-      "docPath": "README.md",
-      "command": "npm run harness:codex-task",
-      "script": "harness:codex-task"
-    },
-    {
-      "docPath": "README.md",
-      "command": "npm run harness:packet-preflight",
-      "script": "harness:packet-preflight"
-    },
     {
       "docPath": "README.md",
       "command": "npm run harness:init",
       "script": "harness:init"
-    },
-    {
-      "docPath": "README.md",
-      "command": "npm run harness:codex-start",
-      "script": "harness:codex-start"
-    },
-    {
-      "docPath": "README.md",
-      "command": "npm run harness:codex-ready",
-      "script": "harness:codex-ready"
-    },
-    {
-      "docPath": "README.md",
-      "command": "npm run harness:codex-task",
-      "script": "harness:codex-task"
-    },
-    {
-      "docPath": "README.md",
-      "command": "npm run browser:evidence:prompt",
-      "script": "browser:evidence:prompt"
-    },
-    {
-      "docPath": "README.md",
-      "command": "npm run browser:evidence:intake",
-      "script": "browser:evidence:intake"
-    },
-    {
-      "docPath": "README.md",
-      "command": "npm run browser:evidence:audit",
-      "script": "browser:evidence:audit"
-    },
-    {
-      "docPath": "README.md",
-      "command": "npm run harness:packet-preflight",
-      "script": "harness:packet-preflight"
-    },
-    {
-      "docPath": "README.md",
-      "command": "npm run docs:commands:check",
-      "script": "docs:commands:check"
     },
     {
       "docPath": "START_HERE.md",

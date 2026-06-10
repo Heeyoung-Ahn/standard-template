@@ -83,6 +83,8 @@ npm run harness:validation-report
 
 Quick gate는 빠른 lane/browser precheck입니다. packet-aware blocking decision은 `npm run harness:packet-preflight`로 확인합니다.
 
+초기화 직후 `codex-ready`가 `HOLD`를 반환하는 것은 정상일 수 있습니다. fresh starter는 `PLN-00` kickoff interview, `PLN-01` requirements freeze, `PROJECT_STARTER_DOC_PACK` 정리 같은 planner 단계가 먼저 열리므로, approval boundary와 open decision이 남아 있는 동안에는 구현 handoff를 의도적으로 막습니다.
+
 Browser smoke와 HTTP smoke는 별도 evidence입니다. UI 변경에서 Codex Browser 실행을 agent가 누락했다면 `not_run_agent_error`로 기록하고, 이를 product failure나 tool unavailable로 바꿔 쓰지 않습니다.
 
 복사 직후 starter에서는 `ACTIVE_CONTEXT.*` 또는 `VALIDATION_REPORT.*`가 아직 없을 수 있습니다. 이 상태는 known acceptable warning일 수 있으며 실패로 보지 않습니다. SQLite dependency/runtime 변경은 별도 runtime/dependency packet 없이 하지 않습니다. 이 경우 아래 순서로 refresh합니다.

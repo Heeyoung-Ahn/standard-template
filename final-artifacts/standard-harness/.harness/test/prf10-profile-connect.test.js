@@ -40,6 +40,7 @@ test("PRF-10 is visible in init profile catalog and help text", () => {
 
     assert.match(help, /short profile IDs/, `${target.label} help omits short profile ID guidance`);
     assert.match(help, /PRF-10,PRF-9/, `${target.label} help omits PRF-10,PRF-9 example`);
+    assert.match(help, /requires explicit project\/goal fields/, `${target.label} help overstates non-interactive defaults`);
     assert.match(initCatalog, /"PRF-10"/, `${target.label} catalog omits PRF-10`);
     assert.match(
       initCatalog,

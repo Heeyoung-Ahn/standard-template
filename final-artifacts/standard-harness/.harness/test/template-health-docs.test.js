@@ -34,14 +34,6 @@ function escapeRegExp(value) {
 }
 
 test("starter docs document copied-starter smoke and SQLite warning disposition", () => {
-  const readme = readText("README.md");
-  assertContainsCommands(readme, [
-    "npm test",
-    "npm run harness:validate",
-    "npm run harness:status",
-    "npm run harness:context"
-  ]);
-
   const docs = ["START_HERE.md", "reference/manuals/human/HARNESS_MANUAL.md"];
   for (const docPath of docs) {
     const doc = readText(docPath);
@@ -87,6 +79,8 @@ test("starter docs keep manual authority and short entry pointers", () => {
   const readme = readText("README.md");
   const startHere = readText("START_HERE.md");
   assert.match(readme, /START_HERE\.md`는 사람용 시작 정본/);
+  assert.match(readme, /README.*저장소 개요이고.*START_HERE\.md.*사람용 시작 정본/);
+  assert.match(readme, /primary authority는 `reference\/manuals\/human\/HARNESS_MANUAL\.md`/);
   assert.match(startHere, /사람 운영자가 처음 읽는 정본 시작 문서/);
 
   const packetTemplate = readText("reference/packets/PKT-01_WORK_ITEM_PACKET_TEMPLATE.md");
@@ -172,6 +166,8 @@ test("starter docs explain the full kickoff-to-deployment project flow", () => {
   assert.match(startHere, /Verification Manifest/);
   assert.match(startHere, /deployment\/cutover packet when needed/);
   assert.match(startHere, /HARNESS_FILE_ROUTE_AUDIT_MATRIX\.md/);
+  assert.match(startHere, /초기화 직후 `codex-ready`가 `HOLD`를 반환하는 것은 정상일 수 있습니다/);
+  assert.match(startHere, /`PLN-00` kickoff interview, `PLN-01` requirements freeze, `PROJECT_STARTER_DOC_PACK`/);
 
   const matrix = readText("reference/artifacts/HARNESS_FILE_ROUTE_AUDIT_MATRIX.md");
   assert.match(matrix, /Whole Project Flow Audit/);
@@ -187,6 +183,26 @@ test("starter docs explain the full kickoff-to-deployment project flow", () => {
   assert.match(matrix, /not mandatory starter-shipped files/);
   assert.match(matrix, /Orchestrator -> Developer -> Tester -> Reviewer -> Planner/);
   assert.match(matrix, /harness validation pass를 release approval로 취급/);
+});
+
+test("starter readme introduces the harness philosophy and differentiating traits", () => {
+  const readme = readText("README.md");
+
+  assert.match(readme, /Context Window 한계 대응/);
+  assert.match(readme, /재진입 안정성/);
+  assert.match(readme, /승인 경계 보존/);
+  assert.match(readme, /범위 오염 방지/);
+  assert.match(readme, /Lean by default, strict where risk demands/);
+  assert.match(readme, /Human plans, harnessed AI executes/);
+  assert.match(readme, /Context economy is a product feature/);
+  assert.match(readme, /Friction is observed, recorded, and improved/);
+  assert.match(readme, /Compound Engineering and reusable learning/);
+  assert.match(readme, /Active Context/);
+  assert.match(readme, /packet/i);
+  assert.match(readme, /evidence/i);
+  assert.match(readme, /starter payload/i);
+  assert.match(readme, /generated runtime state/);
+  assert.doesNotMatch(readme, /## 기본 smoke 명령/);
 });
 
 test("starter operator manual exposes practical option combinations and prompt cookbook", () => {

@@ -1,114 +1,150 @@
 # Standard Harness Starter
 
-이 문서는 `standard-template/` source에서 읽을 때도, 설치된 새 프로젝트 루트에서 읽을 때도 같은 내용으로 이해되게 작성한다.
+이 문서는 `standard-template/` source에서 읽을 때도, 설치된 새 프로젝트 루트에서 읽을 때도 같은 의미로 이해되게 작성한다.
 
 - maintainer repo에서는 이 폴더가 실제 배포 payload source다.
 - 설치된 프로젝트에서는 이 파일이 repo root의 `README.md`가 된다.
 - 수동 설치를 해도 이 문서와 같은 파일들이 새 프로젝트 레포 루트로 들어간다.
 
-## 처음 보는 사람은 이것만 본다
+## 이 하네스는 무엇인가
 
-읽는 순서는 아래로 고정한다.
+Standard Harness는 "AI에게 코딩을 시키는 템플릿"보다 "사람과 AI가 프로젝트를 통제 가능한 방식으로 함께 운영하는 프레임"에 가깝다.
 
-1. `START_HERE.md` - 사람용 시작 정본
-2. `reference/manuals/human/HARNESS_MANUAL.md` - 사람용 전체 매뉴얼
-3. 필요한 경우 `reference/manuals/human/HARNESS_CONCEPTS.md`, `HOW_TO_RUN_A_PROJECT.md`, `HOW_TO_WRITE_PACKETS.md`
+- 사람은 Human Conductor로서 목표, 우선순위, 승인 경계, 리스크 감수, ship/hold/revise 결정을 맡는다.
+- AI는 승인된 packet, routed SSOT, evidence digest, Active Context를 기준으로 구현, 테스트, 리뷰, handoff를 수행한다.
+- 구현 속도보다 중요한 것은 범위 통제, 재진입 복원, 검증 가능성, closeout 품질이다.
 
-`README.md`는 저장소 개요이고, `START_HERE.md`는 사람용 시작 정본이다.
-AI가 준수해야 하는 정본은 `.agents/ssot/*`이며, 사람용 장문 매뉴얼은 LLM 자동 참조 대상이 아니다.
-최초 kickoff부터 매 작업 packet 운영, Tester/Reviewer closeout, deployment/cutover handoff까지의 전체 프로젝트 흐름은 `reference/manuals/human/HARNESS_MANUAL.md`를 사람용 primary guide로 본다.
+`README.md`는 저장소 개요이고, `START_HERE.md`는 사람용 시작 정본이다. AI가 준수해야 하는 정본은 `.agents/ssot/*`이며, 사람용 장문 매뉴얼은 LLM 자동 참조 대상이 아니다. 최초 kickoff부터 매 작업 packet 운영, Tester/Reviewer closeout, deployment/cutover handoff까지의 전체 프로젝트 흐름 primary authority는 `reference/manuals/human/HARNESS_MANUAL.md`다.
 
-## 기본 smoke 명령
+## 왜 이런 구조를 택했는가
 
-먼저 새 터미널에서 로컬 Node/npm을 확인한다.
+이 하네스는 일반적인 AI 협업의 반복 문제를 줄이기 위해 만들어졌다.
 
-```bash
-node --version
-npm --version
-```
+- Context Window 한계 대응: AI가 매번 전체 매뉴얼과 긴 히스토리를 읽지 않도록 `ACTIVE_CONTEXT`, routed SSOT, evidence digest 중심의 lean read set을 둔다.
+- 재진입 안정성: 세션이 끊겨도 `ACTIVE_CONTEXT`, handoff, validation report, packet 상태만으로 "지금 어디까지 왔는지"를 복원하게 한다.
+- 승인 경계 보존: conversational momentum만으로 구현, 배포, destructive change가 진행되지 않도록 packet, Ready For Code, reviewer closeout, release gate를 분리한다.
+- 범위 오염 방지: packet이 현재 작업의 goal, in-scope, out-of-scope, acceptance, verification을 닫아 AI가 범위 밖으로 퍼지지 않게 한다.
+- 검증 가능한 완료: "완료"는 코드 작성이 아니라 evidence와 closeout까지 포함한 상태로 정의한다.
 
-Windows 로컬 프로젝트라면 Node.js 다운로드 화면에서 `using Docker`를 고른 명령은 컨테이너용이다. Docker 안에서 개발할 계획이 아니라면 Windows installer 또는 nvm-windows 방식으로 Node.js 24 이상을 설치한다.
+## 이 하네스의 운영 철학
 
-```bash
-npm install
-npm run harness:payload-boundary
-npm test
-npm run harness:validate
-npm run harness:status
-npm run harness:context
-```
+### 1. Lean by default, strict where risk demands
 
-이 명령들은 reusable starter payload boundary, harness structural/state 상태와 starter consistency를 확인한다. product/feature verification pass는 별도 Tester/Reviewer evidence로 닫는다.
+모든 작업을 무겁게 처리하지 않는다. 작은 문서 수정과 핵심 승인/보안/배포 작업을 같은 절차로 다루지 않기 위해 lane과 risk overlay를 둔다.
 
-## Starter identity
+- 작은 작업은 micro/light lane으로 짧게 흐르게 한다.
+- 승인, 권한, 보안, DB, release, destructive surface는 strict/release gate로 끌어올린다.
+- 즉 "무조건 절차를 늘리는 하네스"가 아니라 "위험이 있을 때만 자동으로 엄격해지는 하네스"다.
 
-- `npm run harness:codex-start`, `npm run harness:codex-ready`, and `npm run harness:codex-task` cover the Codex App quick start path.
-- Init profile values use short IDs only: `PRF-10`, `PRF-9`, or comma-separated forms such as `PRF-10,PRF-9`. Profile filenames such as `PRF-10_BI_ANALYTICS_PLATFORM_PROFILE` are references, not CLI input values.
-- Legacy diagnostic commands remain available for compatibility.
-- Quick gate output is a focused precheck; packet-aware final decisions use `npm run harness:packet-preflight`.
-- `harness:payload-boundary` is a clean reusable payload packaging check. Post-init runtime files belong to initialized projects, not release payloads.
-- Browser smoke and HTTP smoke are separate evidence classes. If the agent fails to run the Codex Browser workflow, report `not_run_agent_error` instead of claiming the browser tool or product failed.
-- Maintainer release notes are root repository artifacts and are intentionally not packaged into a clean starter payload.
+### 2. Human plans, harnessed AI executes
 
-## 이 starter에 남기는 것
+사람은 무엇을 만들지와 어디까지 허용할지를 정한다. 하네스를 통한 AI는 그 경계 안에서 구현, 테스트, 리뷰, handoff를 수행한다.
 
-- `AGENTS.md`
-- `.agents/*`
-- `.harness/runtime/*`
-- `.harness/test/*`
-- `reference/*` 중 starter가 실제로 쓰는 reusable 자료
-- `README.md`
-- `START_HERE.md`
-- `reference/manuals/human/HARNESS_MANUAL.md`
-- `INIT_STANDARD_HARNESS.cmd`
-- `package.json`
+- Planner가 packet과 approval boundary를 닫기 전에는 Developer로 넘어가지 않는다.
+- Developer는 승인된 packet 범위 안에서만 구현한다.
+- Tester는 packet acceptance와 verification scenario로 검증한다.
+- Reviewer는 구현자와 분리된 관점에서 closeout 또는 remediation을 결정한다.
+- 필요하면 Orchestrator가 Developer -> Tester -> Reviewer -> Planner closeout 흐름을 라우팅한다.
 
-## 이 starter에 두지 않는 것
+### 3. Context economy is a product feature
 
-- maintainer repo 전용 generated runtime output
-- generated runtime reports such as `.agents/runtime/reports/*`, `.agents/runtime/recovery-reports/*`, `.agents/runtime/agent-traces/*`
-- prebuilt `VALIDATION_REPORT.*`
-- prebuilt `ACTIVE_CONTEXT.*`
-- `.agents/runtime/health_snapshot.json`
-- `.agents/runtime/team.json`
-- repo-local `.harness/operating_state.sqlite`
-- pre-seeded `reference/artifacts/DECISION_LOG.md`, `HANDOFF_ARCHIVE.md`, `REVIEW_REPORT.md`, `WALKTHROUGH.md`
-- pre-seeded `reference/artifacts/daily/*`
-- closed maintainer packets such as `OPS-33` and `OPS-34`
-- empty `reference/legacy`, `reference/mockups`, `reference/reports` placeholder
-- release 중간산출물
+이 하네스는 context 절약을 부가 기능이 아니라 핵심 기능으로 본다.
+
+- 사람용 장문 매뉴얼은 설명용이고, AI 기본 read set에 넣지 않는다.
+- raw log 대신 digest를 먼저 읽고, 실패했을 때만 원문을 연다.
+- generated summary는 재진입 보조수단이지 approval authority가 아니다.
+- 문서 수를 줄이는 것이 아니라, 각 문서가 언제 읽혀야 하는지 라우팅하는 방식으로 context를 관리한다.
+
+### 4. Friction is observed, recorded, and improved
+
+하네스는 마찰을 실패로만 보지 않는다. 반복 마찰은 다음 개선의 입력으로 본다.
+
+- day-start/day-wrap-up, friction report, preventive memory, learning surfaces를 통해 운영 부담을 기록한다.
+- 같은 실수가 반복되면 trigger, rule, check method 수준으로 추상화해 재사용 가능한 교훈으로 남긴다.
+- 즉, 이 starter 자체도 운영 중 쌓인 마찰과 회복 패턴을 반영해 계속 개선되는 구조다.
+
+### 5. Compound Engineering and reusable learning
+
+작업 하나를 끝내고 잊는 대신, 다음 작업 비용을 줄이는 교훈을 남긴다.
+
+- validation, review, closeout, evidence, risk overlay 결과를 재사용 가능한 형태로 정리한다.
+- 필요한 경우 compound learning으로 증상, 원인, 해결책, 예방 규칙을 남긴다.
+- 단, 모든 작업에 장문 회고를 강제하지 않고 "재사용 가치가 있는 교훈"만 남긴다.
+
+## 핵심 구조
+
+### SSOT와 manual 분리
+
+- `.agents/ssot/*`는 AI가 따르는 운영 정본이다.
+- `START_HERE.md`, `HARNESS_MANUAL.md`는 사람을 위한 설명 문서다.
+- human manual은 authority를 설명하지만 SSOT를 대체하지 않는다.
+
+### Packet 중심 운영
+
+Packet은 작업 지시서가 아니라 구현 전 계약서다.
+
+- goal
+- scope / out-of-scope
+- acceptance
+- approval boundary
+- verification
+- closeout 조건
+
+이 계약이 닫히기 전에는 "뭘 만들지"보다 "무엇이 허용되는지"를 먼저 확정한다.
+
+### Evidence-first closeout
+
+이 하네스에서 완료는 코드 작성이 아니라 evidence를 갖춘 closeout이다.
+
+- 테스트 통과
+- validation/state consistency
+- 필요 시 browser evidence
+- reviewer 판단
+- handoff와 next action 정리
+
+`harness validation pass`는 harness structural/state validation만 뜻한다. product/feature verification pass는 별도 Tester/Reviewer evidence로 닫는다.
+
+## Starter payload로서의 특성
+
+이 패키지는 실제 프로젝트 코드가 아니라 "새 프로젝트를 시작하기 위한 reusable operating payload"다.
+
+- clean starter payload는 generated runtime state, validation logs, browser artifacts, maintainer packet history를 싣지 않는다.
+- `.harness/operating_state.sqlite`, `ACTIVE_CONTEXT.*`, `VALIDATION_REPORT.*`는 설치 후 생성되는 runtime output이다.
+- root maintainer history, review evidence, walkthrough evidence, OPS/PLN packet history는 root-only이며 새 프로젝트 starter history로 복사하지 않는다.
 
 repo-local `.harness/operating_state.sqlite`는 starter seed가 아니라 generated-only runtime state다. 새 프로젝트에서는 `INIT_STANDARD_HARNESS.cmd` 또는 `npm run harness:init`가 현재 repo 기준으로 새 sqlite state를 만든다.
 
 `.agents/skills/*`는 active operational skill surface로 남기고, `reference/skills/*`는 optional reference library로 유지한다. 현재 baseline에서는 optional skill deletion/consolidation을 하지 않는다.
 
+## Codex 지향 표면
 
-## Codex 5-Minute Happy Path
+이 starter는 product surface 기준으로 Codex App 지향성을 가진다.
 
-This starter is Codex App-oriented at the product surface.
+- `harness:codex-start`는 starter/plugin/SSOT 상태를 짧게 점검한다.
+- `harness:codex-ready`는 구현 시작 전에 hard gate를 읽기 좋게 보여 준다.
+- `harness:codex-task`는 승인된 task brief를 생성해 구현 thread에 넘긴다.
+- Codex Browser evidence는 canonical UI evidence intake 경로로 취급한다.
 
-1. Run `npm run harness:codex-start` to confirm plugin, SSOT, and starter state.
-2. Run `npm run harness:codex-ready` before implementation handoff. Treat `HOLD` as a stop condition.
-3. After a packet is approved, run `npm run harness:codex-task -- --task <id> --apply` to create a Codex task brief.
-4. Implement only inside the approved task brief boundary.
-5. Before completion, run required evidence, reviewer, and readiness checks again.
+다만 Codex 명령은 approval authority를 대체하지 않는다. `codex-ready`는 readiness dashboard이지 implementation approval이나 closeout approval이 아니다.
 
-Legacy `harness:v23`, `harness:v24`, `harness:v25`, `harness:v26`, and `harness:p2` commands remain available for diagnostics and compatibility, but new users should start with the `harness:codex-*` commands.
+## 이 README가 다루지 않는 것
 
----
+이 문서는 "왜 이런 하네스인가"를 소개하는 문서다. 실제 설치 절차, smoke 명령, 첫 kickoff, packet 운영, 역할별 흐름은 아래 문서를 기준으로 본다.
 
-## Clean starter note
+1. `START_HERE.md` - 사람용 시작 정본
+2. `reference/manuals/human/HARNESS_MANUAL.md` - 사람용 전체 매뉴얼
+3. 필요한 경우 `reference/manuals/human/HARNESS_CONCEPTS.md`, `HOW_TO_RUN_A_PROJECT.md`, `HOW_TO_WRITE_PACKETS.md`
 
-This package is a Standard Harness starter payload. It should remain free of product implementation files, project fixtures, generated SQLite state, validation run logs, active packet evidence manifests, browser screenshots, traces, and synthetic evidence.
+## Non-goals
 
-Codex Browser evidence uses the canonical Codex-based intake path. Playwright is optional as a CI/headless fallback.
+이 하네스는 아래를 목표로 하지 않는다.
 
-```bash
-npm run browser:evidence:prompt -- --apply --packet <packet-path> --work-item <work-item-id> --base-url <app-url>
-npm run browser:evidence:intake -- --apply --packet <packet-path> --work-item <work-item-id> --status pass --screenshot <png-paths> --observed-result "<observed result>" --scenario-result "<SCENARIO-ID>=pass:<observed behavior>" --console-errors none --network-errors none --output reference/evidence/manifests/<work-item-id>-browser.json
-npm run browser:evidence:audit -- --packet <packet-path> --work-item <work-item-id> --strict
-npm run harness:packet-preflight -- --stage closeout --packet <packet-path> --work-item <work-item-id> --strict-evidence-manifest --strict-browser-evidence
-npm run docs:commands:check
-```
+- 사람 승인 없이 AI가 연속 구현을 밀어붙이게 하는 것
+- 모든 작업에 같은 무게의 절차를 강제하는 것
+- raw chat/history를 정본으로 취급하는 것
+- generated file을 사람이 직접 고쳐 운영 상태를 맞추게 하는 것
+- harness validation을 product acceptance나 release approval로 오해하게 만드는 것
 
-Static HTTP/API smoke evidence is supporting evidence only; it is not sufficient for strict UI closeout.
+## 한 줄 요약
+
+Standard Harness는 "사람이 계획과 승인 경계를 닫고, 하네스를 통한 AI가 구현·테스트·리뷰를 수행하며, Active Context와 evidence로 재진입과 closeout을 통제하는" 프로젝트 운영 starter payload다.

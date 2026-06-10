@@ -23,7 +23,7 @@ Options:
   --approval-goal <text>     First approval target
   --profiles <list>          Comma-separated short profile IDs (PRF-10, PRF-9, PRF-10,PRF-9, or none)
   --force                    Reinitialize an already-edited starter repo
-  --non-interactive          Do not prompt; fill missing values with defaults
+  --non-interactive          Do not prompt; requires explicit project/goal fields and fills only derived defaults
   --help                     Show this message
 `;
 
