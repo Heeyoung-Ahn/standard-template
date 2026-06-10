@@ -2,7 +2,7 @@
   "ok": true,
   "schemaVersion": "standard-harness-docs-command-inventory/v2.8",
   "docCount": 39,
-  "commandCount": 209,
+  "commandCount": 265,
   "uniqueScripts": [
     "browser:evidence:audit",
     "browser:evidence:intake",
@@ -10,6 +10,7 @@
     "docs:commands:check",
     "harness:abstain",
     "harness:agent",
+    "harness:automation-candidates",
     "harness:brief",
     "harness:browser-evidence",
     "harness:codex-ready",
@@ -35,6 +36,10 @@
     "harness:handoff",
     "harness:init",
     "harness:lane",
+    "harness:learn",
+    "harness:learn-search",
+    "harness:learning",
+    "harness:learning-staleness",
     "harness:manual-route",
     "harness:migration-apply",
     "harness:migration-preview",
@@ -65,6 +70,7 @@
     "docs:commands:check",
     "harness:abstain",
     "harness:agent",
+    "harness:automation-candidates",
     "harness:brief",
     "harness:browser-evidence",
     "harness:codex-ready",
@@ -90,6 +96,10 @@
     "harness:handoff",
     "harness:init",
     "harness:lane",
+    "harness:learn",
+    "harness:learn-search",
+    "harness:learning",
+    "harness:learning-staleness",
     "harness:manual-route",
     "harness:migration-apply",
     "harness:migration-preview",
@@ -114,12 +124,292 @@
     "harness:validation-report"
   ],
   "doc_count": 39,
-  "command_count": 209,
+  "command_count": 265,
   "commands": [
     {
       "docPath": "README.md",
       "command": "npm run harness:init",
       "script": "harness:init"
+    },
+    {
+      "docPath": "README.md",
+      "command": "npm run harness:context",
+      "script": "harness:context"
+    },
+    {
+      "docPath": "README.md",
+      "command": "npm run harness:context-brief",
+      "script": "harness:context-brief"
+    },
+    {
+      "docPath": "README.md",
+      "command": "npm run harness:doc-policy",
+      "script": "harness:doc-policy"
+    },
+    {
+      "docPath": "README.md",
+      "command": "npm run harness:context-meter",
+      "script": "harness:context-meter"
+    },
+    {
+      "docPath": "README.md",
+      "command": "npm run harness:context",
+      "script": "harness:context"
+    },
+    {
+      "docPath": "README.md",
+      "command": "npm run harness:status",
+      "script": "harness:status"
+    },
+    {
+      "docPath": "README.md",
+      "command": "npm run harness:handoff",
+      "script": "harness:handoff"
+    },
+    {
+      "docPath": "README.md",
+      "command": "npm run harness:validation-report",
+      "script": "harness:validation-report"
+    },
+    {
+      "docPath": "README.md",
+      "command": "npm run harness:sync-state",
+      "script": "harness:sync-state"
+    },
+    {
+      "docPath": "README.md",
+      "command": "npm run harness:packet-preflight",
+      "script": "harness:packet-preflight"
+    },
+    {
+      "docPath": "README.md",
+      "command": "npm run harness:transition",
+      "script": "harness:transition"
+    },
+    {
+      "docPath": "README.md",
+      "command": "npm run harness:risk-gate",
+      "script": "harness:risk-gate"
+    },
+    {
+      "docPath": "README.md",
+      "command": "npm run harness:guard",
+      "script": "harness:guard"
+    },
+    {
+      "docPath": "README.md",
+      "command": "npm run harness:first-packet",
+      "script": "harness:first-packet"
+    },
+    {
+      "docPath": "README.md",
+      "command": "npm run harness:packet-preflight",
+      "script": "harness:packet-preflight"
+    },
+    {
+      "docPath": "README.md",
+      "command": "npm run harness:transition",
+      "script": "harness:transition"
+    },
+    {
+      "docPath": "README.md",
+      "command": "npm run harness:validation-report",
+      "script": "harness:validation-report"
+    },
+    {
+      "docPath": "README.md",
+      "command": "npm run browser:evidence:audit",
+      "script": "browser:evidence:audit"
+    },
+    {
+      "docPath": "README.md",
+      "command": "npm run harness:evidence",
+      "script": "harness:evidence"
+    },
+    {
+      "docPath": "README.md",
+      "command": "npm run harness:packet-preflight",
+      "script": "harness:packet-preflight"
+    },
+    {
+      "docPath": "README.md",
+      "command": "npm run harness:lane",
+      "script": "harness:lane"
+    },
+    {
+      "docPath": "README.md",
+      "command": "npm run harness:manual-route",
+      "script": "harness:manual-route"
+    },
+    {
+      "docPath": "README.md",
+      "command": "npm run harness:risk-gate",
+      "script": "harness:risk-gate"
+    },
+    {
+      "docPath": "README.md",
+      "command": "npm run harness:packet-preflight",
+      "script": "harness:packet-preflight"
+    },
+    {
+      "docPath": "README.md",
+      "command": "npm run harness:transition",
+      "script": "harness:transition"
+    },
+    {
+      "docPath": "README.md",
+      "command": "npm run harness:brief",
+      "script": "harness:brief"
+    },
+    {
+      "docPath": "README.md",
+      "command": "npm run harness:agent",
+      "script": "harness:agent"
+    },
+    {
+      "docPath": "README.md",
+      "command": "npm run harness:orchestrate",
+      "script": "harness:orchestrate"
+    },
+    {
+      "docPath": "README.md",
+      "command": "npm run harness:context-meter",
+      "script": "harness:context-meter"
+    },
+    {
+      "docPath": "README.md",
+      "command": "npm run harness:context-prune",
+      "script": "harness:context-prune"
+    },
+    {
+      "docPath": "README.md",
+      "command": "npm run harness:doc-policy",
+      "script": "harness:doc-policy"
+    },
+    {
+      "docPath": "README.md",
+      "command": "npm run harness:context-brief",
+      "script": "harness:context-brief"
+    },
+    {
+      "docPath": "README.md",
+      "command": "npm run harness:friction-report",
+      "script": "harness:friction-report"
+    },
+    {
+      "docPath": "README.md",
+      "command": "npm run harness:day-start-brief",
+      "script": "harness:day-start-brief"
+    },
+    {
+      "docPath": "README.md",
+      "command": "npm run harness:day-wrap-up-brief",
+      "script": "harness:day-wrap-up-brief"
+    },
+    {
+      "docPath": "README.md",
+      "command": "npm run harness:automation-candidates",
+      "script": "harness:automation-candidates"
+    },
+    {
+      "docPath": "README.md",
+      "command": "npm run harness:learning",
+      "script": "harness:learning"
+    },
+    {
+      "docPath": "README.md",
+      "command": "npm run harness:learn",
+      "script": "harness:learn"
+    },
+    {
+      "docPath": "README.md",
+      "command": "npm run harness:learn-search",
+      "script": "harness:learn-search"
+    },
+    {
+      "docPath": "README.md",
+      "command": "npm run harness:learning-staleness",
+      "script": "harness:learning-staleness"
+    },
+    {
+      "docPath": "README.md",
+      "command": "npm run harness:doc-policy",
+      "script": "harness:doc-policy"
+    },
+    {
+      "docPath": "README.md",
+      "command": "npm run harness:context-brief",
+      "script": "harness:context-brief"
+    },
+    {
+      "docPath": "README.md",
+      "command": "npm run harness:first-packet",
+      "script": "harness:first-packet"
+    },
+    {
+      "docPath": "README.md",
+      "command": "npm run harness:packet-preflight",
+      "script": "harness:packet-preflight"
+    },
+    {
+      "docPath": "README.md",
+      "command": "npm run harness:transition",
+      "script": "harness:transition"
+    },
+    {
+      "docPath": "README.md",
+      "command": "npm run harness:validation-report",
+      "script": "harness:validation-report"
+    },
+    {
+      "docPath": "README.md",
+      "command": "npm run browser:evidence:intake",
+      "script": "browser:evidence:intake"
+    },
+    {
+      "docPath": "README.md",
+      "command": "npm run browser:evidence:audit",
+      "script": "browser:evidence:audit"
+    },
+    {
+      "docPath": "README.md",
+      "command": "npm run harness:packet-preflight",
+      "script": "harness:packet-preflight"
+    },
+    {
+      "docPath": "README.md",
+      "command": "npm run harness:payload-boundary",
+      "script": "harness:payload-boundary"
+    },
+    {
+      "docPath": "README.md",
+      "command": "npm run harness:init",
+      "script": "harness:init"
+    },
+    {
+      "docPath": "README.md",
+      "command": "npm run harness:doctor",
+      "script": "harness:doctor"
+    },
+    {
+      "docPath": "README.md",
+      "command": "npm run harness:codex-start",
+      "script": "harness:codex-start"
+    },
+    {
+      "docPath": "README.md",
+      "command": "npm run harness:codex-ready",
+      "script": "harness:codex-ready"
+    },
+    {
+      "docPath": "README.md",
+      "command": "npm run harness:codex-task",
+      "script": "harness:codex-task"
+    },
+    {
+      "docPath": "README.md",
+      "command": "npm run browser:evidence:prompt",
+      "script": "browser:evidence:prompt"
     },
     {
       "docPath": "START_HERE.md",

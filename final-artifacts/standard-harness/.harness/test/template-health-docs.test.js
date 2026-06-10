@@ -202,7 +202,30 @@ test("starter readme introduces the harness philosophy and differentiating trait
   assert.match(readme, /evidence/i);
   assert.match(readme, /starter payload/i);
   assert.match(readme, /generated runtime state/);
+  assert.match(readme, /## README Traceability/);
   assert.doesNotMatch(readme, /## 기본 smoke 명령/);
+});
+
+test("starter embeds a README traceability matrix for philosophy-to-implementation mapping", () => {
+  const readme = readText("README.md");
+
+  assert.match(readme, /## README Traceability/);
+  assert.match(readme, /\| README 핵심 주장 \| 구현 파일 \| 테스트 \| 운영 명령 \|/);
+  assert.match(readme, /Context Window 한계 대응/);
+  assert.match(readme, /재진입 안정성/);
+  assert.match(readme, /승인 경계 보존/);
+  assert.match(readme, /Friction is observed, recorded, and improved/);
+  assert.match(readme, /Compound Engineering and reusable learning/);
+  assert.match(readme, /Starter payload는 clean reusable operating payload다/);
+  assert.match(readme, /Codex 지향 표면/);
+  assert.match(readme, /harness:payload-boundary/);
+  assert.match(readme, /harness:codex-ready/);
+  assert.match(readme, /packet-preflight/);
+  assert.equal(
+    fs.existsSync(path.join(starterRoot, "reference", "artifacts", "README_TRACEABILITY_MATRIX.md")),
+    false,
+    "README traceability should live in README itself, not a separate artifact file"
+  );
 });
 
 test("starter operator manual exposes practical option combinations and prompt cookbook", () => {
