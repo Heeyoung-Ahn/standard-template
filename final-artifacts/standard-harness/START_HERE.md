@@ -216,4 +216,6 @@ npm run browser:evidence:audit -- --packet <packet-path> --work-item <work-item-
 npm run harness:packet-preflight -- --stage closeout --packet <packet-path> --work-item <work-item-id> --strict-evidence-manifest --strict-browser-evidence
 ```
 
+If screenshot capture fails, use `harness:browser-evidence create` with `--status conditional_pass --evidence-type dom_session_transcript` only when the packet policy allows DOM/session fallback. Screenshot-required closeout must stay hold/blocked instead of being relabeled as pass.
+
 Keep this starter clean: product code, project fixtures, generated state, browser artifacts, evidence manifests, and run logs belong to the initialized project, not to the starter payload.

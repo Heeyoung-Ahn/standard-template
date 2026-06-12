@@ -29,6 +29,8 @@ Static HTTP/API smoke evidence is not enough for strict UI closeout. Strict brow
 - scenario-level observed results
 - console/network error summary
 
+When screenshot export fails, record the failure honestly. DOM/session evidence can be stored as bounded `dom_session_transcript` fallback evidence, but it satisfies strict closeout only when the active browser policy declares DOM/session evidence sufficient. Under screenshot-required policy, fallback evidence remains `hold`, `blocked_environment`, or `not_run_agent_error` and should not be counted as product pass.
+
 ## Dashboard caveat
 
 `npm run harness:codex-ready` and `npm run harness:v28` are dashboards. They are not approval substitutes for closeout.

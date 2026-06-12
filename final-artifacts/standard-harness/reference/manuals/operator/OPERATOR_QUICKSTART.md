@@ -27,6 +27,8 @@ npm run browser:evidence:intake -- --apply --packet <packet-path> --work-item <w
 npm run browser:evidence:audit -- --packet <packet-path> --work-item <work-item-id> --strict
 ```
 
+If screenshot capture fails, record a bounded DOM/session fallback with `status=conditional_pass` only when policy allows it. Otherwise keep the browser evidence state as `hold`, `blocked_environment`, or `not_run_agent_error`; do not mark screenshot-required fallback as pass.
+
 Close the packet:
 
 ```bash

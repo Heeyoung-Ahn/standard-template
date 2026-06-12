@@ -11,7 +11,17 @@ export const SUPPORTED_EVIDENCE_MANIFEST_SCHEMA_VERSIONS = new Set([
 export const EVIDENCE_MANIFEST_SCHEMA_PATH = "reference/evidence/evidence_manifest.schema.json";
 
 const VALID_TYPES = new Set(["tdd", "security", "browser", "dependency", "release", "manual_exception"]);
-const VALID_STATUSES = new Set(["pass", "warn", "block", "not_applicable"]);
+const VALID_STATUSES = new Set([
+  "pass",
+  "conditional_pass",
+  "warn",
+  "hold",
+  "block",
+  "blocked_environment",
+  "not_run_agent_error",
+  "not_required",
+  "not_applicable"
+]);
 const EVIDENCE_MANIFEST_FIELDS = [
   "schema_version",
   "evidence_id",
@@ -493,7 +503,20 @@ function normalizeEvidenceType(value) {
 
 function normalizeStatus(value) {
   const normalized = String(value ?? "").trim().toLowerCase().replaceAll("-", "_");
-  const aliases = { passed: "pass", failed: "block", blocked: "block", warning: "warn", na: "not_applicable", n_a: "not_applicable" };
+  const aliases = {
+    passed: "pass",
+    conditionally_passed: "conditional_pass",
+    conditional: "conditional_pass",
+    failed: "block",
+    fail: "block",
+    blocked: "block",
+    warning: "warn",
+    environment_blocked: "blocked_environment",
+    agent_error: "not_run_agent_error",
+    not_run: "not_run_agent_error",
+    na: "not_applicable",
+    n_a: "not_applicable"
+  };
   const status = aliases[normalized] ?? normalized;
   return VALID_STATUSES.has(status) ? status : null;
 }
