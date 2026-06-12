@@ -1,10 +1,10 @@
 # HANDOFF
 
 **Next workflow:** plan  
-**Next first action:** Open or review the next implementation packet PVH-PKT-002 Bootstrap Risk Closure And Approval Boundary from docs/planning/POST_VALIDATION_HARNESS_HARDENING_PLAN.md.  
-**Must-read source:** AGENTS.md, docs/planning/POST_VALIDATION_HARNESS_HARDENING_PLAN.md, .harness/packets/closed/PVH-PKT-001.md, .harness/reports/security/PVH-PKT-001-security-review.md, docs/reports/PAYLOAD_HARNESS_VALIDATION_REPORT.md  
-**Do-not-cross boundary:** Do not start PVH-PKT-002 implementation until a new WORK_PACKET is opened and explicitly approved.
+**Next first action:** Review and explicitly approve or revise WORK_PACKET PVH-PKT-002 before implementation.  
+**Must-read source:** AGENTS.md, .harness/packets/active/PVH-PKT-002.md, docs/planning/POST_VALIDATION_HARNESS_HARDENING_PLAN.md, docs/reports/PAYLOAD_HARNESS_VALIDATION_REPORT.md, .harness/packets/closed/PVH-PKT-001.md  
+**Do-not-cross boundary:** Do not edit final-artifacts/standard-harness runtime or docs for PVH-PKT-002 until WORK_PACKET PVH-PKT-002 is explicitly approved.
 
 ## Summary
 
-Completed and closed WORK_PACKET PVH-PKT-001. Implemented test-only Node SQLite ExperimentalWarning normalization, non-interactive init CLI smoke coverage, and AI/Codex/CI first-use manual updates for final-artifacts/standard-harness. Verification included payload tests, fresh-copy tests/init smokes, payload boundary, docs command audit, root validate, scoped security review, and compound learning.
+Opened draft WORK_PACKET PVH-PKT-002 for Bootstrap Risk Closure And Approval Boundary from the post-validation hardening plan. The packet is not approved and no implementation has started.
