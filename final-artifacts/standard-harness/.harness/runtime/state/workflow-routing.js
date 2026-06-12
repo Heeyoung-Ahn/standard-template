@@ -37,14 +37,33 @@ const PLANNER_WORKFLOW = ".agents/workflows/planner.md";
 const SKILL_ROUTES = [
   { skill: ".agents/skills/day_wrap_up/SKILL.md", canonicalSkill: "day_wrap_up", aliases: ["day wrap up", "day-wrap-up", "day_wrap_up", "wrap up", "wrap-up", "day close", "day closing", "오늘 일과", "일과 마무리", "마무리"] },
   { skill: ".agents/skills/day_start/SKILL.md", canonicalSkill: "day_start", aliases: ["day start", "day-start", "day_start", "start day", "session start", "하루 시작", "업무 시작"] },
+  { skill: ".agents/skills/writing-plans/SKILL.md", canonicalSkill: "writing-plans", aliases: ["writing plans", "write plan", "planning skill", "implementation plan", "packet plan", "refactoring plan", "remaining implementation plan", "계획 수립", "패킷 계획", "구현 계획"] },
+  { skill: ".agents/skills/executing-plans/SKILL.md", canonicalSkill: "executing-plans", aliases: ["executing plans", "execute plan", "implement packet", "approved packet", "work packet implementation", "진행하세요", "구현하세요", "패킷 구현"] },
+  { skill: ".agents/skills/verification-before-completion/SKILL.md", canonicalSkill: "verification-before-completion", aliases: ["verification before completion", "verify before completion", "completion verification", "closeout verification", "완료 검증", "검증 후 완료"] },
+  { skill: ".agents/skills/requesting-code-review/SKILL.md", canonicalSkill: "requesting-code-review", aliases: ["request code review", "requesting code review", "subagent review", "review with subagent", "검토하세요", "서브 에이전트로 검토"] },
+  { skill: ".agents/skills/receiving-code-review/SKILL.md", canonicalSkill: "receiving-code-review", aliases: ["receiving code review", "address review", "review feedback", "review findings", "검토의견", "리뷰 의견"] },
+  { skill: ".agents/skills/security-review/SKILL.md", canonicalSkill: "security-review", aliases: ["security review", "security-sensitive", "guarded review", "prompt control review", "보안 검토", "보안"] },
+  { skill: ".agents/skills/destructive-command-guard/SKILL.md", canonicalSkill: "destructive-command-guard", aliases: ["destructive command", "delete files", "remove files", "recursive delete", "git reset", "cleanup command", "삭제", "정리 명령"] },
+  { skill: ".agents/skills/operator-support/SKILL.md", canonicalSkill: "operator-support", aliases: ["operator support", "status summary", "next packet", "next safe action", "what remains", "남은 패킷", "다음 패킷", "상태 알려"] },
+  { skill: ".agents/skills/subagent-driven-development/SKILL.md", canonicalSkill: "subagent-driven-development", aliases: ["subagent-driven development", "parallel agents", "subagents", "spawn agents", "서브 에이전트", "병렬 에이전트"] },
+  { skill: ".agents/skills/compound-learning/SKILL.md", canonicalSkill: "compound-learning", aliases: ["compound learning", "preventive memory", "capture learning", "reusable lesson", "학습 기록", "예방 메모리"] },
+  { skill: ".agents/skills/memory-search/SKILL.md", canonicalSkill: "memory-search", aliases: ["memory search", "prior learning", "search memory", "happened before", "이전 학습", "메모리 검색"] },
   { skill: ".agents/skills/requirements_deep_interview/SKILL.md", canonicalSkill: "requirements_deep_interview", aliases: ["requirements deep interview", "requirements interview", "deep interview", "요구사항 인터뷰"] },
   { skill: ".agents/skills/architecture_design/SKILL.md", canonicalSkill: "architecture_design", aliases: ["architecture design", "architecture", "architecture guide", "아키텍처"] },
   { skill: ".agents/skills/adversarial_review/SKILL.md", canonicalSkill: "adversarial_review", aliases: ["adversarial review", "challenge review", "packet challenge"] },
   { skill: ".agents/skills/code_review_checklist/SKILL.md", canonicalSkill: "code_review_checklist", aliases: ["code review checklist", "review checklist"] },
+  { skill: ".agents/skills/epic_story_decompose/SKILL.md", canonicalSkill: "epic_story_decompose", aliases: ["epic story decompose", "story decompose", "decompose epic", "packet decomposition", "작업 분해", "에픽 분해"] },
+  { skill: ".agents/skills/forensic_investigation/SKILL.md", canonicalSkill: "forensic_investigation", aliases: ["forensic investigation", "root cause investigation", "investigate evidence", "원인 조사", "증거 조사"] },
+  { skill: ".agents/skills/retrospective/SKILL.md", canonicalSkill: "retrospective", aliases: ["retrospective", "retro", "lessons learned", "회고"] },
+  { skill: ".agents/skills/conflict_resolver/SKILL.md", canonicalSkill: "conflict_resolver", aliases: ["conflict resolver", "resolve conflict", "agent conflict", "충돌 해결", "충돌"] },
+  { skill: ".agents/skills/version_closeout/SKILL.md", canonicalSkill: "version_closeout", aliases: ["version closeout", "release closeout", "version wrap", "버전 종료", "릴리즈 정리"] },
+  { skill: ".agents/skills/korean-artifact-utf8-guard/SKILL.md", canonicalSkill: "korean-artifact-utf8-guard", aliases: ["korean utf8", "utf8 guard", "korean artifact", "한국어 인코딩", "utf-8"] },
   { skill: ".agents/skills/dependency_audit/SKILL.md", canonicalSkill: "dependency_audit", aliases: ["dependency audit", "dependency review", "supply chain"] },
   { skill: ".agents/skills/frontend_design/SKILL.md", canonicalSkill: "frontend_design", aliases: ["frontend design", "ui design", "ux design"] },
   { skill: ".agents/skills/github_deploy/SKILL.md", canonicalSkill: "github_deploy", aliases: ["github deploy", "github deployment", "github actions"] },
-  { skill: ".agents/skills/general_publish/SKILL.md", canonicalSkill: "general_publish", aliases: ["general publish", "publish", "release readiness"] }
+  { skill: ".agents/skills/general_publish/SKILL.md", canonicalSkill: "general_publish", aliases: ["general publish", "publish", "release readiness"] },
+  { skill: ".agents/skills/feature-artifact-sync/SKILL.md", canonicalSkill: "feature-artifact-sync", aliases: ["feature artifact sync", "artifact sync", "sync feature artifact"] },
+  { skill: ".agents/skills/operating-common-rollout/SKILL.md", canonicalSkill: "operating-common-rollout", aliases: ["operating rollout", "common rollout", "rollout"] }
 ];
 
 export function prioritizeOpenWorkItems(workItems = [], { repoRoot = null } = {}) {
@@ -97,22 +116,77 @@ export function resolveOperatorRequestRouting(request) {
   const skillMatches = matchingSkillRoutesForRequest(request);
   const explicitSubagentRequest = hasExplicitSubagentRequest(normalized);
   const roleStatus = roleMatches.length === 1 ? "resolved" : roleMatches.length > 1 ? "ambiguous" : "not_requested";
-  const skillStatus = skillMatches.length === 1 ? "resolved" : skillMatches.length > 1 ? "ambiguous" : "not_requested";
+  const compatibleSkillMatches = compatibleSkillSet(skillMatches, { explicitSubagentRequest });
+  const skillStatus =
+    skillMatches.length === 0
+      ? "not_requested"
+      : skillMatches.length === 1
+        ? "resolved"
+        : compatibleSkillMatches
+          ? "resolved_multiple"
+          : "ambiguous";
+  const primarySkillMatch =
+    skillStatus === "resolved"
+      ? skillMatches[0]
+      : skillStatus === "resolved_multiple"
+        ? choosePrimarySkill(compatibleSkillMatches)
+        : null;
+  const compatibleSkills =
+    skillStatus === "resolved_multiple"
+      ? compatibleSkillMatches.map((match) => ({
+          canonicalSkill: match.canonicalSkill,
+          skill: match.skill
+        }))
+      : skillStatus === "resolved"
+        ? [{ canonicalSkill: skillMatches[0].canonicalSkill, skill: skillMatches[0].skill }]
+        : [];
 
   return {
     roleStatus,
     canonicalRole: roleStatus === "resolved" ? roleMatches[0].canonicalRole : null,
     workflow: roleStatus === "resolved" ? roleMatches[0].workflow : roleStatus === "ambiguous" ? "manual_selection_required" : null,
     skillStatus,
-    canonicalSkill: skillStatus === "resolved" ? skillMatches[0].canonicalSkill : null,
-    skill: skillStatus === "resolved" ? skillMatches[0].skill : skillStatus === "ambiguous" ? "manual_selection_required" : null,
+    canonicalSkill: primarySkillMatch?.canonicalSkill ?? null,
+    skill: primarySkillMatch?.skill ?? (skillStatus === "ambiguous" ? "manual_selection_required" : null),
+    compatibleSkills,
     explicitSubagentRequest,
     spawnSubagents: explicitSubagentRequest,
     boundary:
-      roleStatus === "resolved" && skillStatus === "resolved"
+      roleStatus === "resolved" && (skillStatus === "resolved" || skillStatus === "resolved_multiple")
         ? "Use the resolved role contract and matching skill together; the stricter approval, packet, security, and role authority boundary applies."
+        : skillStatus === "resolved_multiple"
+          ? "Use the compatible matching skills together; the stricter approval, packet, security, and role authority boundary applies."
         : "Use only resolved contracts; ambiguous role or skill aliases require clarification before action."
   };
+}
+
+function compatibleSkillSet(skillMatches, { explicitSubagentRequest = false } = {}) {
+  if (skillMatches.length <= 1) {
+    return skillMatches.length === 1 ? skillMatches : null;
+  }
+
+  const names = new Set(skillMatches.map((match) => match.canonicalSkill));
+  if (
+    explicitSubagentRequest &&
+    names.has("subagent-driven-development") &&
+    [...names].every((name) =>
+      [
+        "subagent-driven-development",
+        "requesting-code-review",
+        "receiving-code-review",
+        "adversarial_review",
+        "code_review_checklist"
+      ].includes(name)
+    )
+  ) {
+    return skillMatches;
+  }
+
+  return null;
+}
+
+function choosePrimarySkill(skillMatches) {
+  return skillMatches.find((match) => match.canonicalSkill !== "subagent-driven-development") ?? skillMatches[0] ?? null;
 }
 
 export function resolveHandoffExecution({

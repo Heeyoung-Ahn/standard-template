@@ -83,6 +83,39 @@ test("operator role and skill aliases route without implicit subagent spawning",
   assert.equal(devWorkflow.spawnSubagents, false);
 });
 
+test("operator requests auto-select matching skills from task intent", () => {
+  const implementPacket = resolveOperatorRequestRouting("SH-020 패킷을 구현하세요");
+  assert.equal(implementPacket.roleStatus, "resolved");
+  assert.equal(implementPacket.canonicalRole, "developer");
+  assert.equal(implementPacket.workflow, ".agents/workflows/developer.md");
+  assert.equal(implementPacket.skillStatus, "resolved");
+  assert.equal(implementPacket.canonicalSkill, "executing-plans");
+  assert.equal(implementPacket.skill, ".agents/skills/executing-plans/SKILL.md");
+  assert.match(implementPacket.boundary, /stricter approval, packet, security, and role authority boundary/);
+
+  const completion = resolveOperatorRequestRouting("closeout 전에 완료 검증을 진행해 주세요");
+  assert.equal(completion.skillStatus, "resolved");
+  assert.equal(completion.canonicalSkill, "verification-before-completion");
+
+  const status = resolveOperatorRequestRouting("남은 패킷과 다음 패킷을 알려 주세요");
+  assert.equal(status.skillStatus, "resolved");
+  assert.equal(status.canonicalSkill, "operator-support");
+});
+
+test("explicit subagent review selects compatible skills without implicit role authority", () => {
+  const route = resolveOperatorRequestRouting("서브 에이전트로 작성된 패킷을 검토하세요");
+  assert.equal(route.roleStatus, "not_requested");
+  assert.equal(route.skillStatus, "resolved_multiple");
+  assert.equal(route.canonicalSkill, "requesting-code-review");
+  assert.equal(route.explicitSubagentRequest, true);
+  assert.equal(route.spawnSubagents, true);
+  assert.deepEqual(
+    route.compatibleSkills.map((skill) => skill.canonicalSkill).sort(),
+    ["requesting-code-review", "subagent-driven-development"].sort()
+  );
+  assert.match(route.boundary, /stricter approval, packet, security, and role authority boundary/);
+});
+
 test("explicit subagent wording is required before role aliases can spawn agents", () => {
   const roleOnly = resolveOperatorRequestRouting("Project Manager agent should prepare the status baton");
   assert.equal(roleOnly.workflow, ".agents/workflows/project_manager.md");

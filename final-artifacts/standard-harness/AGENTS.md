@@ -59,7 +59,9 @@ Execution-state sources may describe current route facts, but they cannot overri
 ## Skill Invocation
 
 - `.agents/skills/*/SKILL.md` is the single active skill source for Codex.
-- Before substantive work, search `.agents/skills` for skills whose name, description, or trigger wording matches the user's request, active workflow, or packet route.
+- Before substantive work, search `.agents/skills` for skills whose name, description, trigger wording, request intent, active workflow, packet route, or risk surface matches the task.
+- Use the matching skill even when the user does not explicitly name a skill. Explicit skill names are helpful, but they are not required for skill use.
+- Treat planning, execution, verification, review, security, destructive-command, subagent, operator-support, learning, memory-search, requirements, architecture, investigation, dependency, frontend, publishing, day-start, day-wrap-up, retrospective, conflict, and version-closeout language as skill-selection signals.
 - Load only the matching skill body needed for the task, then follow that skill within the approval, security, and packet boundaries in this contract.
 - If one skill is clearly matched, use it before acting.
 - If multiple skills could apply, load the minimum compatible set and state the order of use.
@@ -117,6 +119,7 @@ No role may silently absorb another role's approval authority.
 - Phrases such as `developer agent` and `dev workflow` route to the `developer` role contract.
 - A role phrase plus a skill phrase means use both the role contract and the matching skill; apply the stricter approval, packet, security, and role authority boundary.
 - `PM agent` or `developer agent` selects a role contract only. It does not spawn subagents unless the user explicitly asks for subagents, parallel agents, or delegated multi-agent work.
+- Skill use is automatic when intent matches a skill. For example, implementation approval selects execution guidance, completion claims select verification guidance, review requests select review guidance, security-sensitive work selects security review, and destructive operations select the destructive-command guard even when the user did not say the skill name.
 - `day wrap up`, `day-wrap-up`, and `day_wrap_up skill` route to `.agents/skills/day_wrap_up/SKILL.md`.
 - If role or skill alias resolution is ambiguous, ask for clarification or decline the route before acting.
 
