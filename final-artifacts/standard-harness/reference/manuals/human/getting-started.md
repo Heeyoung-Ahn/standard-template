@@ -125,6 +125,14 @@ AI에게는 어디를 먼저 읽어야 하는지, 어떤 문서를 정본으로 
 20. token, credential, env, key 파일이 관련되면 `secret-scan` 결과 없이 closeout하지 않는다.
 
 처음 설치 또는 copied starter smoke baseline 명령은 병렬로 실행하지 않는다.
+AI/Codex/CI에서는 prompt 대기나 unsettled top-level await를 피하기 위해 non-interactive init을 먼저 사용한다.
+
+```powershell
+npm run harness:init -- --non-interactive --project-name "My Project" --project-slug "my-project" --user-goal "<user goal>" --ops-goal "<operator goal>" --approval-goal "<approval goal>" --profiles none
+```
+
+사람이 터미널에서 값을 직접 입력하는 human interactive 경로에서는 bare init을 사용할 수 있다.
+
 아래 순서로 하나씩 끝난 것을 확인한 뒤 다음 명령을 실행한다.
 
 ```powershell

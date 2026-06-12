@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -7,6 +8,7 @@ import { fileURLToPath } from "node:url";
 
 import { createOperatingStateStore } from "../runtime/state/operating-state-store.js";
 import { initializeProjectStarter, inspectStarterInitializationState, normalizeActiveProfiles } from "../runtime/state/init-project.js";
+import { assertNoUnexpectedStderr } from "./cli-stderr-helpers.js";
 
 const TEST_DIR = path.dirname(fileURLToPath(import.meta.url));
 
@@ -209,6 +211,48 @@ test("classifies initialized starters before force reinitialization", () => {
   );
 });
 
+test("non-interactive init CLI succeeds in a copied starter with all required fields", () => {
+  const repoRoot = copyStarterRepo();
+  const result = runInitCli(repoRoot, [
+    "--non-interactive",
+    "--project-name",
+    "CI Starter Project",
+    "--project-slug",
+    "ci-starter-project",
+    "--user-goal",
+    "사용자가 CI 초기화 경로를 검증한다.",
+    "--ops-goal",
+    "운영자가 생성된 상태와 다음 행동을 확인한다.",
+    "--approval-goal",
+    "PLN-00과 PLN-01을 닫기 전 baseline을 확인한다.",
+    "--profiles",
+    "none"
+  ]);
+
+  assert.equal(result.status, 0, result.stderr || result.stdout);
+  assertNoUnexpectedStderr(result.stderr);
+  assert.match(result.stdout, /Standard harness starter initialized/);
+  assert.equal(inspectStarterInitializationState(repoRoot).status, "initialized");
+
+  const packageJson = JSON.parse(fs.readFileSync(path.join(repoRoot, "package.json"), "utf8"));
+  assert.equal(packageJson.name, "ci-starter-project");
+});
+
+test("non-interactive init CLI fails fast with an exact example when required fields are missing", () => {
+  const repoRoot = copyStarterRepo();
+  const result = runInitCli(repoRoot, ["--non-interactive", "--project-name", "Missing Goals"]);
+
+  assert.equal(result.status, 1);
+  assert.equal(result.signal, null);
+  assert.equal(result.stdout, "");
+  assert.match(result.stderr, /Non-interactive initialization requires explicit project goals/);
+  assert.match(result.stderr, /- Missing: --user-goal, --ops-goal, --approval-goal/);
+  assert.match(
+    result.stderr,
+    /npm run harness:init -- --non-interactive --project-name "Missing Goals" --project-slug "missing-goals" --user-goal "<user goal>" --ops-goal "<operator goal>" --approval-goal "<approval goal>" --profiles PRF-10/
+  );
+});
+
 function copyStarterRepo({ reset = true } = {}) {
   const sourceRoot = detectStarterSource();
   const repoRoot = fs.mkdtempSync(path.join(os.tmpdir(), "standard-harness-init-"));
@@ -235,6 +279,14 @@ function createClock(startIso) {
   let offset = 0;
   const base = Date.parse(startIso);
   return () => new Date(base + offset++ * 1000).toISOString();
+}
+
+function runInitCli(repoRoot, args) {
+  return spawnSync(process.execPath, [path.join(repoRoot, ".agents", "scripts", "init-project.js"), ...args], {
+    cwd: repoRoot,
+    encoding: "utf8",
+    timeout: 10_000
+  });
 }
 
 function resetCopiedStarterToFreshState(repoRoot) {

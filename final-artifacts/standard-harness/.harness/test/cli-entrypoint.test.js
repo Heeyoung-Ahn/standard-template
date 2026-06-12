@@ -4,6 +4,8 @@ import fs from "node:fs";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 
+import { normalizeKnownNodeRuntimeWarnings } from "./cli-stderr-helpers.js";
+
 const repoRoot = process.cwd();
 const stateRuntime = path.join(repoRoot, ".harness", "runtime", "state");
 const stableEntrypoint = path.join(stateRuntime, "harness-cli.js");
@@ -40,7 +42,7 @@ test("stable CLI entrypoint and legacy wrapper expose identical command behavior
   assert.equal(stable.status, 0);
   assert.equal(legacy.status, 0);
   assert.equal(legacy.stdout, stable.stdout);
-  assert.equal(legacy.stderr, stable.stderr);
+  assert.equal(normalizeKnownNodeRuntimeWarnings(legacy.stderr), normalizeKnownNodeRuntimeWarnings(stable.stderr));
 });
 
 test("dev05 CLI is a thin compatibility wrapper and package scripts use the stable entrypoint", () => {

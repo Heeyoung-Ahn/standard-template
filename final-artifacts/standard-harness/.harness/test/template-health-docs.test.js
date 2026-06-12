@@ -72,6 +72,25 @@ test("starter docs document copied-starter smoke and SQLite warning disposition"
   }
 });
 
+test("starter docs put AI Codex CI non-interactive init before human interactive init", () => {
+  const startHere = readText("START_HERE.md");
+  const manual = readHumanManual();
+  const nonInteractiveCommand =
+    'npm run harness:init -- --non-interactive --project-name "My Project" --project-slug "my-project" --user-goal "<user goal>" --ops-goal "<operator goal>" --approval-goal "<approval goal>" --profiles none';
+
+  for (const surface of [startHere, manual]) {
+    assert.match(surface, /AI\/Codex\/CI/);
+    assert.match(surface, new RegExp(escapeRegExp(nonInteractiveCommand)));
+    assert.match(surface, /human interactive|사람.*interactive|사람.*대화형/i);
+    const bareInteractiveIndex = surface.search(/\n(?:\d+\. )?`?npm run harness:init`?\r?\n/);
+    assert.notEqual(bareInteractiveIndex, -1, "surface must still document the bare interactive init command");
+    assert.ok(
+      surface.indexOf(nonInteractiveCommand) < bareInteractiveIndex,
+      "non-interactive init command must appear before the bare interactive init command"
+    );
+  }
+});
+
 test("starter AGENTS entry contract has fresh-starter Active Context fallback", () => {
   const contract = readText("AGENTS.md");
 

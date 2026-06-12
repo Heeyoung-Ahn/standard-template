@@ -60,6 +60,14 @@ npm --version
 
 정상이라면 `node --version`은 `v24.x.x` 이상, `npm --version`은 npm 버전을 출력합니다. PowerShell에서 `node` 또는 `npm`을 찾을 수 없으면 Node 설치 후 새 터미널을 열거나 PATH 설정을 확인합니다.
 
+AI/Codex/CI에서 copied starter를 초기화할 때는 대화형 prompt를 기다리지 않도록 non-interactive 명령을 먼저 사용합니다.
+
+```bash
+npm run harness:init -- --non-interactive --project-name "My Project" --project-slug "my-project" --user-goal "<user goal>" --ops-goal "<operator goal>" --approval-goal "<approval goal>" --profiles none
+```
+
+사람이 터미널에서 직접 값을 입력하며 시작하는 human interactive 경로에서는 아래 bare init 명령을 사용할 수 있습니다.
+
 ```bash
 npm install
 npm run harness:payload-boundary
