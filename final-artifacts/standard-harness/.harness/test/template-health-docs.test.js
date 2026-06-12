@@ -11,7 +11,24 @@ function readText(relativePath) {
 }
 
 function readHumanManual() {
-  return readText("reference/manuals/human/HARNESS_MANUAL.md");
+  return [
+    "reference/manuals/human/HARNESS_MANUAL.md",
+    "reference/manuals/human/index.md",
+    "reference/manuals/human/getting-started.md",
+    "reference/manuals/human/operations.md",
+    "reference/manuals/human/commands.md",
+    "reference/manuals/human/troubleshooting.md"
+  ]
+    .filter((relativePath) => fs.existsSync(path.join(starterRoot, relativePath)))
+    .map(readText)
+    .join("\n\n");
+}
+
+function assertHumanOnlyFrontMatter(content) {
+  assert.match(content, /^audience: human$/m);
+  assert.match(content, /^language: ko$/m);
+  assert.match(content, /^llm_read_policy: never_auto_read$/m);
+  assert.match(content, /^default_context: false$/m);
 }
 
 function assertContainsCommands(content, commands) {
@@ -603,4 +620,117 @@ test("starter seed and generated runtime state semantics are documented", () => 
 
   assert.match(semantics, /not live project truth/i);
   assert.match(semantics, /do not edit generated runtime output as source authority/i);
+});
+
+test("human manual is split into human-only chapters outside AI default read set", () => {
+  const manual = readText("reference/manuals/human/HARNESS_MANUAL.md");
+  const startHere = readText("START_HERE.md");
+  const readme = readText("README.md");
+  const operatorIndex = readText("reference/manuals/operator/MANUAL_INDEX.md");
+  const agents = readText("AGENTS.md");
+  const chapters = [
+    "index.md",
+    "getting-started.md",
+    "operations.md",
+    "commands.md",
+    "troubleshooting.md"
+  ];
+
+  assertHumanOnlyFrontMatter(manual);
+  assert.match(manual, /canonical_human_manual: true/);
+  assert.match(manual, /canonical index/i);
+  assert.doesNotMatch(manual, /^## 1\. 하네스란 무엇인가$/m);
+
+  for (const chapterName of chapters) {
+    const chapterPath = `reference/manuals/human/${chapterName}`;
+    const chapter = readText(chapterPath);
+
+    assertHumanOnlyFrontMatter(chapter);
+    assert.match(chapter, /# /, `${chapterPath} should have a heading`);
+    assert.doesNotMatch(agents, new RegExp(escapeRegExp(chapterPath)), `${chapterPath} must not be in AGENTS default read set`);
+    assert.match(manual, new RegExp(escapeRegExp(chapterPath)), `${chapterPath} must be linked from HARNESS_MANUAL.md`);
+  }
+
+  assert.match(startHere, /reference\/manuals\/human\/index\.md/);
+  assert.match(startHere, /reference\/manuals\/human\/commands\.md/);
+  assert.match(readme, /reference\/manuals\/human\/index\.md/);
+  assert.match(operatorIndex, /reference\/manuals\/human\/index\.md/);
+
+  const commandsChapter = readText("reference/manuals/human/commands.md");
+  assert.match(commandsChapter, /reference\/commands\/COMMAND_TAXONOMY\.md/);
+  assertContainsCommands(commandsChapter, [
+    "npm test",
+    "npm run harness:validate",
+    "npm run harness:status",
+    "npm run harness:context",
+    "npm run harness:validation-report"
+  ]);
+});
+
+test("reference lifecycle and deprecation indexes classify optional reference surfaces", () => {
+  const lifecycle = readText("reference/REFERENCE_LIFECYCLE_INDEX.md");
+  const deprecations = readText("reference/DEPRECATION_CANDIDATES.md");
+  const referenceReadme = readText("reference/README.md");
+  const routeMatrix = readText("reference/artifacts/HARNESS_FILE_ROUTE_AUDIT_MATRIX.md");
+  const agents = readText("AGENTS.md");
+  const topLevelReferenceDirs = [
+    "artifacts",
+    "commands",
+    "evidence",
+    "manuals",
+    "packets",
+    "planning",
+    "profiles",
+    "reports",
+    "reviewer-profiles",
+    "runtime",
+    "schemas",
+    "skills-src"
+  ];
+  const requiredCategories = [
+    "route-selected starter essential",
+    "optional profile package",
+    "optional artifact template",
+    "compatibility reference",
+    "generated schema/reference contract",
+    "deprecation candidate"
+  ];
+
+  for (const doc of [lifecycle, deprecations]) {
+    assert.match(doc, /^audience: agent-and-human$/m);
+    assert.match(doc, /^language: en$/m);
+    assert.match(doc, /^llm_read_policy: route_selected$/m);
+    assert.match(doc, /^default_context: false$/m);
+  }
+
+  for (const category of requiredCategories) {
+    assert.match(lifecycle, new RegExp(escapeRegExp(category)), `missing lifecycle category: ${category}`);
+  }
+
+  assert.match(lifecycle, /outside the default constitutional AI load order/i);
+  assert.match(lifecycle, /Lifecycle owner/i);
+  assert.match(lifecycle, /Default read policy/i);
+  assert.match(lifecycle, /reference\/README\.md/);
+  for (const dirName of topLevelReferenceDirs) {
+    const row = new RegExp(`\\|\\s*\`reference/${escapeRegExp(dirName)}/\`\\s*\\|`, "m");
+    assert.match(lifecycle, row, `missing top-level reference classification: ${dirName}`);
+  }
+
+  assert.match(lifecycle, /reference\/commands\/COMMAND_TAXONOMY\.md/);
+  assert.match(lifecycle, /reference\/commands\/COMPATIBILITY_COMMAND_POLICY\.md/);
+  assert.match(lifecycle, /reference\/runtime\/STARTER_SEED_AND_GENERATED_STATE\.md/);
+  assert.match(lifecycle, /reference\/skills-src\/\*` is a generation source/);
+  assert.doesNotMatch(lifecycle, /reference\/skills\/\*` is an active skill surface/);
+
+  assert.match(deprecations, /candidate only/i);
+  assert.match(deprecations, /not deprecated, removed, hidden, renamed, behavior-changed, or compatibility-weakened/i);
+  assert.match(deprecations, /future approved deprecation\/removal packet/i);
+  assert.match(deprecations, /migration guidance/i);
+  assert.match(deprecations, /reference\/skills/);
+
+  assert.match(referenceReadme, /reference\/REFERENCE_LIFECYCLE_INDEX\.md/);
+  assert.match(referenceReadme, /reference\/DEPRECATION_CANDIDATES\.md/);
+  assert.match(routeMatrix, /reference\/REFERENCE_LIFECYCLE_INDEX\.md/);
+  assert.doesNotMatch(agents, /reference\/REFERENCE_LIFECYCLE_INDEX\.md/);
+  assert.doesNotMatch(agents, /reference\/DEPRECATION_CANDIDATES\.md/);
 });

@@ -89,6 +89,8 @@ Optional first-use evidence paths:
 
 These may be created the first time a route needs them. They are not mandatory starter-shipped files and should not be treated as default read inputs.
 
+For reference-layer lifecycle classification, use `reference/REFERENCE_LIFECYCLE_INDEX.md`. Deprecated-candidate notes live in `reference/DEPRECATION_CANDIDATES.md`; candidate entries are not deletion approval.
+
 ## Review Procedure
 
 1. Pick one route first.

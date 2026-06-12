@@ -14,6 +14,8 @@ token_budget: 800
 | 상황 | 사람용 문서 | AI용 정본 |
 |---|---|---|
 | 처음 시작 | `START_HERE.md` | `.agents/ssot/AI_OPERATING_CONTRACT.md` |
+| 전체 매뉴얼 | `reference/manuals/human/HARNESS_MANUAL.md`, `reference/manuals/human/index.md` | `.agents/ssot/AI_OPERATING_CONTRACT.md` |
+| 명령 상세 | `reference/manuals/human/commands.md` | `reference/commands/COMMAND_TAXONOMY.md` |
 | lane 선택 | `reference/manuals/human/HOW_TO_WRITE_PACKETS.md` | `.agents/ssot/PACKET_LANE_RULES.md` |
 | 증거 관리 | `reference/manuals/human/HOW_TO_USE_EVIDENCE.md` | `.agents/ssot/EVIDENCE_GATE_RULES.md` |
 | 토큰 절감 | `reference/manuals/operator/TOKEN_AND_FRICTION_GUIDE.md` | `.agents/ssot/CONTEXT_BUDGET_RULES.md` |

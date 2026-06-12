@@ -14,7 +14,7 @@ Standard Harness는 "AI에게 코딩을 시키는 템플릿"보다 "사람과 AI
 - AI는 승인된 packet, routed SSOT, evidence digest, Active Context를 기준으로 구현, 테스트, 리뷰, handoff를 수행한다.
 - 구현 속도보다 중요한 것은 범위 통제, 재진입 복원, 검증 가능성, closeout 품질이다.
 
-`README.md`는 저장소 개요이고, `START_HERE.md`는 사람용 시작 정본이다. AI가 준수해야 하는 정본은 `.agents/ssot/*`이며, 사람용 장문 매뉴얼은 LLM 자동 참조 대상이 아니다. 최초 kickoff부터 매 작업 packet 운영, Tester/Reviewer closeout, deployment/cutover handoff까지의 전체 프로젝트 흐름 primary authority는 `reference/manuals/human/HARNESS_MANUAL.md`다.
+`README.md`는 저장소 개요이고, `START_HERE.md`는 사람용 시작 정본이다. AI가 준수해야 하는 정본은 `.agents/ssot/*`이며, 사람용 장문 매뉴얼은 LLM 자동 참조 대상이 아니다. 최초 kickoff부터 매 작업 packet 운영, Tester/Reviewer closeout, deployment/cutover handoff까지의 전체 프로젝트 흐름 primary authority는 `reference/manuals/human/HARNESS_MANUAL.md`이며, 상세 chapter 시작점은 `reference/manuals/human/index.md`다.
 
 ## 왜 이런 구조를 택했는가
 
@@ -134,10 +134,12 @@ Starter seed / generated state 경계는 `reference/runtime/STARTER_SEED_AND_GEN
 이 문서는 "왜 이런 하네스인가"를 소개하는 문서다. 실제 설치 절차, smoke 명령, 첫 kickoff, packet 운영, 역할별 흐름은 아래 문서를 기준으로 본다.
 
 1. `START_HERE.md` - 사람용 시작 정본
-2. `reference/manuals/human/HARNESS_MANUAL.md` - 사람용 전체 매뉴얼
-3. `reference/commands/COMMAND_TAXONOMY.md` - AI/maintainer용 명령 분류 정본
-4. `reference/commands/COMPATIBILITY_COMMAND_POLICY.md` - AI/maintainer용 호환성 명령 정책
-5. 필요한 경우 `reference/manuals/human/HARNESS_CONCEPTS.md`, `HOW_TO_RUN_A_PROJECT.md`, `HOW_TO_WRITE_PACKETS.md`
+2. `reference/manuals/human/HARNESS_MANUAL.md` - 사람용 매뉴얼 canonical index
+3. `reference/manuals/human/index.md` - 사람용 chapter index
+4. `reference/manuals/human/commands.md` - 명령 중심 상세 매뉴얼
+5. `reference/commands/COMMAND_TAXONOMY.md` - AI/maintainer용 명령 분류 정본
+6. `reference/commands/COMPATIBILITY_COMMAND_POLICY.md` - AI/maintainer용 호환성 명령 정책
+7. 필요한 경우 `reference/manuals/human/HARNESS_CONCEPTS.md`, `HOW_TO_RUN_A_PROJECT.md`, `HOW_TO_WRITE_PACKETS.md`
 
 ## Non-goals
 

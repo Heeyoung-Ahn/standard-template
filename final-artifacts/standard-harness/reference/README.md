@@ -2,6 +2,9 @@
 
 This folder contains non-core harness material that sits outside the constitutional load order.
 
+Lifecycle classification is maintained in `reference/REFERENCE_LIFECYCLE_INDEX.md`.
+Candidate-only cleanup notes are maintained in `reference/DEPRECATION_CANDIDATES.md`.
+
 ## Kickoff essentials
 
 At project kickoff, most people only need:

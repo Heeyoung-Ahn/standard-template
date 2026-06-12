@@ -33,7 +33,8 @@ Strict where risk demands.
 | 목적 | 사람이 읽는 문서 | AI가 기본으로 읽는 문서 |
 |---|---|---|
 | 시작 안내 | `START_HERE.md` | `.agents/runtime/DOC_ROUTE.json` |
-| 전체 매뉴얼 | `reference/manuals/human/HARNESS_MANUAL.md` | `.agents/ssot/AI_OPERATING_CONTRACT.md` |
+| 전체 매뉴얼 | `reference/manuals/human/HARNESS_MANUAL.md`, `reference/manuals/human/index.md` | `.agents/ssot/AI_OPERATING_CONTRACT.md` |
+| 명령 상세 | `reference/manuals/human/commands.md` | `reference/commands/COMMAND_TAXONOMY.md` |
 | 개념 이해 | `reference/manuals/human/HARNESS_CONCEPTS.md` | routed SSOT only |
 | 프로젝트 운영 | `reference/manuals/human/HOW_TO_RUN_A_PROJECT.md` | `.agents/ssot/PACKET_LANE_RULES.md` |
 | 패킷 작성 | `reference/manuals/human/HOW_TO_WRITE_PACKETS.md` | `.agents/ssot/EVIDENCE_GATE_RULES.md` |
@@ -158,7 +159,8 @@ npm run harness:context-brief -- --apply
 | packet 작성이 어려움 | `reference/manuals/human/HOW_TO_WRITE_PACKETS.md` |
 | evidence가 부담됨 | `reference/manuals/human/HOW_TO_USE_EVIDENCE.md` |
 | Git/test/TDD 기초가 필요함 | `reference/manuals/human/DEVELOPMENT_BASICS.md` |
-| 전체 상세 설명 필요 | `reference/manuals/human/HARNESS_MANUAL.md` |
+| 전체 상세 설명 필요 | `reference/manuals/human/HARNESS_MANUAL.md`, `reference/manuals/human/index.md` |
+| 명령 상세 설명 필요 | `reference/manuals/human/commands.md` |
 | 자주 발생하는 오류 | `reference/manuals/human/FAQ.md` |
 
 ## 7. 문서 정책 확인

@@ -1,12 +1,12 @@
 {
   "schema_version": "1.1",
-  "last_updated": "2026-06-12T04:39:16Z",
+  "last_updated": "2026-06-12T05:25:32Z",
   "authority": "Re-entry summary only; not an approval source.",
   "current_objective": "Use the root Codex Core Harness v1.1 to build and improve the `standard-harness` release artifact at `final-artifacts/standard-harness`.",
   "active_route": "plan",
   "next_safe_action": "Review final V2.6 diff or package/export `final-artifacts/standard-harness`; open a new packet before further implementation.",
   "active_packets": [],
-  "closed_packet_count": 23,
+  "closed_packet_count": 25,
   "project_state_digest": "5625fa99c40ca7b8",
   "handoff_digest": "2f7ae5d1e3bc824a",
   "must_read": [
