@@ -4,6 +4,7 @@ This folder contains non-core harness material that sits outside the constitutio
 
 Lifecycle classification is maintained in `reference/REFERENCE_LIFECYCLE_INDEX.md`.
 Candidate-only cleanup notes are maintained in `reference/DEPRECATION_CANDIDATES.md`.
+Test suite taxonomy and fixture ownership are maintained in `.harness/test/TEST_TAXONOMY.md`.
 
 ## Kickoff essentials
 

@@ -734,3 +734,54 @@ test("reference lifecycle and deprecation indexes classify optional reference su
   assert.doesNotMatch(agents, /reference\/REFERENCE_LIFECYCLE_INDEX\.md/);
   assert.doesNotMatch(agents, /reference\/DEPRECATION_CANDIDATES\.md/);
 });
+
+test("test taxonomy classifies version and legacy fixtures without weakening assertions", () => {
+  const taxonomy = readText(".harness/test/TEST_TAXONOMY.md");
+  const referenceReadme = readText("reference/README.md");
+  const requiredCategories = [
+    "current behavior test",
+    "compatibility regression fixture",
+    "integration smoke test",
+    "docs/policy validation",
+    "security/risk gate test",
+    "helper-only fixture support"
+  ];
+  const requiredInventory = [
+    "dev05-test-helpers.js",
+    "dev05-tooling.test.js",
+    "prf10-profile-connect.test.js",
+    "v2-2-hardening.test.js",
+    "v2-3-lean-manuals.test.js",
+    "v2-4-risk-adaptive.test.js",
+    "v2-5-risk-adaptive-gates.test.js",
+    "v2-7-adapter-safety.test.js",
+    "v2-7-evidence-manifest.test.js",
+    "v2-7-gate-semantics.test.js",
+    "v2-8-browser-evidence.test.js",
+    "v2-8-docs-command-consistency.test.js",
+    "v2-8-docs-commands.test.js",
+    "v2-evidence-gates.test.js",
+    "v2-p2-conductor.test.js"
+  ];
+
+  assert.match(taxonomy, /^audience: agent-and-human$/m);
+  assert.match(taxonomy, /^language: en$/m);
+  assert.match(taxonomy, /^llm_read_policy: route_selected$/m);
+  assert.match(taxonomy, /^default_context: false$/m);
+
+  for (const category of requiredCategories) {
+    assert.match(taxonomy, new RegExp(escapeRegExp(category)), `missing test category: ${category}`);
+  }
+  for (const fileName of requiredInventory) {
+    assert.match(taxonomy, new RegExp(`\\|\\s*\`${escapeRegExp(fileName)}\`\\s*\\|`, "m"), `missing inventory row: ${fileName}`);
+  }
+
+  assert.match(taxonomy, /Protected behavior/);
+  assert.match(taxonomy, /Related runtime\/command surface/);
+  assert.match(taxonomy, /Rename\/removal policy/);
+  assert.match(taxonomy, /No helper extraction performed/);
+  assert.match(taxonomy, /setup-only/i);
+  assert.match(taxonomy, /Do not delete assertions without documented replacement/i);
+  assert.match(taxonomy, /approval, security, validation, evidence, and risk-gate assertions were not weakened/i);
+  assert.match(referenceReadme, /\.harness\/test\/TEST_TAXONOMY\.md/);
+});

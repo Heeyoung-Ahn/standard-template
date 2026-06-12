@@ -22,40 +22,20 @@ import { evaluateRiskAdaptiveGate } from "./risk-adaptive-gates.js";
 import { selectActiveWorkItem } from "./workflow-routing.js";
 import { evaluateEvidenceManifestBinding } from "./evidence-manifest.js";
 import { evaluateBrowserEvidenceBinding } from "./browser-evidence.js";
-
-const RISK_ORDER = {
-  low: 1,
-  normal: 2,
-  high: 3,
-  critical: 4
-};
-
-const STAGES = new Set(["planning-open", "implementation-transition", "closeout"]);
-
-const CLOSEOUT_ENUMS = [
-  {
-    field: "Exit recommendation",
-    expected: ["approved", "hold", "rejected", "pending"]
-  },
-  {
-    field: "Source parity result",
-    expected: ["pass", "fail", "pending", "not-needed"]
-  },
-  {
-    field: "Validation / security / cleanup evidence",
-    expected: ["pass", "fail", "pending", "not-needed"]
-  }
-];
-
-const CLOSEOUT_CONTRACT_PAIRS = [
-  ["Packet exit quality gate reference", "Packet exit metadata gate reference"],
-  ["Exit recommendation", "Packet exit metadata exit recommendation"],
-  ["Source parity result", "Packet exit metadata source parity result"],
-  ["Validation / security / cleanup evidence", "Packet exit metadata validation / security / cleanup evidence"]
-];
-
-const CLOSEOUT_REFERENCE = "reference/artifacts/PACKET_EXIT_QUALITY_GATE.md";
-const NARRATIVE_DESTINATION = "Closeout notes or REVIEW_REPORT.md";
+import {
+  CLOSEOUT_ENUMS,
+  CLOSEOUT_REFERENCE,
+  NARRATIVE_DESTINATION,
+  STRICT_LITERAL_ENUM_GUIDE,
+  inspectCloseoutEnums
+} from "./preflight/closeout-contract.js";
+import { classifyRisk, emptyRisk } from "./preflight/risk.js";
+import {
+  blockedNextActionForStage,
+  decideStage,
+  normalizeStage,
+  resolveFinalDisposition
+} from "./preflight/stage-decision.js";
 const PLANNER_PACKET_CHALLENGE_HEADING = "## Planner Packet Challenge Review";
 const PLANNER_PACKET_CHALLENGE_REQUIRED_FIELDS = [
   "Challenge reviewer",
@@ -73,24 +53,6 @@ const PLANNER_PACKET_CHALLENGE_REQUIRED_FIELDS = [
   "Required corrections applied",
   "No self-approval claim"
 ];
-const STRICT_LITERAL_ENUM_GUIDE = [
-  {
-    field: "Change zone",
-    expected: ["core", "load-bearing", "padded", "prototype"],
-    noteField: "Change-zone rationale"
-  },
-  {
-    field: "Schema impact classification",
-    expected: ["none", "not-needed", "not needed", "no", "low", "medium", "high", "conditional"],
-    noteField: "Schema impact note"
-  },
-  ...CLOSEOUT_ENUMS.map((entry) => ({
-    field: entry.field,
-    expected: entry.expected,
-    noteField: NARRATIVE_DESTINATION
-  }))
-];
-
 export function runPacketPreflightCommand({
   repoRoot = process.cwd(),
   dbPath = DEFAULT_DB_PATH,
@@ -821,234 +783,6 @@ function emptyPacket() {
   return { header: {}, fields: {}, closeout: {} };
 }
 
-function classifyRisk(packet, content) {
-  const declared = normalizeRisk(
-    packet.header["Risk class"] ??
-    packet.fields["Risk class"] ??
-    packet.header["Risk if started now"] ??
-    "low"
-  );
-  const derived = deriveRisk(packet, content);
-  const effective = maxRisk(declared, derived.risk);
-  return {
-    declared,
-    derived: derived.risk,
-    effective,
-    triggerReason: derived.reason,
-    readyForCodeGate: effective === "high" || effective === "critical"
-      ? "implementation transition requires explicit Ready For Code approval"
-      : "standard Ready For Code enforcement"
-  };
-}
-
-function emptyRisk() {
-  return {
-    declared: "low",
-    derived: "low",
-    effective: "low",
-    triggerReason: "packet unavailable",
-    readyForCodeGate: "packet unavailable"
-  };
-}
-
-function resolveFinalDisposition({ stage, errors, stageDecision }) {
-  if (errors.length === 0) {
-    return stageDecision.disposition;
-  }
-  if (stage === "implementation-transition") {
-    return "implementation-blocked";
-  }
-  if (stage === "closeout") {
-    return "closeout-blocked";
-  }
-  return stageDecision.disposition;
-}
-
-function blockedNextActionForStage(stage, stageDecision) {
-  if (stage === "implementation-transition") {
-    return "Resolve blocking implementation-transition diagnostics before planner-to-developer or planner-to-orchestrator.";
-  }
-  if (stage === "closeout") {
-    return "Resolve closeout diagnostics before Tester/Reviewer/Planner closeout.";
-  }
-  return stageDecision.blockedNextAction;
-}
-
-function deriveRisk(packet, content) {
-  const riskIfStarted = normalizeRisk(packet.header["Risk if started now"] ?? "");
-  if (riskIfStarted !== "low") {
-    return {
-      risk: riskIfStarted,
-      reason: `Risk if started now declares ${riskIfStarted}.`
-    };
-  }
-
-  const haystack = content.toLowerCase();
-  const highTriggers = [
-    "authority-model mutation",
-    "authority model mutation",
-    "shipped starter payload",
-    "release packaging",
-    "security-sensitive",
-    "data / cutover",
-    "data/cutover",
-    "artifact retirement execution",
-    "authority cutover"
-  ];
-  const highTrigger = highTriggers.find((trigger) => haystack.includes(trigger));
-  if (highTrigger) {
-    return { risk: "high", reason: `content trigger: ${highTrigger}` };
-  }
-
-  const gateProfile = normalizePacketHeaderValue(packet.header["Gate profile"] ?? packet.fields["Gate profile"] ?? "");
-  if (gateProfile === "contract") {
-    return { risk: "normal", reason: "gate profile contract." };
-  }
-
-  const normalTriggers = ["validator behavior", "workflow/tooling", "reusable runtime"];
-  const normalTrigger = normalTriggers.find((trigger) => haystack.includes(trigger));
-  if (normalTrigger) {
-    return { risk: "normal", reason: `content trigger: ${normalTrigger}` };
-  }
-
-  return { risk: "low", reason: "no elevated risk trigger." };
-}
-
-function decideStage({ stage, readyForCode, effectiveRisk, enumDiagnostics }) {
-  const rfcApproved = readyForCode === "approved";
-  if (stage === "planning-open") {
-    if ((effectiveRisk === "high" || effectiveRisk === "critical") && !rfcApproved) {
-      return {
-        disposition: "planning-hold",
-        blocking: false,
-        errors: [],
-        findings: [
-          {
-            field: "Ready For Code",
-            status: "hold",
-            current: readyForCode,
-            expected: "approved before implementation transition",
-            reason: "High effective risk may be opened for planning, but must stay on hold before implementation."
-          }
-        ],
-        nextAction: "Keep the packet in planning hold, record explicit Ready For Code approval, then run implementation-transition preflight.",
-        blockedNextAction: "Keep the packet in planning hold until Ready For Code is approved."
-      };
-    }
-    return {
-      disposition: "planning-ready",
-      blocking: false,
-      errors: [],
-      findings: [],
-      nextAction: "Planning-open preflight passed. Continue Planner review or request Ready For Code approval.",
-      blockedNextAction: "Resolve planning preflight findings."
-    };
-  }
-
-  if (stage === "implementation-transition") {
-    const findings = [];
-    const errors = [];
-    if (!rfcApproved) {
-      findings.push({
-        field: "Ready For Code",
-        status: "block",
-        current: readyForCode,
-        expected: "approved",
-        reason: "Implementation transitions require explicit Ready For Code approval."
-      });
-      errors.push(`Implementation transition requires Ready For Code approved; current value is ${readyForCode}.`);
-    }
-    if ((effectiveRisk === "high" || effectiveRisk === "critical") && !rfcApproved) {
-      findings.push({
-        field: "Effective risk",
-        status: "block",
-        current: effectiveRisk,
-        expected: "Ready For Code approved before planner-to-developer or planner-to-orchestrator",
-        reason: "High effective risk cannot leave Planner while RFC is unapproved."
-      });
-    }
-    return {
-      disposition: errors.length > 0 ? "implementation-blocked" : "implementation-ready",
-      blocking: errors.length > 0,
-      errors,
-      findings,
-      nextAction: "Implementation-transition preflight passed. Apply planner-to-developer or planner-to-orchestrator.",
-      blockedNextAction: "Approve Ready For Code and close any related decision before implementation transition."
-    };
-  }
-
-  return {
-    disposition: enumDiagnostics.length > 0 ? "closeout-blocked" : "closeout-ready",
-    blocking: enumDiagnostics.length > 0,
-    errors: [],
-    findings: enumDiagnostics.length > 0
-      ? [{
-          field: "Packet Exit Quality Gate",
-          status: "block",
-          current: `${enumDiagnostics.length} enum mismatch(es)`,
-          expected: "all closeout enum fields match canonical values",
-          reason: "Narrative belongs in closeout notes, not exact enum fields."
-        }]
-      : [],
-    nextAction: "Closeout enum preflight passed. Continue Tester/Reviewer/Planner closeout.",
-    blockedNextAction: "Move narrative text to closeout notes and set exact enum fields to canonical values."
-  };
-}
-
-function inspectCloseoutEnums(packet) {
-  const diagnostics = [];
-  const closeout = packet.closeout;
-  if (Object.keys(closeout).length === 0) {
-    diagnostics.push(buildEnumDiagnostic({
-      field: "Packet Exit Quality Gate",
-      current: "missing",
-      expected: ["## 15. Packet Exit Quality Gate"],
-      metadataValue: null,
-      message: "Packet is missing ## 15. Packet Exit Quality Gate."
-    }));
-    return diagnostics;
-  }
-
-  const reference = closeout["Packet exit quality gate reference"];
-  if (reference && stripInlineFormatting(reference) !== CLOSEOUT_REFERENCE) {
-    diagnostics.push(buildEnumDiagnostic({
-      field: "Packet exit quality gate reference",
-      current: reference,
-      expected: [CLOSEOUT_REFERENCE],
-      metadataValue: closeout["Packet exit metadata gate reference"] ?? null
-    }));
-  }
-
-  for (const contract of CLOSEOUT_ENUMS) {
-    const value = normalizePacketHeaderValue(closeout[contract.field] ?? "");
-    if (value && !contract.expected.includes(value)) {
-      diagnostics.push(buildEnumDiagnostic({
-        field: contract.field,
-        current: closeout[contract.field],
-        expected: contract.expected,
-        metadataValue: null
-      }));
-    }
-  }
-
-  for (const [legacyField, metadataField] of CLOSEOUT_CONTRACT_PAIRS) {
-    const legacyValue = stripInlineFormatting(closeout[legacyField] ?? "");
-    const metadataValue = stripInlineFormatting(closeout[metadataField] ?? "");
-    if (!legacyValue || !metadataValue || legacyValue === metadataValue) {
-      continue;
-    }
-    const expected = expectedValuesForCloseoutField(legacyField);
-    diagnostics.push(buildEnumDiagnostic({
-      field: legacyField,
-      current: closeout[legacyField],
-      expected,
-      metadataValue: closeout[metadataField]
-    }));
-  }
-
-  return diagnostics;
-}
-
 function inspectSemanticContract({ repoRoot, packetPath, content, stage }) {
   const semanticContract = inspectTaskPacketContract({
     repoRoot,
@@ -1093,27 +827,6 @@ function formatSemanticFindingMessage(finding) {
     finding.field ? `field=${finding.field}` : null
   ].filter(Boolean);
   return `Task packet semantic preflight failed: ${finding.message}${details.length > 0 ? ` (${details.join("; ")})` : ""}`;
-}
-
-function buildEnumDiagnostic({ field, current, expected, metadataValue, message }) {
-  const expectedText = expected.join(" | ");
-  return {
-    field,
-    current: current || "missing",
-    expected,
-    metadataValue,
-    narrativeDestination: NARRATIVE_DESTINATION,
-    message:
-      message ??
-      `${field} has current value "${current || "missing"}"; expected one of ${expectedText}. Move narrative to ${NARRATIVE_DESTINATION}.`
-  };
-}
-
-function expectedValuesForCloseoutField(field) {
-  if (field === "Packet exit quality gate reference") {
-    return [CLOSEOUT_REFERENCE];
-  }
-  return CLOSEOUT_ENUMS.find((contract) => contract.field === field)?.expected ?? ["exact metadata match"];
 }
 
 function addHeaderCheck(checks, findings, packet, field) {
@@ -1180,29 +893,6 @@ function inferStage({ options, workItem, content }) {
     return "planning-open";
   }
   return "implementation-transition";
-}
-
-function normalizeStage(value) {
-  const normalized = String(value ?? "").trim().toLowerCase();
-  return STAGES.has(normalized) ? normalized : null;
-}
-
-function normalizeRisk(value) {
-  const normalized = normalizePacketHeaderValue(value);
-  if (normalized.includes("critical")) {
-    return "critical";
-  }
-  if (normalized.includes("high")) {
-    return "high";
-  }
-  if (normalized.includes("normal") || normalized.includes("medium")) {
-    return "normal";
-  }
-  return "low";
-}
-
-function maxRisk(left, right) {
-  return RISK_ORDER[left] >= RISK_ORDER[right] ? left : right;
 }
 
 function normalizeReadyForCode(value) {

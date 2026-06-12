@@ -28,6 +28,10 @@ import { recommendNextActionFromState, runValidator, withStore } from "./validat
 import { resolveHandoffExecution, selectActiveWorkItem, workflowForOwner } from "./workflow-routing.js";
 import { buildContextMeter as buildV24ContextMeter, buildDocRoute as buildV24DocRoute } from "./v2-4-risk-adaptive.js";
 import { evaluateRiskAdaptiveGate } from "./risk-adaptive-gates.js";
+import {
+  applyRequestedSecurityReviewGate,
+  buildBootstrapPendingValidationReport
+} from "./preflight/validation-report-contract.js";
 
 const AGENT_TRACE_SCHEMA_VERSION = "standard-harness-agent-trace/v2";
 
@@ -218,22 +222,12 @@ export function writeValidationReport({ repoRoot = process.cwd(), outputDir = re
   const bootstrapPending = initialValidation.findings?.find((finding) => finding.code === "starter_bootstrap_pending");
   if (bootstrapPending) {
     const executedAt = new Date().toISOString();
-    const report = {
-      ok: false,
-      command: "validation-report",
-      validatorVersion: RELEASE_BASELINE.validatorVersion,
+    const report = buildBootstrapPendingValidationReport({
       executedAt,
-      cutoverReady: false,
-      structuralReady: false,
-      profileSummary: { declared: [], selected: [], activeProfileCount: 0 },
-      riskClassifications: initialValidation.riskClassifications ?? [],
-      findings: initialValidation.findings,
-      nextAction: "Run INIT_STANDARD_HARNESS.cmd or npm run harness:init.",
-      gateDecision: "hold",
-      candidateGates: PHASE1_CANDIDATE_GATES,
-      traceSummary: null,
-      writeMode: "read-only-bootstrap-pending"
-    };
+      validatorVersion: RELEASE_BASELINE.validatorVersion,
+      validation: initialValidation,
+      candidateGates: PHASE1_CANDIDATE_GATES
+    });
     return {
       ok: false,
       command: "validation-report",
@@ -329,14 +323,7 @@ export function writeValidationReport({ repoRoot = process.cwd(), outputDir = re
     })
   );
   if (securityReview) {
-    finalizedReport.securityReview = securityReview.summary;
-    if (securityReview.summary.contractStatus === "requested") {
-      finalizedReport.findings = [...finalizedReport.findings, ...securityReview.additionalFindings];
-      const hasBlockingSecurityFinding = finalizedReport.findings.some((finding) => finding?.severity === "error");
-      finalizedReport.ok = !hasBlockingSecurityFinding;
-      finalizedReport.cutoverReady = !hasBlockingSecurityFinding;
-      finalizedReport.gateDecision = hasBlockingSecurityFinding ? "hold" : "pass";
-    }
+    applyRequestedSecurityReviewGate({ report: finalizedReport, securityReview });
   }
   applyContextBudgetReport({
     report: finalizedReport,
@@ -387,14 +374,7 @@ export function writeValidationReport({ repoRoot = process.cwd(), outputDir = re
     gateDecision: settledValidation.ok ? "pass" : "hold"
   };
   if (securityReview) {
-    settledReport.securityReview = securityReview.summary;
-    if (securityReview.summary.contractStatus === "requested") {
-      settledReport.findings = [...settledReport.findings, ...securityReview.additionalFindings];
-      const hasBlockingSecurityFinding = settledReport.findings.some((finding) => finding?.severity === "error");
-      settledReport.ok = !hasBlockingSecurityFinding;
-      settledReport.cutoverReady = !hasBlockingSecurityFinding;
-      settledReport.gateDecision = hasBlockingSecurityFinding ? "hold" : "pass";
-    }
+    applyRequestedSecurityReviewGate({ report: settledReport, securityReview });
   }
   applyContextBudgetReport({
     report: settledReport,
@@ -436,14 +416,7 @@ export function writeValidationReport({ repoRoot = process.cwd(), outputDir = re
     gateDecision: convergedValidation.ok ? "pass" : "hold"
   };
   if (securityReview) {
-    convergedReport.securityReview = securityReview.summary;
-    if (securityReview.summary.contractStatus === "requested") {
-      convergedReport.findings = [...convergedReport.findings, ...securityReview.additionalFindings];
-      const hasBlockingSecurityFinding = convergedReport.findings.some((finding) => finding?.severity === "error");
-      convergedReport.ok = !hasBlockingSecurityFinding;
-      convergedReport.cutoverReady = !hasBlockingSecurityFinding;
-      convergedReport.gateDecision = hasBlockingSecurityFinding ? "hold" : "pass";
-    }
+    applyRequestedSecurityReviewGate({ report: convergedReport, securityReview });
   }
   applyContextBudgetReport({
     report: convergedReport,
