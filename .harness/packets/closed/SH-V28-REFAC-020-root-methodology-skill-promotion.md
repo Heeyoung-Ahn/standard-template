@@ -4,7 +4,7 @@ packet_type: work
 title: 'Root methodology skill promotion'
 risk_mode: guarded
 route: execute
-status: active
+status: closed
 approval_status: approved
 created: 2026-06-12T00:00:00+09:00
 source_refs: ['user:2026-06-12-root-skill-payload-promotion-review', '.harness/skills', '.harness/packets/closed/SH-V28-REFAC-003-skill-invocation-surface.md', 'final-artifacts/standard-harness/.agents/skills']
@@ -15,7 +15,7 @@ authority: requires_explicit_user_approval
 **Title:** Root methodology skill promotion  
 **Risk Mode:** guarded  
 **Route:** execute  
-**Status:** Active  
+**Status:** Closed  
 **Approval Status:** Approved  
 **Created:** 2026-06-12
 
@@ -244,4 +244,4 @@ Verification:
 - `py tools\harness_cli.py validate` -> pass; 0 errors / 0 warnings / 0 info.
 - Forbidden SQLite runtime-state status check -> no output; paths absent.
 
-Packet remains active until the user explicitly approves close/archive.
+Packet was closed after explicit user approval on 2026-06-12.

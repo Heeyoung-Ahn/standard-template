@@ -1,8 +1,8 @@
 # SH-V28-REFAC-020 Root Methodology Skill Promotion
 
 Packet: `SH-V28-REFAC-020`  
-Status: implementation evidence recorded and verified  
-Decision recommendation: pass, pending user-approved packet close/archive
+Status: closed after user-approved packet close/archive  
+Decision recommendation: pass
 
 ## Objective
 
@@ -42,7 +42,7 @@ No root skill was copied into `reference/skills`. No second active skill-body su
 
 ## Changed Files
 
-- `.harness/packets/active/SH-V28-REFAC-020-root-methodology-skill-promotion.md`
+- `.harness/packets/closed/SH-V28-REFAC-020-root-methodology-skill-promotion.md`
 - `.harness/reports/security/SH-V28-REFAC-020-security-review.md`
 - `.harness/reports/refactoring/SH-V28-REFAC-020-root-methodology-skill-promotion.md`
 - `final-artifacts/standard-harness/AGENTS.md`
