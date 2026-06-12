@@ -196,7 +196,7 @@ export function buildCompatibilityCurrentStateDoc(
     `- Current Release Goal: ${releaseState?.releaseGoal ?? "unknown"}`,
     `- Generated At: ${generatedAt}`,
     "- View Mode: generated compatibility fallback",
-    "- Sync Status: fresh at generation time; if this view is missing or drifted, regenerate with `node .harness/runtime/state/dev05-cli.js context --repair`.",
+    "- Sync Status: fresh at generation time; if this view is missing or drifted, regenerate with `node .harness/runtime/state/harness-cli.js context --repair`.",
     "",
     "## Next Recommended Agent",
     `- ${titleCaseOwner(nextOwner)}`,

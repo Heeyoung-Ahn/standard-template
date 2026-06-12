@@ -30,11 +30,11 @@
 - `.agents/artifacts/REQUIREMENTS.md`
 - `.agents/artifacts/IMPLEMENTATION_PLAN.md`
 - active packet and any approved project design/source artifact cited by the task
-- `.agents/workflows/dev.md`
-- `.agents/workflows/test.md`
-- `.agents/workflows/review.md`
-- `.agents/workflows/plan.md`
-- `.agents/workflows/handoff.md`
+- `.agents/workflows/developer.md`
+- `.agents/workflows/tester.md`
+- `.agents/workflows/reviewer.md`
+- `.agents/workflows/planner.md`
+- `.agents/workflows/handoff_coordinator.md`
 
 ## Read First
 - `.agents/runtime/ACTIVE_CONTEXT.json`

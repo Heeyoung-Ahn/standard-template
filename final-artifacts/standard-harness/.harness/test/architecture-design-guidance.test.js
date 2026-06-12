@@ -12,7 +12,7 @@ function readText(relativePath) {
 
 test("architecture design guidance ships in the starter with conditional Planner discoverability", () => {
   const skill = readText(".agents/skills/architecture_design/SKILL.md");
-  const planWorkflow = readText(".agents/workflows/plan.md");
+  const planWorkflow = readText(".agents/workflows/planner.md");
 
   for (const marker of [
     "# Architecture Design",

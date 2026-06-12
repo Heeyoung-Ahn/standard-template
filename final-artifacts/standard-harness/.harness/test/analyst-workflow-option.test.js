@@ -12,7 +12,7 @@ function readText(relativePath) {
 
 test("Analyst workflow ships in the starter with Planner discoverability", () => {
   const analystWorkflow = readText(".agents/workflows/analyst.md");
-  const planWorkflow = readText(".agents/workflows/plan.md");
+  const planWorkflow = readText(".agents/workflows/planner.md");
 
   for (const marker of [
     "# Analyst Workflow",
@@ -46,7 +46,7 @@ test("Analyst workflow ships in the starter with Planner discoverability", () =>
 });
 
 test("Planner close response checklist ships in the starter", () => {
-  const planWorkflow = readText(".agents/workflows/plan.md");
+  const planWorkflow = readText(".agents/workflows/planner.md");
   const checklist = sectionText(planWorkflow, "Planner Close Response Checklist");
 
   for (const marker of [

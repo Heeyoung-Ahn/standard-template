@@ -3,7 +3,7 @@ import path from "node:path";
 
 const ROOT = process.cwd();
 const SRC = path.join(ROOT, "reference", "skills-src");
-const OUT = path.join(ROOT, "reference", "skills");
+const OUT = path.join(ROOT, ".agents", "skills");
 const DRY_RUN = process.argv.includes("--dry-run");
 const HEADER_LINES = [
   "<!--",

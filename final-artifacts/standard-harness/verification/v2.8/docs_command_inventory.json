@@ -1,8 +1,8 @@
 {
   "ok": true,
   "schemaVersion": "standard-harness-docs-command-inventory/v2.8",
-  "docCount": 39,
-  "commandCount": 265,
+  "docCount": 44,
+  "commandCount": 279,
   "uniqueScripts": [
     "browser:evidence:audit",
     "browser:evidence:intake",
@@ -123,9 +123,14 @@
     "harness:validate",
     "harness:validation-report"
   ],
-  "doc_count": 39,
-  "command_count": 265,
+  "doc_count": 44,
+  "command_count": 279,
   "commands": [
+    {
+      "docPath": "README.md",
+      "command": "npm run harness:init",
+      "script": "harness:init"
+    },
     {
       "docPath": "README.md",
       "command": "npm run harness:init",
@@ -443,6 +448,16 @@
     },
     {
       "docPath": "START_HERE.md",
+      "command": "npm run harness:validate",
+      "script": "harness:validate"
+    },
+    {
+      "docPath": "START_HERE.md",
+      "command": "npm run harness:init",
+      "script": "harness:init"
+    },
+    {
+      "docPath": "START_HERE.md",
       "command": "npm run harness:codex-start",
       "script": "harness:codex-start"
     },
@@ -628,113 +643,8 @@
     },
     {
       "docPath": "reference/manuals/human/HARNESS_MANUAL.md",
-      "command": "npm run harness:init",
-      "script": "harness:init"
-    },
-    {
-      "docPath": "reference/manuals/human/HARNESS_MANUAL.md",
-      "command": "npm run harness:validate",
-      "script": "harness:validate"
-    },
-    {
-      "docPath": "reference/manuals/human/HARNESS_MANUAL.md",
-      "command": "npm run harness:status",
-      "script": "harness:status"
-    },
-    {
-      "docPath": "reference/manuals/human/HARNESS_MANUAL.md",
-      "command": "npm run harness:context",
-      "script": "harness:context"
-    },
-    {
-      "docPath": "reference/manuals/human/HARNESS_MANUAL.md",
-      "command": "npm run harness:validate",
-      "script": "harness:validate"
-    },
-    {
-      "docPath": "reference/manuals/human/HARNESS_MANUAL.md",
-      "command": "npm run harness:validation-report",
-      "script": "harness:validation-report"
-    },
-    {
-      "docPath": "reference/manuals/human/HARNESS_MANUAL.md",
-      "command": "npm run harness:context",
-      "script": "harness:context"
-    },
-    {
-      "docPath": "reference/manuals/human/HARNESS_MANUAL.md",
-      "command": "npm run harness:status",
-      "script": "harness:status"
-    },
-    {
-      "docPath": "reference/manuals/human/HARNESS_MANUAL.md",
-      "command": "npm run harness:sync-state",
-      "script": "harness:sync-state"
-    },
-    {
-      "docPath": "reference/manuals/human/HARNESS_MANUAL.md",
-      "command": "npm run harness:init",
-      "script": "harness:init"
-    },
-    {
-      "docPath": "reference/manuals/human/HARNESS_MANUAL.md",
-      "command": "npm run harness:validate",
-      "script": "harness:validate"
-    },
-    {
-      "docPath": "reference/manuals/human/HARNESS_MANUAL.md",
-      "command": "npm run harness:status",
-      "script": "harness:status"
-    },
-    {
-      "docPath": "reference/manuals/human/HARNESS_MANUAL.md",
-      "command": "npm run harness:context",
-      "script": "harness:context"
-    },
-    {
-      "docPath": "reference/manuals/human/HARNESS_MANUAL.md",
-      "command": "npm run harness:init",
-      "script": "harness:init"
-    },
-    {
-      "docPath": "reference/manuals/human/HARNESS_MANUAL.md",
-      "command": "npm run harness:validate",
-      "script": "harness:validate"
-    },
-    {
-      "docPath": "reference/manuals/human/HARNESS_MANUAL.md",
-      "command": "npm run harness:status",
-      "script": "harness:status"
-    },
-    {
-      "docPath": "reference/manuals/human/HARNESS_MANUAL.md",
-      "command": "npm run harness:context",
-      "script": "harness:context"
-    },
-    {
-      "docPath": "reference/manuals/human/HARNESS_MANUAL.md",
-      "command": "npm run harness:status",
-      "script": "harness:status"
-    },
-    {
-      "docPath": "reference/manuals/human/HARNESS_MANUAL.md",
-      "command": "npm run harness:context",
-      "script": "harness:context"
-    },
-    {
-      "docPath": "reference/manuals/human/HARNESS_MANUAL.md",
-      "command": "npm run harness:packet-preflight",
-      "script": "harness:packet-preflight"
-    },
-    {
-      "docPath": "reference/manuals/human/HARNESS_MANUAL.md",
-      "command": "npm run harness:status",
-      "script": "harness:status"
-    },
-    {
-      "docPath": "reference/manuals/human/HARNESS_MANUAL.md",
-      "command": "npm run harness:context",
-      "script": "harness:context"
+      "command": "npm run harness:payload-boundary",
+      "script": "harness:payload-boundary"
     },
     {
       "docPath": "reference/manuals/human/HARNESS_MANUAL.md",
@@ -763,8 +673,8 @@
     },
     {
       "docPath": "reference/manuals/human/HARNESS_MANUAL.md",
-      "command": "npm run harness:validate",
-      "script": "harness:validate"
+      "command": "npm run harness:sync-state",
+      "script": "harness:sync-state"
     },
     {
       "docPath": "reference/manuals/human/HARNESS_MANUAL.md",
@@ -782,557 +692,712 @@
       "script": "harness:status"
     },
     {
-      "docPath": "reference/manuals/human/HARNESS_MANUAL.md",
-      "command": "npm run harness:sync-state",
-      "script": "harness:sync-state"
-    },
-    {
-      "docPath": "reference/manuals/human/HARNESS_MANUAL.md",
-      "command": "npm run harness:first-packet",
-      "script": "harness:first-packet"
-    },
-    {
-      "docPath": "reference/manuals/human/HARNESS_MANUAL.md",
-      "command": "npm run harness:transition",
-      "script": "harness:transition"
-    },
-    {
-      "docPath": "reference/manuals/human/HARNESS_MANUAL.md",
-      "command": "npm run harness:evidence",
-      "script": "harness:evidence"
-    },
-    {
-      "docPath": "reference/manuals/human/HARNESS_MANUAL.md",
-      "command": "npm run harness:evidence",
-      "script": "harness:evidence"
-    },
-    {
-      "docPath": "reference/manuals/human/HARNESS_MANUAL.md",
-      "command": "npm run harness:evidence",
-      "script": "harness:evidence"
-    },
-    {
-      "docPath": "reference/manuals/human/HARNESS_MANUAL.md",
-      "command": "npm run harness:sync-state",
-      "script": "harness:sync-state"
-    },
-    {
-      "docPath": "reference/manuals/human/HARNESS_MANUAL.md",
-      "command": "npm run harness:init",
-      "script": "harness:init"
-    },
-    {
-      "docPath": "reference/manuals/human/HARNESS_MANUAL.md",
-      "command": "npm run harness:validate",
-      "script": "harness:validate"
-    },
-    {
-      "docPath": "reference/manuals/human/HARNESS_MANUAL.md",
-      "command": "npm run harness:status",
-      "script": "harness:status"
-    },
-    {
-      "docPath": "reference/manuals/human/HARNESS_MANUAL.md",
-      "command": "npm run harness:context",
-      "script": "harness:context"
-    },
-    {
-      "docPath": "reference/manuals/human/HARNESS_MANUAL.md",
-      "command": "npm run harness:init",
-      "script": "harness:init"
-    },
-    {
-      "docPath": "reference/manuals/human/HARNESS_MANUAL.md",
-      "command": "npm run harness:init",
-      "script": "harness:init"
-    },
-    {
-      "docPath": "reference/manuals/human/HARNESS_MANUAL.md",
-      "command": "npm run harness:status",
-      "script": "harness:status"
-    },
-    {
-      "docPath": "reference/manuals/human/HARNESS_MANUAL.md",
+      "docPath": "reference/manuals/human/commands.md",
       "command": "npm run harness:v24",
       "script": "harness:v24"
     },
     {
-      "docPath": "reference/manuals/human/HARNESS_MANUAL.md",
+      "docPath": "reference/manuals/human/commands.md",
       "command": "npm run harness:v24",
       "script": "harness:v24"
     },
     {
-      "docPath": "reference/manuals/human/HARNESS_MANUAL.md",
+      "docPath": "reference/manuals/human/commands.md",
       "command": "npm run harness:repro-check",
       "script": "harness:repro-check"
     },
     {
-      "docPath": "reference/manuals/human/HARNESS_MANUAL.md",
+      "docPath": "reference/manuals/human/commands.md",
       "command": "npm run harness:abstain",
       "script": "harness:abstain"
     },
     {
-      "docPath": "reference/manuals/human/HARNESS_MANUAL.md",
+      "docPath": "reference/manuals/human/commands.md",
       "command": "npm run harness:dependency-intake",
       "script": "harness:dependency-intake"
     },
     {
-      "docPath": "reference/manuals/human/HARNESS_MANUAL.md",
+      "docPath": "reference/manuals/human/commands.md",
       "command": "npm run harness:context-meter",
       "script": "harness:context-meter"
     },
     {
-      "docPath": "reference/manuals/human/HARNESS_MANUAL.md",
+      "docPath": "reference/manuals/human/commands.md",
       "command": "npm run harness:context-prune",
       "script": "harness:context-prune"
     },
     {
-      "docPath": "reference/manuals/human/HARNESS_MANUAL.md",
+      "docPath": "reference/manuals/human/commands.md",
       "command": "npm run harness:evidence-quality",
       "script": "harness:evidence-quality"
     },
     {
-      "docPath": "reference/manuals/human/HARNESS_MANUAL.md",
+      "docPath": "reference/manuals/human/commands.md",
       "command": "npm run harness:secret-scan",
       "script": "harness:secret-scan"
     },
     {
-      "docPath": "reference/manuals/human/HARNESS_MANUAL.md",
+      "docPath": "reference/manuals/human/commands.md",
       "command": "npm run harness:untrusted-scan",
       "script": "harness:untrusted-scan"
     },
     {
-      "docPath": "reference/manuals/human/HARNESS_MANUAL.md",
+      "docPath": "reference/manuals/human/commands.md",
       "command": "npm run harness:guard",
       "script": "harness:guard"
     },
     {
-      "docPath": "reference/manuals/human/HARNESS_MANUAL.md",
+      "docPath": "reference/manuals/human/commands.md",
       "command": "npm run harness:task-brief",
       "script": "harness:task-brief"
     },
     {
-      "docPath": "reference/manuals/human/HARNESS_MANUAL.md",
+      "docPath": "reference/manuals/human/commands.md",
       "command": "npm run harness:v24-policy-audit",
       "script": "harness:v24-policy-audit"
     },
     {
-      "docPath": "reference/manuals/human/HARNESS_MANUAL.md",
+      "docPath": "reference/manuals/human/commands.md",
       "command": "npm run harness:v24",
       "script": "harness:v24"
     },
     {
-      "docPath": "reference/manuals/human/HARNESS_MANUAL.md",
+      "docPath": "reference/manuals/human/commands.md",
       "command": "npm run harness:repro-check",
       "script": "harness:repro-check"
     },
     {
-      "docPath": "reference/manuals/human/HARNESS_MANUAL.md",
+      "docPath": "reference/manuals/human/commands.md",
       "command": "npm run harness:abstain",
       "script": "harness:abstain"
     },
     {
-      "docPath": "reference/manuals/human/HARNESS_MANUAL.md",
+      "docPath": "reference/manuals/human/commands.md",
       "command": "npm run harness:dependency-intake",
       "script": "harness:dependency-intake"
     },
     {
-      "docPath": "reference/manuals/human/HARNESS_MANUAL.md",
+      "docPath": "reference/manuals/human/commands.md",
       "command": "npm run harness:context-meter",
       "script": "harness:context-meter"
     },
     {
-      "docPath": "reference/manuals/human/HARNESS_MANUAL.md",
+      "docPath": "reference/manuals/human/commands.md",
       "command": "npm run harness:evidence-quality",
       "script": "harness:evidence-quality"
     },
     {
-      "docPath": "reference/manuals/human/HARNESS_MANUAL.md",
+      "docPath": "reference/manuals/human/commands.md",
       "command": "npm run harness:secret-scan",
       "script": "harness:secret-scan"
     },
     {
-      "docPath": "reference/manuals/human/HARNESS_MANUAL.md",
+      "docPath": "reference/manuals/human/commands.md",
       "command": "npm run harness:untrusted-scan",
       "script": "harness:untrusted-scan"
     },
     {
-      "docPath": "reference/manuals/human/HARNESS_MANUAL.md",
+      "docPath": "reference/manuals/human/commands.md",
       "command": "npm run harness:guard",
       "script": "harness:guard"
     },
     {
-      "docPath": "reference/manuals/human/HARNESS_MANUAL.md",
+      "docPath": "reference/manuals/human/commands.md",
       "command": "npm run harness:task-brief",
       "script": "harness:task-brief"
     },
     {
-      "docPath": "reference/manuals/human/HARNESS_MANUAL.md",
+      "docPath": "reference/manuals/human/commands.md",
       "command": "npm run harness:init",
       "script": "harness:init"
     },
     {
-      "docPath": "reference/manuals/human/HARNESS_MANUAL.md",
+      "docPath": "reference/manuals/human/commands.md",
       "command": "npm run harness:status",
       "script": "harness:status"
     },
     {
-      "docPath": "reference/manuals/human/HARNESS_MANUAL.md",
+      "docPath": "reference/manuals/human/commands.md",
       "command": "npm run harness:next",
       "script": "harness:next"
     },
     {
-      "docPath": "reference/manuals/human/HARNESS_MANUAL.md",
+      "docPath": "reference/manuals/human/commands.md",
       "command": "npm run harness:context",
       "script": "harness:context"
     },
     {
-      "docPath": "reference/manuals/human/HARNESS_MANUAL.md",
+      "docPath": "reference/manuals/human/commands.md",
       "command": "npm run harness:sync-state",
       "script": "harness:sync-state"
     },
     {
-      "docPath": "reference/manuals/human/HARNESS_MANUAL.md",
+      "docPath": "reference/manuals/human/commands.md",
       "command": "npm run harness:doctor",
       "script": "harness:doctor"
     },
     {
-      "docPath": "reference/manuals/human/HARNESS_MANUAL.md",
+      "docPath": "reference/manuals/human/commands.md",
       "command": "npm run harness:validate",
       "script": "harness:validate"
     },
     {
-      "docPath": "reference/manuals/human/HARNESS_MANUAL.md",
+      "docPath": "reference/manuals/human/commands.md",
       "command": "npm run harness:validation-report",
       "script": "harness:validation-report"
     },
     {
-      "docPath": "reference/manuals/human/HARNESS_MANUAL.md",
+      "docPath": "reference/manuals/human/commands.md",
       "command": "npm run harness:handoff",
       "script": "harness:handoff"
     },
     {
-      "docPath": "reference/manuals/human/HARNESS_MANUAL.md",
+      "docPath": "reference/manuals/human/commands.md",
       "command": "npm run harness:explain",
       "script": "harness:explain"
     },
     {
-      "docPath": "reference/manuals/human/HARNESS_MANUAL.md",
+      "docPath": "reference/manuals/human/commands.md",
       "command": "npm run harness:transition",
       "script": "harness:transition"
     },
     {
-      "docPath": "reference/manuals/human/HARNESS_MANUAL.md",
+      "docPath": "reference/manuals/human/commands.md",
       "command": "npm run harness:transition",
       "script": "harness:transition"
     },
     {
-      "docPath": "reference/manuals/human/HARNESS_MANUAL.md",
+      "docPath": "reference/manuals/human/commands.md",
       "command": "npm run harness:transition",
       "script": "harness:transition"
     },
     {
-      "docPath": "reference/manuals/human/HARNESS_MANUAL.md",
+      "docPath": "reference/manuals/human/commands.md",
       "command": "npm run harness:transition",
       "script": "harness:transition"
     },
     {
-      "docPath": "reference/manuals/human/HARNESS_MANUAL.md",
+      "docPath": "reference/manuals/human/commands.md",
       "command": "npm run harness:transition",
       "script": "harness:transition"
     },
     {
-      "docPath": "reference/manuals/human/HARNESS_MANUAL.md",
+      "docPath": "reference/manuals/human/commands.md",
       "command": "npm run harness:transition",
       "script": "harness:transition"
     },
     {
-      "docPath": "reference/manuals/human/HARNESS_MANUAL.md",
+      "docPath": "reference/manuals/human/commands.md",
       "command": "npm run harness:first-packet",
       "script": "harness:first-packet"
     },
     {
-      "docPath": "reference/manuals/human/HARNESS_MANUAL.md",
+      "docPath": "reference/manuals/human/commands.md",
       "command": "npm run harness:first-packet",
       "script": "harness:first-packet"
     },
     {
-      "docPath": "reference/manuals/human/HARNESS_MANUAL.md",
+      "docPath": "reference/manuals/human/commands.md",
       "command": "npm run harness:first-packet",
       "script": "harness:first-packet"
     },
     {
-      "docPath": "reference/manuals/human/HARNESS_MANUAL.md",
+      "docPath": "reference/manuals/human/commands.md",
       "command": "npm run harness:evidence",
       "script": "harness:evidence"
     },
     {
-      "docPath": "reference/manuals/human/HARNESS_MANUAL.md",
+      "docPath": "reference/manuals/human/commands.md",
       "command": "npm run harness:evidence",
       "script": "harness:evidence"
     },
     {
-      "docPath": "reference/manuals/human/HARNESS_MANUAL.md",
+      "docPath": "reference/manuals/human/commands.md",
       "command": "npm run harness:evidence",
       "script": "harness:evidence"
     },
     {
-      "docPath": "reference/manuals/human/HARNESS_MANUAL.md",
+      "docPath": "reference/manuals/human/commands.md",
       "command": "npm run harness:evidence",
       "script": "harness:evidence"
     },
     {
-      "docPath": "reference/manuals/human/HARNESS_MANUAL.md",
+      "docPath": "reference/manuals/human/commands.md",
       "command": "npm run harness:packet-preflight",
       "script": "harness:packet-preflight"
     },
     {
-      "docPath": "reference/manuals/human/HARNESS_MANUAL.md",
+      "docPath": "reference/manuals/human/commands.md",
       "command": "npm run harness:packet-preflight",
       "script": "harness:packet-preflight"
     },
     {
-      "docPath": "reference/manuals/human/HARNESS_MANUAL.md",
+      "docPath": "reference/manuals/human/commands.md",
       "command": "npm run harness:packet-preflight",
       "script": "harness:packet-preflight"
     },
     {
-      "docPath": "reference/manuals/human/HARNESS_MANUAL.md",
+      "docPath": "reference/manuals/human/commands.md",
       "command": "npm run harness:packet-preflight",
       "script": "harness:packet-preflight"
     },
     {
-      "docPath": "reference/manuals/human/HARNESS_MANUAL.md",
+      "docPath": "reference/manuals/human/commands.md",
       "command": "npm run harness:packet-preflight",
       "script": "harness:packet-preflight"
     },
     {
-      "docPath": "reference/manuals/human/HARNESS_MANUAL.md",
+      "docPath": "reference/manuals/human/commands.md",
       "command": "npm run harness:brief",
       "script": "harness:brief"
     },
     {
-      "docPath": "reference/manuals/human/HARNESS_MANUAL.md",
+      "docPath": "reference/manuals/human/commands.md",
       "command": "npm run harness:agent",
       "script": "harness:agent"
     },
     {
-      "docPath": "reference/manuals/human/HARNESS_MANUAL.md",
+      "docPath": "reference/manuals/human/commands.md",
       "command": "npm run harness:orchestrate",
       "script": "harness:orchestrate"
     },
     {
-      "docPath": "reference/manuals/human/HARNESS_MANUAL.md",
+      "docPath": "reference/manuals/human/commands.md",
       "command": "npm run harness:migration-preview",
       "script": "harness:migration-preview"
     },
     {
-      "docPath": "reference/manuals/human/HARNESS_MANUAL.md",
+      "docPath": "reference/manuals/human/commands.md",
       "command": "npm run harness:migration-apply",
       "script": "harness:migration-apply"
     },
     {
-      "docPath": "reference/manuals/human/HARNESS_MANUAL.md",
+      "docPath": "reference/manuals/human/commands.md",
       "command": "npm run harness:cutover-preflight",
       "script": "harness:cutover-preflight"
     },
     {
-      "docPath": "reference/manuals/human/HARNESS_MANUAL.md",
+      "docPath": "reference/manuals/human/commands.md",
       "command": "npm run harness:cutover-report",
       "script": "harness:cutover-report"
     },
     {
-      "docPath": "reference/manuals/human/HARNESS_MANUAL.md",
-      "command": "npm run harness:status",
-      "script": "harness:status"
-    },
-    {
-      "docPath": "reference/manuals/human/HARNESS_MANUAL.md",
-      "command": "npm run harness:next",
-      "script": "harness:next"
-    },
-    {
-      "docPath": "reference/manuals/human/HARNESS_MANUAL.md",
-      "command": "npm run harness:init",
-      "script": "harness:init"
-    },
-    {
-      "docPath": "reference/manuals/human/HARNESS_MANUAL.md",
-      "command": "npm run harness:validate",
-      "script": "harness:validate"
-    },
-    {
-      "docPath": "reference/manuals/human/HARNESS_MANUAL.md",
-      "command": "npm run harness:status",
-      "script": "harness:status"
-    },
-    {
-      "docPath": "reference/manuals/human/HARNESS_MANUAL.md",
-      "command": "npm run harness:context",
-      "script": "harness:context"
-    },
-    {
-      "docPath": "reference/manuals/human/HARNESS_MANUAL.md",
-      "command": "npm run harness:validation-report",
-      "script": "harness:validation-report"
-    },
-    {
-      "docPath": "reference/manuals/human/HARNESS_MANUAL.md",
-      "command": "npm run harness:context",
-      "script": "harness:context"
-    },
-    {
-      "docPath": "reference/manuals/human/HARNESS_MANUAL.md",
-      "command": "npm run harness:status",
-      "script": "harness:status"
-    },
-    {
-      "docPath": "reference/manuals/human/HARNESS_MANUAL.md",
-      "command": "npm run harness:sync-state",
-      "script": "harness:sync-state"
-    },
-    {
-      "docPath": "reference/manuals/human/HARNESS_MANUAL.md",
-      "command": "npm run harness:migration-preview",
-      "script": "harness:migration-preview"
-    },
-    {
-      "docPath": "reference/manuals/human/HARNESS_MANUAL.md",
-      "command": "npm run harness:migration-apply",
-      "script": "harness:migration-apply"
-    },
-    {
-      "docPath": "reference/manuals/human/HARNESS_MANUAL.md",
-      "command": "npm run harness:status",
-      "script": "harness:status"
-    },
-    {
-      "docPath": "reference/manuals/human/HARNESS_MANUAL.md",
-      "command": "npm run harness:context",
-      "script": "harness:context"
-    },
-    {
-      "docPath": "reference/manuals/human/HARNESS_MANUAL.md",
-      "command": "npm run harness:validate",
-      "script": "harness:validate"
-    },
-    {
-      "docPath": "reference/manuals/human/HARNESS_MANUAL.md",
-      "command": "npm run harness:init",
-      "script": "harness:init"
-    },
-    {
-      "docPath": "reference/manuals/human/HARNESS_MANUAL.md",
-      "command": "npm run harness:validate",
-      "script": "harness:validate"
-    },
-    {
-      "docPath": "reference/manuals/human/HARNESS_MANUAL.md",
-      "command": "npm run harness:status",
-      "script": "harness:status"
-    },
-    {
-      "docPath": "reference/manuals/human/HARNESS_MANUAL.md",
-      "command": "npm run harness:context",
-      "script": "harness:context"
-    },
-    {
-      "docPath": "reference/manuals/human/HARNESS_MANUAL.md",
-      "command": "npm run harness:validation-report",
-      "script": "harness:validation-report"
-    },
-    {
-      "docPath": "reference/manuals/human/HARNESS_MANUAL.md",
-      "command": "npm run harness:context",
-      "script": "harness:context"
-    },
-    {
-      "docPath": "reference/manuals/human/HARNESS_MANUAL.md",
-      "command": "npm run harness:status",
-      "script": "harness:status"
-    },
-    {
-      "docPath": "reference/manuals/human/HARNESS_MANUAL.md",
-      "command": "npm run harness:sync-state",
-      "script": "harness:sync-state"
-    },
-    {
-      "docPath": "reference/manuals/human/HARNESS_MANUAL.md",
-      "command": "npm run harness:validate",
-      "script": "harness:validate"
-    },
-    {
-      "docPath": "reference/manuals/human/HARNESS_MANUAL.md",
-      "command": "npm run harness:status",
-      "script": "harness:status"
-    },
-    {
-      "docPath": "reference/manuals/human/HARNESS_MANUAL.md",
-      "command": "npm run harness:context",
-      "script": "harness:context"
-    },
-    {
-      "docPath": "reference/manuals/human/HARNESS_MANUAL.md",
-      "command": "npm run harness:doctor",
-      "script": "harness:doctor"
-    },
-    {
-      "docPath": "reference/manuals/human/HARNESS_MANUAL.md",
-      "command": "npm run harness:context",
-      "script": "harness:context"
-    },
-    {
-      "docPath": "reference/manuals/human/HARNESS_MANUAL.md",
-      "command": "npm run harness:status",
-      "script": "harness:status"
-    },
-    {
-      "docPath": "reference/manuals/human/HARNESS_MANUAL.md",
-      "command": "npm run harness:next",
-      "script": "harness:next"
-    },
-    {
-      "docPath": "reference/manuals/human/HARNESS_MANUAL.md",
-      "command": "npm run harness:sync-state",
-      "script": "harness:sync-state"
-    },
-    {
-      "docPath": "reference/manuals/human/HARNESS_MANUAL.md",
-      "command": "npm run harness:context",
-      "script": "harness:context"
-    },
-    {
-      "docPath": "reference/manuals/human/HARNESS_MANUAL.md",
-      "command": "npm run harness:init",
-      "script": "harness:init"
-    },
-    {
-      "docPath": "reference/manuals/human/HARNESS_MANUAL.md",
-      "command": "npm run harness:context",
-      "script": "harness:context"
-    },
-    {
-      "docPath": "reference/manuals/human/HARNESS_MANUAL.md",
-      "command": "npm run harness:validation-report",
-      "script": "harness:validation-report"
-    },
-    {
-      "docPath": "reference/manuals/human/HARNESS_MANUAL.md",
+      "docPath": "reference/manuals/human/commands.md",
       "command": "npm run harness:risk-gate",
       "script": "harness:risk-gate"
     },
     {
-      "docPath": "reference/manuals/human/HARNESS_MANUAL.md",
+      "docPath": "reference/manuals/human/commands.md",
       "command": "npm run harness:packet-preflight",
       "script": "harness:packet-preflight"
     },
     {
-      "docPath": "reference/manuals/human/HARNESS_MANUAL.md",
+      "docPath": "reference/manuals/human/commands.md",
       "command": "npm run harness:transition",
       "script": "harness:transition"
     },
     {
-      "docPath": "reference/manuals/human/HARNESS_MANUAL.md",
+      "docPath": "reference/manuals/human/commands.md",
+      "command": "npm run harness:validation-report",
+      "script": "harness:validation-report"
+    },
+    {
+      "docPath": "reference/manuals/human/getting-started.md",
+      "command": "npm run harness:init",
+      "script": "harness:init"
+    },
+    {
+      "docPath": "reference/manuals/human/getting-started.md",
+      "command": "npm run harness:validate",
+      "script": "harness:validate"
+    },
+    {
+      "docPath": "reference/manuals/human/getting-started.md",
+      "command": "npm run harness:status",
+      "script": "harness:status"
+    },
+    {
+      "docPath": "reference/manuals/human/getting-started.md",
+      "command": "npm run harness:context",
+      "script": "harness:context"
+    },
+    {
+      "docPath": "reference/manuals/human/getting-started.md",
+      "command": "npm run harness:validate",
+      "script": "harness:validate"
+    },
+    {
+      "docPath": "reference/manuals/human/getting-started.md",
+      "command": "npm run harness:validation-report",
+      "script": "harness:validation-report"
+    },
+    {
+      "docPath": "reference/manuals/human/getting-started.md",
+      "command": "npm run harness:context",
+      "script": "harness:context"
+    },
+    {
+      "docPath": "reference/manuals/human/getting-started.md",
+      "command": "npm run harness:status",
+      "script": "harness:status"
+    },
+    {
+      "docPath": "reference/manuals/human/getting-started.md",
+      "command": "npm run harness:sync-state",
+      "script": "harness:sync-state"
+    },
+    {
+      "docPath": "reference/manuals/human/getting-started.md",
+      "command": "npm run harness:init",
+      "script": "harness:init"
+    },
+    {
+      "docPath": "reference/manuals/human/getting-started.md",
+      "command": "npm run harness:validate",
+      "script": "harness:validate"
+    },
+    {
+      "docPath": "reference/manuals/human/getting-started.md",
+      "command": "npm run harness:status",
+      "script": "harness:status"
+    },
+    {
+      "docPath": "reference/manuals/human/getting-started.md",
+      "command": "npm run harness:context",
+      "script": "harness:context"
+    },
+    {
+      "docPath": "reference/manuals/human/getting-started.md",
+      "command": "npm run harness:init",
+      "script": "harness:init"
+    },
+    {
+      "docPath": "reference/manuals/human/getting-started.md",
+      "command": "npm run harness:validate",
+      "script": "harness:validate"
+    },
+    {
+      "docPath": "reference/manuals/human/getting-started.md",
+      "command": "npm run harness:status",
+      "script": "harness:status"
+    },
+    {
+      "docPath": "reference/manuals/human/getting-started.md",
+      "command": "npm run harness:context",
+      "script": "harness:context"
+    },
+    {
+      "docPath": "reference/manuals/human/getting-started.md",
+      "command": "npm run harness:status",
+      "script": "harness:status"
+    },
+    {
+      "docPath": "reference/manuals/human/getting-started.md",
+      "command": "npm run harness:context",
+      "script": "harness:context"
+    },
+    {
+      "docPath": "reference/manuals/human/getting-started.md",
+      "command": "npm run harness:packet-preflight",
+      "script": "harness:packet-preflight"
+    },
+    {
+      "docPath": "reference/manuals/human/getting-started.md",
+      "command": "npm run harness:init",
+      "script": "harness:init"
+    },
+    {
+      "docPath": "reference/manuals/human/getting-started.md",
+      "command": "npm run harness:status",
+      "script": "harness:status"
+    },
+    {
+      "docPath": "reference/manuals/human/getting-started.md",
+      "command": "npm run harness:init",
+      "script": "harness:init"
+    },
+    {
+      "docPath": "reference/manuals/human/getting-started.md",
+      "command": "npm run harness:validate",
+      "script": "harness:validate"
+    },
+    {
+      "docPath": "reference/manuals/human/getting-started.md",
+      "command": "npm run harness:status",
+      "script": "harness:status"
+    },
+    {
+      "docPath": "reference/manuals/human/getting-started.md",
+      "command": "npm run harness:context",
+      "script": "harness:context"
+    },
+    {
+      "docPath": "reference/manuals/human/getting-started.md",
+      "command": "npm run harness:validation-report",
+      "script": "harness:validation-report"
+    },
+    {
+      "docPath": "reference/manuals/human/getting-started.md",
+      "command": "npm run harness:context",
+      "script": "harness:context"
+    },
+    {
+      "docPath": "reference/manuals/human/getting-started.md",
+      "command": "npm run harness:status",
+      "script": "harness:status"
+    },
+    {
+      "docPath": "reference/manuals/human/getting-started.md",
+      "command": "npm run harness:sync-state",
+      "script": "harness:sync-state"
+    },
+    {
+      "docPath": "reference/manuals/human/getting-started.md",
+      "command": "npm run harness:migration-preview",
+      "script": "harness:migration-preview"
+    },
+    {
+      "docPath": "reference/manuals/human/getting-started.md",
+      "command": "npm run harness:migration-apply",
+      "script": "harness:migration-apply"
+    },
+    {
+      "docPath": "reference/manuals/human/getting-started.md",
+      "command": "npm run harness:status",
+      "script": "harness:status"
+    },
+    {
+      "docPath": "reference/manuals/human/getting-started.md",
+      "command": "npm run harness:context",
+      "script": "harness:context"
+    },
+    {
+      "docPath": "reference/manuals/human/getting-started.md",
+      "command": "npm run harness:validate",
+      "script": "harness:validate"
+    },
+    {
+      "docPath": "reference/manuals/human/operations.md",
+      "command": "npm run harness:status",
+      "script": "harness:status"
+    },
+    {
+      "docPath": "reference/manuals/human/operations.md",
+      "command": "npm run harness:context",
+      "script": "harness:context"
+    },
+    {
+      "docPath": "reference/manuals/human/operations.md",
+      "command": "npm run harness:init",
+      "script": "harness:init"
+    },
+    {
+      "docPath": "reference/manuals/human/operations.md",
+      "command": "npm run harness:validate",
+      "script": "harness:validate"
+    },
+    {
+      "docPath": "reference/manuals/human/operations.md",
+      "command": "npm run harness:status",
+      "script": "harness:status"
+    },
+    {
+      "docPath": "reference/manuals/human/operations.md",
+      "command": "npm run harness:context",
+      "script": "harness:context"
+    },
+    {
+      "docPath": "reference/manuals/human/operations.md",
+      "command": "npm run harness:validation-report",
+      "script": "harness:validation-report"
+    },
+    {
+      "docPath": "reference/manuals/human/operations.md",
+      "command": "npm run harness:validate",
+      "script": "harness:validate"
+    },
+    {
+      "docPath": "reference/manuals/human/operations.md",
+      "command": "npm run harness:validation-report",
+      "script": "harness:validation-report"
+    },
+    {
+      "docPath": "reference/manuals/human/operations.md",
+      "command": "npm run harness:context",
+      "script": "harness:context"
+    },
+    {
+      "docPath": "reference/manuals/human/operations.md",
+      "command": "npm run harness:status",
+      "script": "harness:status"
+    },
+    {
+      "docPath": "reference/manuals/human/operations.md",
+      "command": "npm run harness:sync-state",
+      "script": "harness:sync-state"
+    },
+    {
+      "docPath": "reference/manuals/human/operations.md",
+      "command": "npm run harness:first-packet",
+      "script": "harness:first-packet"
+    },
+    {
+      "docPath": "reference/manuals/human/operations.md",
+      "command": "npm run harness:transition",
+      "script": "harness:transition"
+    },
+    {
+      "docPath": "reference/manuals/human/operations.md",
+      "command": "npm run harness:evidence",
+      "script": "harness:evidence"
+    },
+    {
+      "docPath": "reference/manuals/human/operations.md",
+      "command": "npm run harness:evidence",
+      "script": "harness:evidence"
+    },
+    {
+      "docPath": "reference/manuals/human/operations.md",
+      "command": "npm run harness:evidence",
+      "script": "harness:evidence"
+    },
+    {
+      "docPath": "reference/manuals/human/operations.md",
+      "command": "npm run harness:sync-state",
+      "script": "harness:sync-state"
+    },
+    {
+      "docPath": "reference/manuals/human/operations.md",
+      "command": "npm run harness:init",
+      "script": "harness:init"
+    },
+    {
+      "docPath": "reference/manuals/human/operations.md",
+      "command": "npm run harness:validate",
+      "script": "harness:validate"
+    },
+    {
+      "docPath": "reference/manuals/human/operations.md",
+      "command": "npm run harness:status",
+      "script": "harness:status"
+    },
+    {
+      "docPath": "reference/manuals/human/operations.md",
+      "command": "npm run harness:context",
+      "script": "harness:context"
+    },
+    {
+      "docPath": "reference/manuals/human/operations.md",
+      "command": "npm run harness:init",
+      "script": "harness:init"
+    },
+    {
+      "docPath": "reference/manuals/human/operations.md",
+      "command": "npm run harness:status",
+      "script": "harness:status"
+    },
+    {
+      "docPath": "reference/manuals/human/operations.md",
+      "command": "npm run harness:next",
+      "script": "harness:next"
+    },
+    {
+      "docPath": "reference/manuals/human/troubleshooting.md",
+      "command": "npm run harness:init",
+      "script": "harness:init"
+    },
+    {
+      "docPath": "reference/manuals/human/troubleshooting.md",
+      "command": "npm run harness:validate",
+      "script": "harness:validate"
+    },
+    {
+      "docPath": "reference/manuals/human/troubleshooting.md",
+      "command": "npm run harness:status",
+      "script": "harness:status"
+    },
+    {
+      "docPath": "reference/manuals/human/troubleshooting.md",
+      "command": "npm run harness:context",
+      "script": "harness:context"
+    },
+    {
+      "docPath": "reference/manuals/human/troubleshooting.md",
+      "command": "npm run harness:validation-report",
+      "script": "harness:validation-report"
+    },
+    {
+      "docPath": "reference/manuals/human/troubleshooting.md",
+      "command": "npm run harness:context",
+      "script": "harness:context"
+    },
+    {
+      "docPath": "reference/manuals/human/troubleshooting.md",
+      "command": "npm run harness:status",
+      "script": "harness:status"
+    },
+    {
+      "docPath": "reference/manuals/human/troubleshooting.md",
+      "command": "npm run harness:sync-state",
+      "script": "harness:sync-state"
+    },
+    {
+      "docPath": "reference/manuals/human/troubleshooting.md",
+      "command": "npm run harness:validate",
+      "script": "harness:validate"
+    },
+    {
+      "docPath": "reference/manuals/human/troubleshooting.md",
+      "command": "npm run harness:status",
+      "script": "harness:status"
+    },
+    {
+      "docPath": "reference/manuals/human/troubleshooting.md",
+      "command": "npm run harness:context",
+      "script": "harness:context"
+    },
+    {
+      "docPath": "reference/manuals/human/troubleshooting.md",
+      "command": "npm run harness:doctor",
+      "script": "harness:doctor"
+    },
+    {
+      "docPath": "reference/manuals/human/troubleshooting.md",
+      "command": "npm run harness:context",
+      "script": "harness:context"
+    },
+    {
+      "docPath": "reference/manuals/human/troubleshooting.md",
+      "command": "npm run harness:status",
+      "script": "harness:status"
+    },
+    {
+      "docPath": "reference/manuals/human/troubleshooting.md",
+      "command": "npm run harness:next",
+      "script": "harness:next"
+    },
+    {
+      "docPath": "reference/manuals/human/troubleshooting.md",
+      "command": "npm run harness:sync-state",
+      "script": "harness:sync-state"
+    },
+    {
+      "docPath": "reference/manuals/human/troubleshooting.md",
+      "command": "npm run harness:context",
+      "script": "harness:context"
+    },
+    {
+      "docPath": "reference/manuals/human/troubleshooting.md",
+      "command": "npm run harness:init",
+      "script": "harness:init"
+    },
+    {
+      "docPath": "reference/manuals/human/troubleshooting.md",
+      "command": "npm run harness:context",
+      "script": "harness:context"
+    },
+    {
+      "docPath": "reference/manuals/human/troubleshooting.md",
       "command": "npm run harness:validation-report",
       "script": "harness:validation-report"
     },
@@ -1360,6 +1425,11 @@
       "docPath": "reference/manuals/operator/DRIFT_RECOVERY_RUNBOOK.md",
       "command": "npm run harness:packet-preflight",
       "script": "harness:packet-preflight"
+    },
+    {
+      "docPath": "reference/manuals/operator/OPERATOR_QUICKSTART.md",
+      "command": "npm run harness:init",
+      "script": "harness:init"
     },
     {
       "docPath": "reference/manuals/operator/OPERATOR_QUICKSTART.md",

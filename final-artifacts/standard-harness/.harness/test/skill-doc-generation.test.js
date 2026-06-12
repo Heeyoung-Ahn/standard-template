@@ -8,9 +8,9 @@ import { fileURLToPath } from "node:url";
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const skills = ["dependency_audit", "feature-artifact-sync", "frontend_design", "general_publish", "github_deploy", "operating-common-rollout"];
 
-test("reference skills are generated and not placeholders", () => {
+test("active skills are generated and not placeholders", () => {
   for (const skill of skills) {
-    const content = fs.readFileSync(path.join(root, "reference", "skills", skill, "SKILL.md"), "utf8");
+    const content = fs.readFileSync(path.join(root, ".agents", "skills", skill, "SKILL.md"), "utf8");
     assert.match(content, /GENERATED FILE/);
     assert.match(content, /^---\r?\n/m);
     assert.match(content, /## Use When/);

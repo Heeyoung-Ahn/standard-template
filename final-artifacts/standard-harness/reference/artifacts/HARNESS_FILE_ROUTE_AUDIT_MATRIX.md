@@ -5,16 +5,15 @@
 이 문서는 하네스 문서를 증상별로 고치는 대신, 먼저 `어떤 진입점이 어떤 파일을 어떤 순서로 읽고 어떤 파일을 갱신하는가`를 체계적으로 점검하기 위한 reusable audit 기준표다.
 
 이 문서는 authority를 대체하지 않는다.
-실제 authority는 `AGENTS.md` adapter, `.agents/rules/workspace.md` constitutional entry, `.agents/rules/HARNESS_OPERATING_CONTRACT.md`, `.agents/rules/agent_behavior.md`, `.agents/workflows/*`, generated `.agents/runtime/ACTIVE_CONTEXT.*` when present, active packet, approved source artifact에 있다.
-fresh copied starter에서 generated `ACTIVE_CONTEXT.*` / `VALIDATION_REPORT.*`가 아직 없으면 `START_HERE.md`, `.agents/rules/workspace.md`, `harness:init`, `harness:context`가 bootstrap fallback이다.
+실제 authority는 `AGENTS.md` Codex entry contract, `.agents/rules/HARNESS_OPERATING_CONTRACT.md`, `.agents/rules/agent_behavior.md`, `.agents/workflows/*`, generated `.agents/runtime/ACTIVE_CONTEXT.*` when present, active packet, approved source artifact에 있다.
+fresh copied starter에서 generated `ACTIVE_CONTEXT.*` / `VALIDATION_REPORT.*`가 아직 없으면 `START_HERE.md`, `AGENTS.md`, `harness:init`, `harness:context`가 bootstrap fallback이다.
 
 ## Route Overview
 
 ```mermaid
 flowchart TD
     A["User Request / Session Re-entry"] --> B["AGENTS.md"]
-    B --> C[".agents/rules/workspace.md"]
-    C --> D[".agents/rules/HARNESS_OPERATING_CONTRACT.md"]
+    B --> D[".agents/rules/HARNESS_OPERATING_CONTRACT.md"]
     D --> E[".agents/rules/agent_behavior.md"]
     E --> F[".agents/runtime/ACTIVE_CONTEXT.json when present"]
     E --> F0["Fresh starter fallback:<br/>START_HERE + harness:init/context"]
@@ -39,7 +38,7 @@ Risk class, route class, gate profile, workflow role, evidence set 조합을 고
 | First project start | 새 프로젝트인가, 기존 프로젝트 흡수인가? | starter kickoff / migration | `README.md`, `START_HERE.md`, `reference/manuals/human/HARNESS_MANUAL.md`; before init, missing `ACTIVE_CONTEXT.*` / `VALIDATION_REPORT.*` is expected | initialized harness state or migration preview/apply path | 구현 packet 없이 첫 기능 구현 시작 |
 | Kickoff baseline | 목적, 사용자, 업무흐름, 데이터, 권한, 운영 기준이 충분한가? | Planner / kickoff planning | `PROJECT_STARTER_DOC_PACK.md`, `PLN-00`, `REQUIREMENTS.md`, `PLN-01` | requirements freeze decision | blank blocker를 두고 architecture/implementation sync |
 | Fresh kickoff deep interview | product goal, users, workflow, data, approval boundary, profile decision이 닫혔는가? | Planner / deep interview | `START_HERE.md`, `reference/artifacts/PROJECT_STARTER_DOC_PACK.md`, `reference/planning/PLN-00_DEEP_INTERVIEW.md`; then `.agents/artifacts/REQUIREMENTS.md`, `reference/planning/PLN-01_REQUIREMENTS_FREEZE.md` | kickoff baseline, approved/open/deferred requirements, freeze blockers | product goal, users, workflow, data, approval boundary, or profile decision이 불명확한데 first packet 작성 |
-| Requirements authoring / rebase | 요구사항 기준선을 작성하거나 구조적으로 다시 닫는가? | Planner / requirements authoring | `.agents/runtime/ACTIVE_CONTEXT.json` when present, `.agents/workflows/plan.md`, `.agents/artifacts/REQUIREMENTS.md` | updated requirements baseline or rebase proposal | architecture, API, data ownership, deployment, approval boundary 영향이 Planner 승인 없이 섞임 |
+| Requirements authoring / rebase | 요구사항 기준선을 작성하거나 구조적으로 다시 닫는가? | Planner / requirements authoring | `.agents/runtime/ACTIVE_CONTEXT.json` when present, `.agents/workflows/planner.md`, `.agents/artifacts/REQUIREMENTS.md` | updated requirements baseline or rebase proposal | architecture, API, data ownership, deployment, approval boundary 영향이 Planner 승인 없이 섞임 |
 | Fresh-start drill | 첫 packet 흐름을 끝까지 리허설하는가? | generic drill / approved packet route | `reference/manuals/human/HARNESS_MANUAL.md` section 3.3A, active packet, packet template, active profile docs when needed | full drill evidence, not generic project authority | copied-starter context를 maintainer installer context로 착각 |
 | Ordinary work packet | 이번 작업의 scope, acceptance, risk/route/gate가 닫혔는가? | Planner / packet opening | `ACTIVE_CONTEXT`, active packet, `REQUIREMENTS.md` | packet summary, decision alternatives/recommendation, Ready For Code approve or hold | Ready For Code 없이 Developer 진입 |
 | Orchestrated delivery | 구현, 검증, 리뷰가 역할별 evidence로 닫혔는가? | Orchestrator -> Developer -> Tester -> Reviewer -> Planner | active packet, role workflow, validation report, walkthrough/review evidence | closeout, bounded remediation, or split | Orchestrator가 직접 구현/검증/리뷰 판단 대체 |
@@ -50,7 +49,7 @@ Risk class, route class, gate profile, workflow role, evidence set 조합을 고
 
 | Class | Typical files | Default read rule | Update rule | Audit focus |
 |---|---|---|---|---|
-| Constitutional entry | `AGENTS.md`, `.agents/rules/workspace.md`, `.agents/rules/HARNESS_OPERATING_CONTRACT.md`, `.agents/rules/agent_behavior.md` | always at route entry | edit only when reusable route/behavior contract changes | adapter vs constitutional contract split, load order, authority wording, stop conditions |
+| Constitutional entry | `AGENTS.md`, `.agents/rules/HARNESS_OPERATING_CONTRACT.md`, `.agents/rules/agent_behavior.md` | always at route entry | edit only when reusable route/behavior contract changes | Codex entry contract, load order, authority wording, stop conditions |
 | Live re-entry route | `.agents/runtime/ACTIVE_CONTEXT.json`, `.agents/runtime/ACTIVE_CONTEXT.md`, `.harness/operating_state.sqlite` | `ACTIVE_CONTEXT.json` first, DB-backed state under the hood | never hand-edit generated `ACTIVE_CONTEXT.*`; regenerate through runtime/CLI | route coherence, freshness, owner/next action parity |
 | Workflow contracts | `.agents/workflows/*.md` | read the matching workflow after `ACTIVE_CONTEXT` | edit when role contract, read order, or evidence rules change | role authority, required inputs, outputs, handoff gates |
 | Canonical project SSOT | `.agents/artifacts/REQUIREMENTS.md`, `ARCHITECTURE_GUIDE.md`, `IMPLEMENTATION_PLAN.md`, `ACTIVE_PROFILES.md`, `PROJECT_PROGRESS.md` | read only when the active route/task needs them | edit directly as governance truth; preserve starter-health / memory-boundary guidance while customizing product sections | accuracy of approved scope, acceptance, sequencing, starter-health boundary preservation |
@@ -63,12 +62,12 @@ Risk class, route class, gate profile, workflow role, evidence set 조합을 고
 
 | Route | Read first | Expand only when needed | Typical outputs / updates | Stop if |
 |---|---|---|---|---|
-| New conversation / AI re-entry | `AGENTS.md` -> `workspace.md` -> `HARNESS_OPERATING_CONTRACT.md` -> `agent_behavior.md` -> `ACTIVE_CONTEXT.json` when present; fresh starter fallback is `START_HERE.md` + `harness:init` / `harness:context` -> matching workflow | `mustReadNext`, active packet, approved source, active profile | none by default; route restoration only | workflow route is unclear |
-| Project Manager / `day_start` | `ACTIVE_CONTEXT.json`, matching workflow or `pm.md` | compatibility views, active packet, preventive memory, optional daily note | start brief, next workflow, first action, evidence-gap summary | next owner/first action is ambiguous |
-| Project Manager / `day_wrap_up` | `ACTIVE_CONTEXT.json`, workflow that owned today's work or `pm.md` when route is unclear | compatibility views, packet, validation/review evidence, preventive memory, optional daily note | completed/still-open summary, verification status, next workflow, next-session first action | day-end state still depends on guessed status |
+| New conversation / AI re-entry | `AGENTS.md` -> `HARNESS_OPERATING_CONTRACT.md` -> `agent_behavior.md` -> `ACTIVE_CONTEXT.json` when present; fresh starter fallback is `START_HERE.md` + `harness:init` / `harness:context` -> matching workflow | `mustReadNext`, active packet, approved source, active profile | none by default; route restoration only | workflow route is unclear |
+| Project Manager / `day_start` | `ACTIVE_CONTEXT.json`, matching workflow or `project_manager.md` | compatibility views, active packet, preventive memory, optional daily note | start brief, next workflow, first action, evidence-gap summary | next owner/first action is ambiguous |
+| Project Manager / `day_wrap_up` | `ACTIVE_CONTEXT.json`, workflow that owned today's work or `project_manager.md` when route is unclear | compatibility views, packet, validation/review evidence, preventive memory, optional daily note | completed/still-open summary, verification status, next workflow, next-session first action | day-end state still depends on guessed status |
 | Planner / packet opening | `ACTIVE_CONTEXT.json`, `REQUIREMENTS.md`, matching planning workflow | `CURRENT_STATE`/`TASK_LIST` when route contract requires, starter doc pack, verification template, active source, active packet draft | requirements/planning baseline updates, packet draft, plain-language packet summary, decision alternatives/recommendation, approval ask | scope or approval boundary is unclear |
 | Fresh kickoff deep interview | `START_HERE.md`, `reference/artifacts/PROJECT_STARTER_DOC_PACK.md`, `reference/planning/PLN-00_DEEP_INTERVIEW.md` | `.agents/artifacts/REQUIREMENTS.md`, `reference/planning/PLN-01_REQUIREMENTS_FREEZE.md`, active profile docs if selected | kickoff baseline, approved/open/deferred requirements, freeze blockers | product goal, users, workflow, data, approval boundary, or profile decision is unclear |
-| Requirements authoring / rebase | `ACTIVE_CONTEXT.json` when present, `.agents/workflows/plan.md`, `.agents/artifacts/REQUIREMENTS.md` | `reference/manuals/REQUIREMENTS_AUTHORING_GUIDE.md`, `.agents/skills/requirements_deep_interview/SKILL.md` | updated requirements baseline or rebase proposal | architecture, API, data ownership, deployment, or approval boundary changes without Planner approval |
+| Requirements authoring / rebase | `ACTIVE_CONTEXT.json` when present, `.agents/workflows/planner.md`, `.agents/artifacts/REQUIREMENTS.md` | `reference/manuals/REQUIREMENTS_AUTHORING_GUIDE.md`, `.agents/skills/requirements_deep_interview/SKILL.md` | updated requirements baseline or rebase proposal | architecture, API, data ownership, deployment, or approval boundary changes without Planner approval |
 | Fresh-start drill | `reference/manuals/human/HARNESS_MANUAL.md` section 3.3A, active packet | packet template, active profile docs, `START_HERE.md` for kickoff reminder | full drill evidence, not generic project authority | copied-starter context is mistaken for maintainer installer context |
 | Analyst | `.agents/workflows/analyst.md`, source intake or option-space material | Planner workflow only after the analyst brief is complete | option framing, evidence inventory, contradiction analysis, pre-planning investigation brief | implementation, packet approval, Ready For Code, or state mutation is requested |
 | Orchestrator | `.agents/runtime/ACTIVE_CONTEXT.json`, active packet, `.agents/workflows/orchestrator.md` | Developer, Tester, Reviewer, Planner workflows and original evidence paths | route handoff, fix-loop state, closeout package for Planner | asked to implement, test, review, approve residual risk, or close packet directly |
@@ -78,7 +77,7 @@ Risk class, route class, gate profile, workflow role, evidence set 조합을 고
 | Reviewer / packet closeout review | `ACTIVE_CONTEXT.json`, active packet, `PACKET_EXIT_QUALITY_GATE`, `REQUIREMENTS.md`, `ARCHITECTURE_GUIDE.md` | `IMPLEMENTATION_PLAN.md` only when closeout depends on current sequencing or reusable sync expectations, verification scenario template, review report, cloud/local merge playbook | findings or approval, optional `REVIEW_REPORT.md` update | required evidence is missing |
 | Deployer / cutover | `ACTIVE_CONTEXT.json`, `DEPLOYMENT_PLAN.md`, active packet, latest validation/review evidence | verification scenario template, automation catalog, cloud/local merge playbook | deployment/cutover evidence, rollback note | release approval, target, or rollback boundary is unclear |
 | Handoff / baton update | `ACTIVE_CONTEXT.json`, latest handoff, active packet when one exists | compatibility views for baton wording, route troubleshooting, or generated-view drift checks; latest validation/review/deploy evidence when the baton crosses those gates | latest handoff with role-specific required SSOT, operational baton update, next owner/first action, regenerated `ACTIVE_CONTEXT`, refreshed compatibility views | target lane or owner is ambiguous |
-| Documenter / archive or version closeout | `ACTIVE_CONTEXT.json`, `docu.md` | compatibility views, `PROJECT_HISTORY.md`, `PREVENTIVE_MEMORY.md`, handoff archive, manual/docs evidence | archived history, durable restart point, version closeout hygiene | live baton is still unclear or active work remains |
+| Documenter / archive or version closeout | `ACTIVE_CONTEXT.json`, `documenter.md` | compatibility views, `PROJECT_HISTORY.md`, `PREVENTIVE_MEMORY.md`, handoff archive, manual/docs evidence | archived history, durable restart point, version closeout hygiene | live baton is still unclear or active work remains |
 | Requirements deep interview / kickoff | `ACTIVE_CONTEXT.json`, planning route, `REQUIREMENTS.md` | starter doc pack, source artifacts, optional profiles | clarified requirements inputs and open questions | implementation-critical ambiguity remains |
 
 Optional first-use evidence paths:
@@ -89,6 +88,8 @@ Optional first-use evidence paths:
 - `reference/artifacts/daily/*`
 
 These may be created the first time a route needs them. They are not mandatory starter-shipped files and should not be treated as default read inputs.
+
+For reference-layer lifecycle classification, use `reference/REFERENCE_LIFECYCLE_INDEX.md`. Deprecated-candidate notes live in `reference/DEPRECATION_CANDIDATES.md`; candidate entries are not deletion approval.
 
 ## Review Procedure
 

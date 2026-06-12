@@ -13,7 +13,7 @@ The brief should make the first execution step obvious while preserving workflow
 ## Read Order
 
 1. `.agents/runtime/ACTIVE_CONTEXT.json`
-2. the workflow file named by `ACTIVE_CONTEXT.nextWork.workflow`, or `.agents/workflows/pm.md` when the route is unclear
+2. the workflow file named by `ACTIVE_CONTEXT.nextWork.workflow`, or `.agents/workflows/project_manager.md` when the route is unclear
 3. `ACTIVE_CONTEXT.restartContinuity` and `ACTIVE_CONTEXT.latestHandoff.restartContinuity` when present
 4. the explicit `ACTIVE_CONTEXT.reentryContract.mustReadNext` items that are still unread
 5. `.agents/artifacts/CURRENT_STATE.md` and `.agents/artifacts/TASK_LIST.md` only when the re-entry contract explicitly requires them or compatibility troubleshooting is needed

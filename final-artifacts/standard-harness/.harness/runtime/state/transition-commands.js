@@ -72,13 +72,15 @@ import {
   selectActiveWorkItem,
   workflowForOwner
 } from "./workflow-routing.js";
+import {
+  LOW_RISK_CLOSEOUT_TIERS,
+  RISK_CLASS_ORDER,
+  normalizeCloseoutRiskTier,
+  normalizeRiskClass,
+  riskClassRank,
+  startsApprovedDeliveryForTransition
+} from "./transitions/contracts.js";
 
-const RISK_CLASS_ORDER = {
-  low: 1,
-  normal: 2,
-  high: 3
-};
-const LOW_RISK_CLOSEOUT_TIERS = new Set(["low-risk", "low-risk-planner-closeout"]);
 const PLANNER_HOLD_NEXT_ACTION = "Keep the reusable baseline on planning hold until a new approved lane is selected.";
 
 export function runStateSync({ repoRoot = process.cwd(), outputDir = repoRoot, dbPath = DEFAULT_DB_PATH } = {}) {
@@ -731,10 +733,6 @@ function buildTransitionPlan({ store, repoRoot, options }) {
 }
 
 
-function startsApprovedDeliveryForTransition(transition) {
-  return transition === "planner-to-developer" || transition === "planner-to-orchestrator";
-}
-
 function readPacketRiskClass(repoRoot, sourceRef) {
   if (!sourceRef) return null;
   const absolutePath = path.resolve(repoRoot, sourceRef);
@@ -1163,15 +1161,6 @@ function findOpenReadyForCodeTransitionDecision(store, workItem) {
   });
 }
 
-function normalizeCloseoutRiskTier(value) {
-  const normalized = String(value ?? "")
-    .trim()
-    .toLowerCase()
-    .replace(/[`*_]/g, "")
-    .replace(/\s+/g, "-");
-  return normalized || null;
-}
-
 function readPacketCloseoutRiskTier(repoRoot, packetPath, sourceRef) {
   const resolvedPacketPath = resolvePacketMarkdownPath(repoRoot, packetPath, sourceRef);
   if (!resolvedPacketPath) {
@@ -1191,27 +1180,6 @@ function isLowRiskPlannerCloseoutApproved({ repoRoot, packetPath = null, sourceR
   }
   const packetTier = readPacketCloseoutRiskTier(repoRoot, packetPath, sourceRef);
   return Boolean(packetTier && LOW_RISK_CLOSEOUT_TIERS.has(packetTier) && riskClassRank(detectedRiskFloor) <= RISK_CLASS_ORDER.low);
-}
-
-function riskClassRank(value) {
-  return RISK_CLASS_ORDER[normalizeRiskClass(value)] ?? RISK_CLASS_ORDER.low;
-}
-
-function normalizeRiskClass(value) {
-  const normalized = normalizeCloseoutRiskTier(value);
-  if (!normalized) {
-    return null;
-  }
-  if (normalized.startsWith("low")) {
-    return "low";
-  }
-  if (normalized.startsWith("normal") || normalized.startsWith("standard")) {
-    return "normal";
-  }
-  if (normalized.startsWith("high") || normalized.startsWith("release")) {
-    return "high";
-  }
-  return null;
 }
 
 function detectPacketRiskFloor({ repoRoot, packetPath = null, sourceRef = null }) {
@@ -1937,9 +1905,9 @@ function buildRequiredSsotForRole(plan) {
         ARTIFACT_PATHS.requirements,
         ARTIFACT_PATHS.plan,
         ".agents/workflows/orchestrator.md",
-        ".agents/workflows/dev.md",
-        ".agents/workflows/test.md",
-        ".agents/workflows/review.md",
+        ".agents/workflows/developer.md",
+        ".agents/workflows/tester.md",
+        ".agents/workflows/reviewer.md",
         VALIDATION_REPORT_JSON,
         VALIDATION_REPORT_MARKDOWN
       ]);

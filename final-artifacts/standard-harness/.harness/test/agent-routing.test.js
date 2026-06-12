@@ -939,7 +939,7 @@ function seedOps53Repo(prefix, { deliveryRouteMode, workItemId = "OPS-53" }) {
       workItemId,
       gateProfile: "contract",
       completedScope: "Seeded approved packet handoff.",
-      nextWorkflow: ".agents/workflows/dev.md",
+      nextWorkflow: ".agents/workflows/developer.md",
       nextFirstAction: "Implement the approved packet scope.",
       requiredSsot: [packetPath],
       approvalBoundary: "Implement only the approved packet scope.",

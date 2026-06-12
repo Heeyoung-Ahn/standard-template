@@ -12,7 +12,7 @@ function readText(relativePath) {
 
 test("adversarial review skill ships in the starter with required guidance", () => {
   const rootSkill = readText(".agents/skills/adversarial_review/SKILL.md");
-  const reviewWorkflow = readText(".agents/workflows/review.md");
+  const reviewWorkflow = readText(".agents/workflows/reviewer.md");
 
   for (const marker of [
     "# Adversarial Review",

@@ -15,7 +15,7 @@
     "workflow",
     "business-applications"
   ],
-  "skills": "./reference/skills/",
+  "skills": "./.agents/skills/",
   "interface": {
     "displayName": "Standard Harness",
     "shortDescription": "Packet-first planning, Codex implementation handoff, and evidence-gated delivery",

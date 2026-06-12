@@ -12,11 +12,11 @@ test("Codex plugin manifest exists and validates", () => {
   const result = validateCodexPluginManifestAtPath({ repoRoot: starterRoot });
   assert.equal(result.ok, true);
   assert.equal(result.manifest.name, "standard-harness");
-  assert.equal(result.manifest.skills, "./reference/skills/");
+  assert.equal(result.manifest.skills, "./.agents/skills/");
 });
 
 test("Codex plugin payload includes generated skills", () => {
   const files = enumerateCodexPluginPayload({ repoRoot: starterRoot });
   assert(files.includes(".codex-plugin/plugin.json"));
-  assert(files.some((file) => file === "reference/skills/dependency_audit/SKILL.md"));
+  assert(files.some((file) => file === ".agents/skills/dependency_audit/SKILL.md"));
 });

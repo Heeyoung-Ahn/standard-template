@@ -225,18 +225,18 @@ export function resolveRepairNextAction({ confidence, validation = null } = {}) 
   const findings = Array.isArray(validation?.findings) ? validation.findings : [];
   const findingCodes = new Set(findings.map((finding) => finding?.code).filter(Boolean));
   if (findingCodes.has("migration_change_pending")) {
-    return "Run `node .harness/runtime/state/dev05-cli.js migration-apply`, then rerun `node .harness/runtime/state/dev05-cli.js validation-report` and `node .harness/runtime/state/dev05-cli.js context`.";
+    return "Run `node .harness/runtime/state/harness-cli.js migration-apply`, then rerun `node .harness/runtime/state/harness-cli.js validation-report` and `node .harness/runtime/state/harness-cli.js context`.";
   }
   if (confidence === "High") {
     return "Continue normal workflow.";
   }
   if (confidence === "Medium") {
-    return "Run `node .harness/runtime/state/dev05-cli.js validation-report` and `node .harness/runtime/state/dev05-cli.js context`, then reference the timestamped recovery report in packet evidence before closeout.";
+    return "Run `node .harness/runtime/state/harness-cli.js validation-report` and `node .harness/runtime/state/harness-cli.js context`, then reference the timestamped recovery report in packet evidence before closeout.";
   }
   if (confidence === "Low") {
-    return "Run `node .harness/runtime/state/dev05-cli.js validation-report` and `node .harness/runtime/state/dev05-cli.js context`; if low-confidence findings remain, manual maintainer action is required before implementation or closeout continues.";
+    return "Run `node .harness/runtime/state/harness-cli.js validation-report` and `node .harness/runtime/state/harness-cli.js context`; if low-confidence findings remain, manual maintainer action is required before implementation or closeout continues.";
   }
-  return "Manual maintainer action required. Repair canonical packet/approval state first, then rerun `node .harness/runtime/state/dev05-cli.js validation-report` and `node .harness/runtime/state/dev05-cli.js context` before implementation or closeout continues.";
+  return "Manual maintainer action required. Repair canonical packet/approval state first, then rerun `node .harness/runtime/state/harness-cli.js validation-report` and `node .harness/runtime/state/harness-cli.js context` before implementation or closeout continues.";
 }
 
 function validateSafely({ store, repoRoot, outputDir }) {

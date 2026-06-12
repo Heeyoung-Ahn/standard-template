@@ -1,13 +1,13 @@
 {
   "schemaVersion": "standard-harness-codex-adapter-manifest/v1",
   "generatedAt": "2026-06-09T00:00:00.000Z",
-  "managedBy": "standard-harness-v2.6-codex",
+  "managedBy": "standard-harness-v2.8-codex",
   "target": "codex",
   "adapterBoundary": "Only Codex plugin metadata and declared managed artifacts may be created, updated, or removed by adapter commands.",
   "codex": {
     "pluginManifestPath": ".codex-plugin/plugin.json",
     "agentsPath": "AGENTS.md",
-    "skillsPath": "reference/skills",
+    "skillsPath": ".agents/skills",
     "managedArtifactRoot": ".codex",
     "nativePluginSupported": true,
     "modelPolicy": {

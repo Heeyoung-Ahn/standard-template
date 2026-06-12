@@ -930,7 +930,7 @@ test("copied starter next and handoff prioritize bootstrap work over stale open 
   const handoff = resolveHandoff({ repoRoot, dbPath, outputDir: repoRoot });
   assert.equal(handoff.ok, true);
   assert.equal(handoff.nextOwner?.toLowerCase(), "planner");
-  assert.equal(handoff.workflow, ".agents/workflows/plan.md");
+  assert.equal(handoff.workflow, ".agents/workflows/planner.md");
   assert.equal(handoff.nextTask?.workItemId, "PLN-00");
 });
 
@@ -2653,7 +2653,7 @@ test("planner-closeout-hold closes the active packet and leaves no active lane o
   assert.equal(context.activeTask, null);
   assert.equal(context.selectedLane, null);
   assert.equal(context.nextWork.owner, "planner");
-  assert.equal(context.nextWork.workflow, ".agents/workflows/plan.md");
+  assert.equal(context.nextWork.workflow, ".agents/workflows/planner.md");
   assert.equal(context.nextWork.action, "Keep the reusable baseline on planning hold until a new approved lane is selected.");
 
   const status = buildHarnessStatus({ repoRoot, dbPath, outputDir: repoRoot });
@@ -2733,7 +2733,7 @@ test("validator blocks incomplete workflow contracts", () => {
   const dbPath = path.join(repoRoot, ".harness", "operating_state.sqlite");
 
   fs.writeFileSync(
-    path.join(repoRoot, ".agents", "workflows", "plan.md"),
+    path.join(repoRoot, ".agents", "workflows", "planner.md"),
     [
       "# Plan Workflow",
       "",
@@ -2763,7 +2763,7 @@ test("validator blocks incomplete workflow contracts", () => {
     result.findings.some(
       (item) =>
         item.code === "workflow_contract_section_missing" &&
-        item.path === ".agents/workflows/plan.md" &&
+        item.path === ".agents/workflows/planner.md" &&
         item.section === "## Turn Close Reporting"
     ),
     true
@@ -2847,7 +2847,7 @@ test("handoff regenerates CURRENT_STATE next-agent wording from canonical handof
   assert.equal(handoff.resolvedBy, "latest_handoff");
   assert.equal(handoff.currentStateNextAgent, "Developer");
   assert.equal(handoff.nextOwner, "developer");
-  assert.equal(handoff.workflow, ".agents/workflows/dev.md");
+  assert.equal(handoff.workflow, ".agents/workflows/developer.md");
   assert.equal(handoff.workflowDetails?.exists, true);
   assert.equal(handoff.workflowDetails?.role, "Developer");
   assert.deepEqual(handoff.workflowDetails?.missingSections, []);
@@ -3039,7 +3039,7 @@ test("planner packet opening helper registers packet, work item, and planner ass
     fs.readFileSync(path.join(repoRoot, ".agents", "runtime", "ACTIVE_CONTEXT.json"), "utf8")
   );
   assert.equal(activeContext.activeTask?.workItemId, "OPS-19");
-  assert.equal(activeContext.nextWork?.workflow, ".agents/workflows/plan.md");
+  assert.equal(activeContext.nextWork?.workflow, ".agents/workflows/planner.md");
 
   const validationReport = JSON.parse(
     fs.readFileSync(path.join(repoRoot, ".agents", "artifacts", "VALIDATION_REPORT.json"), "utf8")

@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const contract = fs.readFileSync(path.join(root, ".agents/rules/HARNESS_OPERATING_CONTRACT.md"), "utf8");
-const pm = fs.readFileSync(path.join(root, ".agents/workflows/pm.md"), "utf8");
+const pm = fs.readFileSync(path.join(root, ".agents/workflows/project_manager.md"), "utf8");
 const orchestrator = fs.readFileSync(path.join(root, ".agents/workflows/orchestrator.md"), "utf8");
 
 test("operating contract is active and not draft", () => {

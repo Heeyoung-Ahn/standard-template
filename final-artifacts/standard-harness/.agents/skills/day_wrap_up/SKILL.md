@@ -25,7 +25,7 @@ Run this skill through the `Project Manager` lens: reconcile what happened, pres
 ## Read Order
 
 1. `.agents/runtime/ACTIVE_CONTEXT.json`
-2. the workflow file that owned today's work, or `.agents/workflows/pm.md` when the route is unclear
+2. the workflow file that owned today's work, or `.agents/workflows/project_manager.md` when the route is unclear
 3. the active packet and approved source artifacts when today's work was packet-bound
 4. `.agents/artifacts/CURRENT_STATE.md` and `.agents/artifacts/TASK_LIST.md` when updating baton state or checking route drift
 5. validation evidence such as `.agents/artifacts/VALIDATION_REPORT.*`, `reference/artifacts/WALKTHROUGH.md`, or `reference/artifacts/REVIEW_REPORT.md` only when today's workflow required them
