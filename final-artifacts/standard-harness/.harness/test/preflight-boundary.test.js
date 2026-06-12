@@ -26,8 +26,6 @@ import { writeValidationReport } from "../runtime/state/validation-report.js";
 import { createOperatingStateStore } from "../runtime/state/operating-state-store.js";
 import { seedStandardRepo, seedStarterRepo, writeOpsPacket, writeStateSurfaces } from "./dev05-test-helpers.js";
 
-const starterRoot = path.resolve(process.cwd());
-
 test("preflight boundary modules preserve stage and risk decisions", () => {
   assert.equal(normalizeStage("implementation-transition"), "implementation-transition");
   assert.equal(normalizeStage("unknown"), null);
@@ -213,19 +211,23 @@ test("validation-report convergence keeps returned JSON markdown context and tra
 });
 
 test("packet-preflight and validation-report CLI contracts keep headings and trailing JSON", () => {
-  const preflight = runHarnessCli(["packet-preflight", "--stage", "planning-open"]);
+  const cliRoot = fs.mkdtempSync(path.join(os.tmpdir(), "preflight-cli-contract-"));
+  seedStarterRepo(cliRoot);
+
+  const preflight = runHarnessCli(["packet-preflight", "--stage", "planning-open"], cliRoot);
   assert.equal(preflight.status, 1);
   assert.match(preflight.stdout, /Packet Preflight/);
   assert.equal(preflight.json.command, "packet-preflight");
   assert.equal(typeof preflight.json.ok, "boolean");
   assert.equal(Array.isArray(preflight.json.errors), true);
 
-  const report = runHarnessCli(["validation-report"]);
+  const report = runHarnessCli(["validation-report"], cliRoot);
   assert.equal(report.status, 1);
   assert.match(report.stdout, /Harness Validation Report/);
   assert.equal(report.json.command, "validation-report");
   assert.equal(report.json.report.gateDecision, "hold");
   assert.equal(report.json.report.writeMode, "read-only-bootstrap-pending");
+  assert.equal(fs.existsSync(path.join(process.cwd(), ".harness", "operating_state.sqlite")), false);
 });
 
 function createPreflightRepo() {
@@ -386,9 +388,9 @@ function withStore(dbPath, callback) {
   }
 }
 
-function runHarnessCli(args) {
+function runHarnessCli(args, cwd) {
   const result = spawnSync(process.execPath, [".harness/runtime/state/harness-cli.js", ...args], {
-    cwd: starterRoot,
+    cwd,
     encoding: "utf8"
   });
   assert.equal(result.error, undefined);
