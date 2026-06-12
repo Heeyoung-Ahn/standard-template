@@ -1,4 +1,4 @@
-# Design Workflow
+# Designer Workflow
 
 ## Role
 - `Designer`

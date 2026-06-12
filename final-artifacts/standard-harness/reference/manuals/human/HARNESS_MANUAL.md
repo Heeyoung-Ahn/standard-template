@@ -205,6 +205,7 @@ AI에게는 어디를 먼저 읽어야 하는지, 어떤 문서를 정본으로 
 - `packet`은 이번 일의 경계다.
 - `manual`은 설명서다.
 - 실제 현재 상태는 DB hot-state, latest handoff, packet status, `ACTIVE_CONTEXT`를 먼저 보고, `CURRENT_STATE`와 `TASK_LIST`는 필요할 때만 compatibility/generated view로 함께 본다.
+- starter seed / generated state 경계는 `reference/runtime/STARTER_SEED_AND_GENERATED_STATE.md`를 기준으로 본다. 초기화 전(pre-init) clean payload의 `ACTIVE_CONTEXT.brief.md`는 starter seed read surface이며 live project truth가 아니다. `starter_bootstrap_pending`은 예상 가능한 pre-init hold이고, post-init project state는 `harness:init` 이후 생성되는 runtime output으로 판단한다.
 
 ### 2.2 Operator One-Page Checklist
 
@@ -920,7 +921,6 @@ Goal: fresh standard-template copied starter에서 ACTIVE_CONTEXT.*가 아직 �
 
 대상:
 - AGENTS.md
-- .agents/rules/workspace.md
 - START_HERE.md
 - reference/manuals/human/HARNESS_MANUAL.md
 
@@ -1058,9 +1058,9 @@ Goal: harness:validate pass가 제품 기능 검증이 아니라는 점을 사�
 대상 후보:
 - reference/manuals/human/HARNESS_MANUAL.md
 - .harness/runtime/state/dev05-cli.js status / validation-report summary
-- .agents/workflows/test.md
-- .agents/workflows/review.md
-- .agents/workflows/deploy.md
+- .agents/workflows/tester.md
+- .agents/workflows/reviewer.md
+- .agents/workflows/deployer.md
 
 요구:
 1. "Harness validation pass != product verification pass"를 status, validation-report, deploy readiness 설명에서 상단에 노출한다.
@@ -1140,8 +1140,7 @@ flowchart TD
 | `.agents/artifacts/IMPLEMENTATION_PLAN.md` | 현재/다음 구현 방향, 순서, blocker를 짧게 정리한 계획 정본 | lane 순서나 현재 구현 방향이 필요할 때 |
 | `.agents/artifacts/ACTIVE_PROFILES.md` | 현재 활성 optional profile과 evidence 상태 | profile 적용 여부나 evidence 상태를 확인할 때 |
 | `.agents/artifacts/PROJECT_PROGRESS.md` | release-wide 진행률, lane 상태, 남은 작업 개요 | 현재 릴리스 전체 진행 상황을 빠르게 볼 때 |
-| `AGENTS.md` | Codex/AI 진입 adapter | AI가 repo에 처음 들어왔을 때 |
-| `.agents/rules/workspace.md` | constitutional entry load order와 truth contract | AI 진입 load order나 first-read authority를 확인할 때 |
+| `AGENTS.md` | Codex/AI 진입 계약, load order, truth contract | AI가 repo에 처음 들어왔을 때 |
 | `.agents/rules/HARNESS_OPERATING_CONTRACT.md` | workflow-entry, approval boundary, packet-before-code, baton, role separation | 어떤 문서가 authority인지 헷갈릴 때 |
 | `.agents/rules/agent_behavior.md` | lane 공통 execution behavior contract | state-changing work 전에 행동 규칙을 다시 맞출 때 |
 | `.agents/artifacts/CURRENT_STATE.md` | generated/current compatibility view | fallback, evidence 확인, troubleshooting 시 |
@@ -1177,7 +1176,7 @@ flowchart TD
 | `reference/manuals/ROLE_THREAD_PLAYBOOK.md` | role/thread 시작 가이드 | 새 AI thread를 열 때 |
 | `reference/manuals/AUTOMATION_CATALOG.md` | 자동화 선택 가이드 | 반복 점검을 예약할 때 |
 | `reference/manuals/CLOUD_LOCAL_MERGE_PLAYBOOK.md` | cloud/local 병렬 작업 가이드 | cloud나 별도 worktree 병렬 작업을 쓸 때 |
-| `reference/skills/*` | optional skill packs | active task가 명시적으로 읽을 때만 |
+| `.agents/skills/*` | active skill packs | active task와 매칭될 때만 선택적으로 읽음 |
 
 Optional developer documentation templates are packet-activated starting points only. Do not add `DEVELOPMENT_GUIDE.md`, `API_CONTRACT.md`, `DATABASE_MODEL.md`, `TESTING_GUIDE.md`, or `RUNBOOK.md` to unconditional entry loads, role default reads, starter `README.md`, starter `START_HERE.md`, or Active Context default read sets. BI and budget-management scenario examples in these surfaces are guidance only and do not activate optional profiles or core domain defaults.
 
@@ -1200,31 +1199,31 @@ Evidence는 한 곳에 몰아 쓰지 않는다. 각 surface가 증명하는 범�
 
 | 필요한 일 | 먼저 열 파일 | 필요할 때 추가로 볼 파일 |
 |---|---|---|
-| 지금 무엇을 해야 할지 모름 | `.agents/runtime/ACTIVE_CONTEXT.json`, `.agents/workflows/pm.md` | `.agents/artifacts/CURRENT_STATE.md`, `.agents/artifacts/TASK_LIST.md` |
-| 새 packet을 열어야 함 | `.agents/workflows/plan.md`, `.agents/artifacts/REQUIREMENTS.md` | `reference/packets/PKT-01_WORK_ITEM_PACKET_TEMPLATE.md`, `reference/artifacts/VERIFICATION_SCENARIO_TEMPLATE.md` |
-| 구현을 시작해야 함 | active packet, `.agents/workflows/dev.md` | `.agents/artifacts/ARCHITECTURE_GUIDE.md`, `.agents/artifacts/IMPLEMENTATION_PLAN.md` |
-| 테스트 또는 검증이 필요함 | `.agents/workflows/test.md`, active packet | `reference/artifacts/WALKTHROUGH.md`, `reference/artifacts/VERIFICATION_SCENARIO_TEMPLATE.md` |
-| 리뷰 또는 closeout 판단이 필요함 | `.agents/workflows/review.md`, `reference/artifacts/PACKET_EXIT_QUALITY_GATE.md` | `reference/artifacts/REVIEW_REPORT.md`, applicable design/profile/system docs |
+| 지금 무엇을 해야 할지 모름 | `.agents/runtime/ACTIVE_CONTEXT.json`, `.agents/workflows/project_manager.md` | `.agents/artifacts/CURRENT_STATE.md`, `.agents/artifacts/TASK_LIST.md` |
+| 새 packet을 열어야 함 | `.agents/workflows/planner.md`, `.agents/artifacts/REQUIREMENTS.md` | `reference/packets/PKT-01_WORK_ITEM_PACKET_TEMPLATE.md`, `reference/artifacts/VERIFICATION_SCENARIO_TEMPLATE.md` |
+| 구현을 시작해야 함 | active packet, `.agents/workflows/developer.md` | `.agents/artifacts/ARCHITECTURE_GUIDE.md`, `.agents/artifacts/IMPLEMENTATION_PLAN.md` |
+| 테스트 또는 검증이 필요함 | `.agents/workflows/tester.md`, active packet | `reference/artifacts/WALKTHROUGH.md`, `reference/artifacts/VERIFICATION_SCENARIO_TEMPLATE.md` |
+| 리뷰 또는 closeout 판단이 필요함 | `.agents/workflows/reviewer.md`, `reference/artifacts/PACKET_EXIT_QUALITY_GATE.md` | `reference/artifacts/REVIEW_REPORT.md`, applicable design/profile/system docs |
 | 데이터/DB 영향이 있음 | `.agents/artifacts/DOMAIN_CONTEXT.md` | source schema, migration/reconciliation artifacts |
 | 시스템 경계나 외부 연동 영향이 있음 | `.agents/artifacts/SYSTEM_CONTEXT.md` | `.agents/artifacts/ARCHITECTURE_GUIDE.md`, active packet |
-| 배포, 테스트 환경, cutover가 있음 | `reference/artifacts/DEPLOYMENT_PLAN.md`, `.agents/workflows/deploy.md` | validation, review, rollback evidence |
+| 배포, 테스트 환경, cutover가 있음 | `reference/artifacts/DEPLOYMENT_PLAN.md`, `.agents/workflows/deployer.md` | validation, review, rollback evidence |
 | 왜 이런 결정이 있었는지 봐야 함 | `.agents/artifacts/PROJECT_HISTORY.md` | related planning or packet source |
 | 반복되는 운영 마찰이 있음 | `.agents/artifacts/PREVENTIVE_MEMORY.md` | active packet, review evidence |
-| 하루 시작 또는 마감 정리가 필요함 | `.agents/skills/day_start/SKILL.md`, `.agents/skills/day_wrap_up/SKILL.md`, `.agents/workflows/pm.md` | latest handoff, active packet, validation/review evidence when applicable |
+| 하루 시작 또는 마감 정리가 필요함 | `.agents/skills/day_start/SKILL.md`, `.agents/skills/day_wrap_up/SKILL.md`, `.agents/workflows/project_manager.md` | latest handoff, active packet, validation/review evidence when applicable |
 
 ### 4.4 Workflow Read Matrix
 
 | Workflow | Read first | Conditional reads | Primary output |
 |---|---|---|---|
-| PM | `ACTIVE_CONTEXT.json`, `pm.md` | compatibility views, active packet, preventive memory, daily note only when useful | status brief, next workflow, next first action |
-| Planner | `ACTIVE_CONTEXT.json`, `REQUIREMENTS.md`, `plan.md` | source intake, domain/system context, verification template, starter doc pack | packet draft, approval boundary, route handoff |
-| Developer | `ACTIVE_CONTEXT.json`, active packet, `dev.md` | architecture, implementation plan, system context, verification template | implementation delta, validation evidence, Tester handoff |
-| Tester | `ACTIVE_CONTEXT.json`, active packet, `test.md` | walkthrough, verification template, validation report | tested/untested evidence, defect or Reviewer handoff |
-| Reviewer | `ACTIVE_CONTEXT.json`, active packet, `review.md`, packet exit gate | review report, implementation plan, design/profile/system docs | findings, docs parity judgment, closeout recommendation |
-| Deployer | `ACTIVE_CONTEXT.json`, `DEPLOYMENT_PLAN.md`, `deploy.md` | validation, walkthrough, review, rollback evidence | deploy/cutover evidence and rollback note |
-| Handoff | `ACTIVE_CONTEXT.json`, latest handoff, `handoff.md` | compatibility views and evidence crossing the current gate | structured baton and regenerated re-entry surface |
+| PM | `ACTIVE_CONTEXT.json`, `project_manager.md` | compatibility views, active packet, preventive memory, daily note only when useful | status brief, next workflow, next first action |
+| Planner | `ACTIVE_CONTEXT.json`, `REQUIREMENTS.md`, `planner.md` | source intake, domain/system context, verification template, starter doc pack | packet draft, approval boundary, route handoff |
+| Developer | `ACTIVE_CONTEXT.json`, active packet, `developer.md` | architecture, implementation plan, system context, verification template | implementation delta, validation evidence, Tester handoff |
+| Tester | `ACTIVE_CONTEXT.json`, active packet, `tester.md` | walkthrough, verification template, validation report | tested/untested evidence, defect or Reviewer handoff |
+| Reviewer | `ACTIVE_CONTEXT.json`, active packet, `reviewer.md`, packet exit gate | review report, implementation plan, design/profile/system docs | findings, docs parity judgment, closeout recommendation |
+| Deployer | `ACTIVE_CONTEXT.json`, `DEPLOYMENT_PLAN.md`, `deployer.md` | validation, walkthrough, review, rollback evidence | deploy/cutover evidence and rollback note |
+| Handoff | `ACTIVE_CONTEXT.json`, latest handoff, `handoff_coordinator.md` | compatibility views and evidence crossing the current gate | structured baton and regenerated re-entry surface |
 | Orchestrator | `ACTIVE_CONTEXT.json`, active packet, role workflows | validation, walkthrough, review, packet exit evidence | next route, evidence paths, fix-loop state, closeout package |
-| Documenter | `ACTIVE_CONTEXT.json`, `docu.md` | project history, preventive memory, handoff archive | archive, durable history, version-closeout hygiene |
+| Documenter | `ACTIVE_CONTEXT.json`, `documenter.md` | project history, preventive memory, handoff archive | archive, durable history, version-closeout hygiene |
 
 ### 4.5 조건부 context artifact trigger
 
@@ -1254,10 +1253,10 @@ Orchestrator가 관리하는 loop state는 handoff payload, operational DB, surf
 - `.agents/runtime/*`는 재생성 가능한 파생물이다.
 - runtime schema authority는 `.harness/runtime/state/operating_state.schema.json`이고, `.agents/runtime/operating_state.schema.json`은 starter-shipped compatibility summary다.
 - repo-local `.harness/operating_state.sqlite`는 starter seed가 아니라 generated-only runtime state다. 새 프로젝트에서는 `INIT_STANDARD_HARNESS.cmd` 또는 `npm run harness:init`가 현재 repo 기준으로 새 sqlite state를 만든다.
-- `.agents/skills/*`는 active operational skill surface이고, `reference/skills/*`는 default load order 밖의 optional skill pack이다.
-- optional skill surface는 현재 baseline에서 유지한다. `.agents/skills/*`나 `reference/skills/*`는 concrete maintenance harm이 증명되기 전까지 삭제/통합 대상이 아니다.
+- `.agents/skills/*`는 single active operational skill surface이다.
+- `reference/skills-src/*`는 generated active skill의 template source이며 runtime skill surface가 아니다.
 - `reference/artifacts/SKILL_MARKETPLACE_CATALOG.md` is the compact skill discovery surface. Use it before opening skill bodies, and load only the selected skill body when the active packet, workflow, role task, or user request triggers it.
-- Default context, role briefs, and Planner read sets must not include all skill bodies. New projects receive pointers and selected active skills, not every `.agents/skills/*` or `reference/skills/*` body.
+- Default context, role briefs, and Planner read sets must not include all skill bodies. New projects receive pointers and selected active skills, not every `.agents/skills/*` body.
 - Skill output does not override packet authority, Ready For Code approval, Tester verification, Reviewer closeout, Planner closeout, or product acceptance.
 - `conflict_resolver` is minimum-contract-deferred for real multi-agent, multi-session, branch, queue, or merge collision handling until `OPS-SKILL-01A_CONFLICT_RESOLVER_MINIMUM_CONTRACT` or an equivalent approved packet exists.
 - `reference/*`는 설명, 템플릿, evidence, packet history를 담는 보조 자료다.
@@ -1265,7 +1264,7 @@ Orchestrator가 관리하는 loop state는 handoff payload, operational DB, surf
 - generated surface가 이상하면 generated file을 고치지 말고 정본과 상태를 먼저 맞춘다.
 - starter source는 fresh pre-init 상태를 유지해야 한다. copied starter에 필요한 generated output은 init/context/validation 명령으로 다시 만든다.
 - fresh starter는 `DECISION_LOG.md`, `HANDOFF_ARCHIVE.md`, `REVIEW_REPORT.md`, `WALKTHROUGH.md`, `reference/artifacts/daily/*`를 기본 탑재하지 않을 수 있다. 이 문서들은 첫 review, first handoff archive, daily note가 실제로 필요할 때 프로젝트 안에 생성한다.
-- `reference/artifacts/*`와 `reference/skills/*`에는 profile-dependent 또는 task-conditional 자료가 포함될 수 있으므로, 존재 자체를 active requirement로 해석하지 않는다.
+- `reference/artifacts/*`와 `reference/skills-src/*`에는 profile-dependent 또는 generated-source 자료가 포함될 수 있으므로, 존재 자체를 active requirement로 해석하지 않는다.
 - 설치된 프로젝트에서는 `README.md`, `START_HERE.md`, 현재 repo의 validator 결과를 기준으로 보고, 존재하지 않는 `installer/`, `packaging/`, `standard-template/` maintainer 경로까지 운영자가 따라가지는 않는다.
 
 ### 4.7 Long-Memory Boundary
@@ -1656,7 +1655,7 @@ Next Work:
 무엇을 검증했는지, 무엇을 검증하지 못했는지, 어떤 evidence가 남았는지가 보여야 한다.
 
 [VERIFICATION_SCENARIO_TEMPLATE.md](../artifacts/VERIFICATION_SCENARIO_TEMPLATE.md)는 이때 쓰는 공통 틀이다.
-`plan.md`는 packet의 검증 기준을 잡을 때 이 템플릿을 참조하고, `test.md`는 Tester가 검증 evidence를 남길 때 이 템플릿을 참조한다.
+`planner.md`는 packet의 검증 기준을 잡을 때 이 템플릿을 참조하고, `tester.md`는 Tester가 검증 evidence를 남길 때 이 템플릿을 참조한다.
 
 Tester는 harness mechanic보다 먼저 제품 기능, 요구사항, packet acceptance, applicable security-sensitive behavior를 본다.
 결함이 보여도 직접 고치지 않고 tested scope와 untested scope를 분리해 Developer나 Reviewer가 이어갈 수 있게 남긴다.
@@ -1768,6 +1767,7 @@ cloud에서 오래 걸리는 후보 작업을 돌렸을 때 로컬 정본으로 
 ## 16. CLI 명령 레퍼런스
 
 아래 명령은 설치된 프로젝트 루트에서 사용한다.
+전체 명령 분류는 `reference/commands/COMMAND_TAXONOMY.md`, 호환성 명령 유지/폐기 기준은 `reference/commands/COMPATIBILITY_COMMAND_POLICY.md`를 정본으로 본다.
 
 ### Risk-Adaptive 명령 묶음
 
@@ -2002,7 +2002,7 @@ npm run harness:packet-preflight -- --work-item WORK_ITEM_ID --stage implementat
 4. 오늘 첫 action이 packet 생성인지, packet 구현인지, packet 검증인지, packet closeout인지 판정한다.
 문서 참조: active `reference/packets/*.md`, `.agents/artifacts/REQUIREMENTS.md`, 필요하면 `.agents/artifacts/IMPLEMENTATION_PLAN.md`
 5. route가 불명확하면 구현을 시작하지 않고 `Project Manager` 또는 `Handoff` 관점으로 정리한다.
-문서 참조: `.agents/skills/day_start/SKILL.md`, `.agents/workflows/pm.md`, `.agents/workflows/handoff.md`, `reference/manuals/ROLE_THREAD_PLAYBOOK.md`
+문서 참조: `.agents/skills/day_start/SKILL.md`, `.agents/workflows/project_manager.md`, `.agents/workflows/handoff_coordinator.md`, `reference/manuals/ROLE_THREAD_PLAYBOOK.md`
 
 효율 규칙:
 - `CURRENT_STATE`와 `TASK_LIST`를 매일 기본 입력처럼 읽지 않는다.
@@ -2012,19 +2012,19 @@ npm run harness:packet-preflight -- --work-item WORK_ITEM_ID --stage implementat
 ### 17.2 오늘 플랜 안에서 packet을 열고 닫는 흐름
 
 1. active packet이 없거나 승인 경계가 바뀌었으면 Planner가 오늘 플랜의 첫 일로 packet을 연다.
-문서 참조: `.agents/workflows/plan.md`, `reference/packets/PKT-01_WORK_ITEM_PACKET_TEMPLATE.md`, `.agents/artifacts/REQUIREMENTS.md`, `.agents/artifacts/ARCHITECTURE_GUIDE.md`, 필요하면 `.agents/artifacts/IMPLEMENTATION_PLAN.md`
+문서 참조: `.agents/workflows/planner.md`, `reference/packets/PKT-01_WORK_ITEM_PACKET_TEMPLATE.md`, `.agents/artifacts/REQUIREMENTS.md`, `.agents/artifacts/ARCHITECTURE_GUIDE.md`, 필요하면 `.agents/artifacts/IMPLEMENTATION_PLAN.md`
 2. packet에는 최소 goal, scope, acceptance, approval boundary, verification scenario를 먼저 닫는다.
 문서 참조: `reference/artifacts/VERIFICATION_SCENARIO_TEMPLATE.md`
 3. `Ready For Code`가 닫히기 전에는 Developer로 넘어가지 않는다.
 문서 참조: `.agents/rules/HARNESS_OPERATING_CONTRACT.md`, active packet Quick Decision Header / Verification Manifest
 4. 승인 후 Developer가 packet 범위 안에서만 구현하고 필요한 evidence를 남긴다.
-문서 참조: `.agents/workflows/dev.md`, active packet, `.agents/artifacts/VALIDATION_REPORT.*` when required
+문서 참조: `.agents/workflows/developer.md`, active packet, `.agents/artifacts/VALIDATION_REPORT.*` when required
 5. Tester는 제품 기능, requirements, packet acceptance 기준으로 검증하고 walkthrough가 필요할 때만 생성/갱신한다.
-문서 참조: `.agents/workflows/test.md`, `reference/artifacts/WALKTHROUGH.md`, `reference/artifacts/VERIFICATION_SCENARIO_TEMPLATE.md`
+문서 참조: `.agents/workflows/tester.md`, `reference/artifacts/WALKTHROUGH.md`, `reference/artifacts/VERIFICATION_SCENARIO_TEMPLATE.md`
 6. Reviewer는 packet exit quality gate와 review evidence를 보고 closeout 또는 remediation handoff를 결정한다.
-문서 참조: `.agents/workflows/review.md`, `reference/artifacts/PACKET_EXIT_QUALITY_GATE.md`, `reference/artifacts/REVIEW_REPORT.md`
+문서 참조: `.agents/workflows/reviewer.md`, `reference/artifacts/PACKET_EXIT_QUALITY_GATE.md`, `reference/artifacts/REVIEW_REPORT.md`
 7. route가 바뀌면 Handoff가 baton을 정리하고, packet이 닫히지 않았으면 다음 세션 first action을 packet 기준으로 남긴다.
-문서 참조: `.agents/workflows/handoff.md`, latest handoff, active packet
+문서 참조: `.agents/workflows/handoff_coordinator.md`, latest handoff, active packet
 
 효율 규칙:
 - packet이 하루를 넘겨도 괜찮다. 중요한 것은 packet 상태와 next first action이 명확한 것이다.
@@ -2043,7 +2043,7 @@ npm run harness:packet-preflight -- --work-item WORK_ITEM_ID --stage implementat
 4. human-facing day wrap이 필요하면 `reference/artifacts/daily/*` 또는 active packet / handoff note에 짧은 종료 메모를 남기고, 그 안에 `Technical validation`, `Workflow gate`, active context freshness를 같이 적는다.
 문서 참조: `reference/artifacts/daily/*`, active packet, latest handoff
 5. next owner, next first action, required SSOT, do-not-cross가 분명할 때만 day wrap을 끝낸다.
-문서 참조: `.agents/workflows/handoff.md`, latest handoff, `.agents/runtime/ACTIVE_CONTEXT.*`
+문서 참조: `.agents/workflows/handoff_coordinator.md`, latest handoff, `.agents/runtime/ACTIVE_CONTEXT.*`
 6. 반복 friction이 명확한 trigger/rule/check method로 재사용 가능할 때만 `PREVENTIVE_MEMORY.md`에 남긴다.
 문서 참조: `.agents/artifacts/PREVENTIVE_MEMORY.md`
 7. human-facing 하루 메모가 진짜 필요할 때만 `reference/artifacts/daily/*`를 만든다.

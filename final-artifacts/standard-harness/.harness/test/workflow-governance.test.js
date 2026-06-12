@@ -6,7 +6,7 @@ import path from "node:path";
 
 import { resolveHandoff, runTransition, runValidator, writeValidationReport } from "../runtime/state/dev05-tooling.js";
 import { createOperatingStateStore } from "../runtime/state/operating-state-store.js";
-import { workflowForOwner } from "../runtime/state/workflow-routing.js";
+import { resolveOperatorRequestRouting, workflowForOwner } from "../runtime/state/workflow-routing.js";
 import { createClock, seedStandardRepo, writeOpsPacket, writeStateSurfaces } from "./dev05-test-helpers.js";
 
 test("handoff regenerates CURRENT_STATE route hints from canonical state when live authority is absent", () => {
@@ -40,7 +40,7 @@ test("handoff regenerates CURRENT_STATE route hints from canonical state when li
   assert.equal(handoff.ok, true);
   assert.equal(handoff.resolvedBy, "default_planner");
   assert.equal(handoff.currentStateNextAgent, "Planner");
-  assert.equal(handoff.workflow, ".agents/workflows/plan.md");
+  assert.equal(handoff.workflow, ".agents/workflows/planner.md");
   assert.equal(handoff.workflowDetails?.role, "Planner");
   assert.deepEqual(handoff.workflowDetails?.missingSections, []);
 });
@@ -49,18 +49,66 @@ test("handoff routing rejects ambiguous and substring alias owner values", () =>
   assert.equal(workflowForOwner("developer/tester"), "manual_selection_required");
   assert.equal(workflowForOwner("contest owner"), "manual_selection_required");
   assert.equal(workflowForOwner("npm launcher"), "manual_selection_required");
-  assert.equal(workflowForOwner("Developer"), ".agents/workflows/dev.md");
-  assert.equal(workflowForOwner("Designer resolving the UI evidence contract"), ".agents/workflows/design.md");
-  assert.equal(workflowForOwner("Project Manager coordinating delivery"), ".agents/workflows/pm.md");
-  assert.equal(workflowForOwner("PM"), ".agents/workflows/pm.md");
+  assert.equal(workflowForOwner("Developer"), ".agents/workflows/developer.md");
+  assert.equal(workflowForOwner("Designer resolving the UI evidence contract"), ".agents/workflows/designer.md");
+  assert.equal(workflowForOwner("Project Manager coordinating delivery"), ".agents/workflows/project_manager.md");
+  assert.equal(workflowForOwner("PM"), ".agents/workflows/project_manager.md");
   assert.equal(workflowForOwner("Orchestrator"), ".agents/workflows/orchestrator.md");
   assert.equal(workflowForOwner("delivery orchestrator routing"), ".agents/workflows/orchestrator.md");
-  assert.equal(workflowForOwner("QA verification lane"), ".agents/workflows/test.md");
+  assert.equal(workflowForOwner("QA verification lane"), ".agents/workflows/tester.md");
+});
+
+test("operator role and skill aliases route without implicit subagent spawning", () => {
+  const dayWrap = resolveOperatorRequestRouting("PM agent로 day wrap up skill을 사용해서 오늘 일과를 마무리 해주세요");
+  assert.equal(dayWrap.roleStatus, "resolved");
+  assert.equal(dayWrap.canonicalRole, "project_manager");
+  assert.equal(dayWrap.workflow, ".agents/workflows/project_manager.md");
+  assert.equal(dayWrap.skillStatus, "resolved");
+  assert.equal(dayWrap.canonicalSkill, "day_wrap_up");
+  assert.equal(dayWrap.skill, ".agents/skills/day_wrap_up/SKILL.md");
+  assert.equal(dayWrap.explicitSubagentRequest, false);
+  assert.equal(dayWrap.spawnSubagents, false);
+  assert.match(dayWrap.boundary, /stricter approval, packet, security, and role authority boundary/);
+
+  const pmWorkflow = resolveOperatorRequestRouting("pm workflow");
+  assert.equal(pmWorkflow.workflow, ".agents/workflows/project_manager.md");
+  assert.equal(pmWorkflow.skillStatus, "not_requested");
+
+  const developerAgent = resolveOperatorRequestRouting("developer agent");
+  assert.equal(developerAgent.workflow, ".agents/workflows/developer.md");
+  assert.equal(developerAgent.spawnSubagents, false);
+
+  const devWorkflow = resolveOperatorRequestRouting("dev workflow");
+  assert.equal(devWorkflow.workflow, ".agents/workflows/developer.md");
+  assert.equal(devWorkflow.spawnSubagents, false);
+});
+
+test("explicit subagent wording is required before role aliases can spawn agents", () => {
+  const roleOnly = resolveOperatorRequestRouting("Project Manager agent should prepare the status baton");
+  assert.equal(roleOnly.workflow, ".agents/workflows/project_manager.md");
+  assert.equal(roleOnly.spawnSubagents, false);
+
+  const explicit = resolveOperatorRequestRouting("spawn subagents for developer and reviewer checks");
+  assert.equal(explicit.explicitSubagentRequest, true);
+  assert.equal(explicit.spawnSubagents, true);
+  assert.equal(explicit.workflow, "manual_selection_required");
+});
+
+test("ambiguous role or skill combinations require clarification instead of authority expansion", () => {
+  const ambiguousRole = resolveOperatorRequestRouting("developer reviewer workflow");
+  assert.equal(ambiguousRole.roleStatus, "ambiguous");
+  assert.equal(ambiguousRole.workflow, "manual_selection_required");
+  assert.match(ambiguousRole.boundary, /ambiguous role or skill aliases require clarification/);
+
+  const roleAndSkill = resolveOperatorRequestRouting("Project Manager day-wrap-up skill");
+  assert.equal(roleAndSkill.workflow, ".agents/workflows/project_manager.md");
+  assert.equal(roleAndSkill.skill, ".agents/skills/day_wrap_up/SKILL.md");
+  assert.match(roleAndSkill.boundary, /stricter approval, packet, security, and role authority boundary/);
 });
 
 test("review workflow requires user requirement fulfillment audit and actionable developer feedback", () => {
   const repoRoot = process.cwd();
-  const content = fs.readFileSync(path.join(repoRoot, ".agents", "workflows", "review.md"), "utf8");
+  const content = fs.readFileSync(path.join(repoRoot, ".agents", "workflows", "reviewer.md"), "utf8");
 
   assert.match(content, /user's original requirements|user original requirements/);
   assert.match(content, /approved source artifacts/);
@@ -108,7 +156,7 @@ test("planner fallback blocks mutating work when the route only resolves through
   const handoff = resolveHandoff({ repoRoot, dbPath, outputDir: repoRoot });
   assert.equal(handoff.ok, false);
   assert.equal(handoff.routeStatus, "planner_fallback_blocked");
-  assert.equal(handoff.workflow, ".agents/workflows/plan.md");
+  assert.equal(handoff.workflow, ".agents/workflows/planner.md");
   assert.equal(handoff.workflowDetails?.role, "Planner");
 
   const activeContext = JSON.parse(
@@ -126,7 +174,7 @@ test("planner fallback blocks mutating work when the route only resolves through
     validation.findings.some(
       (finding) =>
         finding.code === "active_context_must_read_missing" &&
-        finding.requiredPath === ".agents/workflows/plan.md"
+        finding.requiredPath === ".agents/workflows/planner.md"
     ),
     false
   );
@@ -168,7 +216,7 @@ test("planner fallback allows non-mutating planning work when the route resolves
   const handoff = resolveHandoff({ repoRoot, dbPath, outputDir: repoRoot });
   assert.equal(handoff.ok, true);
   assert.equal(handoff.routeStatus, "ready");
-  assert.equal(handoff.workflow, ".agents/workflows/plan.md");
+  assert.equal(handoff.workflow, ".agents/workflows/planner.md");
 });
 
 test("transition apply writes compact baton fields into handoff payload and active context", () => {
@@ -229,7 +277,7 @@ test("transition apply writes compact baton fields into handoff payload and acti
   const afterStore = createOperatingStateStore({ dbPath });
   const handoff = afterStore.listRecentHandoffs(1)[0];
   afterStore.close();
-  assert.equal(handoff?.payload?.nextWorkflow, ".agents/workflows/dev.md");
+  assert.equal(handoff?.payload?.nextWorkflow, ".agents/workflows/developer.md");
   assert.equal(typeof handoff?.payload?.approvalBoundary, "string");
   assert.deepEqual(handoff?.payload?.requiredSsot, [packetPath]);
   assert.equal(Array.isArray(handoff?.payload?.doNotCross), true);
@@ -247,7 +295,7 @@ test("transition apply writes compact baton fields into handoff payload and acti
   const activeContext = JSON.parse(
     fs.readFileSync(path.join(repoRoot, ".agents", "runtime", "ACTIVE_CONTEXT.json"), "utf8")
   );
-  assert.equal(activeContext.nextWork.workflow, ".agents/workflows/dev.md");
+  assert.equal(activeContext.nextWork.workflow, ".agents/workflows/developer.md");
   assert.equal(activeContext.nextWork.approvalBoundary, handoff?.payload?.approvalBoundary);
   assert.deepEqual(activeContext.nextWork.requiredSsot, [packetPath]);
   assert.deepEqual(activeContext.nextWork.doNotCross, handoff?.payload?.doNotCross);
@@ -302,9 +350,9 @@ test("planner can route approved delivery to Orchestrator with SSOT and evidence
 
   assert.equal(handoff?.payload?.nextWorkflow, ".agents/workflows/orchestrator.md");
   assert.equal(handoff?.payload?.requiredSsot.includes(".agents/workflows/orchestrator.md"), true);
-  assert.equal(handoff?.payload?.requiredSsot.includes(".agents/workflows/dev.md"), true);
-  assert.equal(handoff?.payload?.requiredSsot.includes(".agents/workflows/test.md"), true);
-  assert.equal(handoff?.payload?.requiredSsot.includes(".agents/workflows/review.md"), true);
+  assert.equal(handoff?.payload?.requiredSsot.includes(".agents/workflows/developer.md"), true);
+  assert.equal(handoff?.payload?.requiredSsot.includes(".agents/workflows/tester.md"), true);
+  assert.equal(handoff?.payload?.requiredSsot.includes(".agents/workflows/reviewer.md"), true);
   assert.equal(handoff?.payload?.doNotCross.includes("No Tester or Reviewer judgment substitution."), true);
   assert.equal(handoff?.payload?.evidencePaths.includes("reference/artifacts/REVIEW_REPORT.md"), true);
 

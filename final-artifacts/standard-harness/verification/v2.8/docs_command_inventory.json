@@ -2,7 +2,7 @@
   "ok": true,
   "schemaVersion": "standard-harness-docs-command-inventory/v2.8",
   "docCount": 39,
-  "commandCount": 265,
+  "commandCount": 269,
   "uniqueScripts": [
     "browser:evidence:audit",
     "browser:evidence:intake",
@@ -124,8 +124,13 @@
     "harness:validation-report"
   ],
   "doc_count": 39,
-  "command_count": 265,
+  "command_count": 269,
   "commands": [
+    {
+      "docPath": "README.md",
+      "command": "npm run harness:init",
+      "script": "harness:init"
+    },
     {
       "docPath": "README.md",
       "command": "npm run harness:init",
@@ -440,6 +445,16 @@
       "docPath": "START_HERE.md",
       "command": "npm run harness:validation-report",
       "script": "harness:validation-report"
+    },
+    {
+      "docPath": "START_HERE.md",
+      "command": "npm run harness:validate",
+      "script": "harness:validate"
+    },
+    {
+      "docPath": "START_HERE.md",
+      "command": "npm run harness:init",
+      "script": "harness:init"
     },
     {
       "docPath": "START_HERE.md",
@@ -1360,6 +1375,11 @@
       "docPath": "reference/manuals/operator/DRIFT_RECOVERY_RUNBOOK.md",
       "command": "npm run harness:packet-preflight",
       "script": "harness:packet-preflight"
+    },
+    {
+      "docPath": "reference/manuals/operator/OPERATOR_QUICKSTART.md",
+      "command": "npm run harness:init",
+      "script": "harness:init"
     },
     {
       "docPath": "reference/manuals/operator/OPERATOR_QUICKSTART.md",

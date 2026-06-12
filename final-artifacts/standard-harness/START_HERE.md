@@ -72,6 +72,8 @@ npm run harness:validation-report
 
 `harness:payload-boundary`는 clean reusable starter payload에 maintainer/root-only 산출물이나 prebuilt runtime state가 섞였는지 확인합니다. 초기화가 끝난 실제 프로젝트에는 sqlite, ACTIVE_CONTEXT, validation report 같은 runtime output이 생길 수 있으므로 clean-payload packaging check와 post-init project check를 같은 의미로 보고하지 않습니다. `harness:validate`, `harness:status`, `harness:context`, `harness:validation-report`는 하네스의 structural/state 상태를 확인합니다. 이것은 product/feature verification pass가 아닙니다.
 
+Starter seed / generated state 경계는 `reference/runtime/STARTER_SEED_AND_GENERATED_STATE.md`를 봅니다. 초기화 전(pre-init) clean payload에서 `ACTIVE_CONTEXT.brief.md`는 starter seed read surface이며 live project truth가 아닙니다. 이때 `npm run harness:validate`가 `starter_bootstrap_pending`을 반환하면 예상 가능한 pre-init hold로 기록하고, post-init project state 확인은 `npm run harness:init` 이후에 수행합니다.
+
 ## 3.1 Starter entrypoints
 
 - `npm run harness:codex-start`로 Codex App 시작 경로를 엽니다.
@@ -79,6 +81,7 @@ npm run harness:validation-report
 - `npm run harness:codex-task`로 작업 단위 실행을 시작합니다.
 - 초기화 profile 입력은 짧은 ID만 사용합니다: `PRF-10`, `PRF-9`, 또는 `PRF-10,PRF-9`. `PRF-10_BI_ANALYTICS_PLATFORM_PROFILE` 같은 파일명은 입력값이 아닙니다.
 - 기존 진단/호환성 명령은 유지됩니다.
+- 전체 명령 분류는 `reference/commands/COMMAND_TAXONOMY.md`를, 호환성 명령 유지/폐기 기준은 `reference/commands/COMPATIBILITY_COMMAND_POLICY.md`를 기준으로 봅니다.
 - maintainer release note는 root repository artifact이며 clean starter payload에는 포함하지 않습니다.
 
 Quick gate는 빠른 lane/browser precheck입니다. packet-aware blocking decision은 `npm run harness:packet-preflight`로 확인합니다.

@@ -1,4 +1,4 @@
-# Handoff Workflow
+# Handoff Coordinator Workflow
 
 ## Role
 - `Handoff`
@@ -67,13 +67,13 @@
   2) latest handoff payload
   3) compatibility `CURRENT_STATE.md` / `TASK_LIST.md` only as fallback route hints
 - Route immediately to the matching workflow and execute its `Must Read SSOT` + `Allowed Actions` steps:
-  - planner / maintainer planning -> `.agents/workflows/plan.md`
+  - planner / maintainer planning -> `.agents/workflows/planner.md`
   - orchestrator / delivery controller -> `.agents/workflows/orchestrator.md`
-  - developer / implementer -> `.agents/workflows/dev.md`
-  - tester / QA -> `.agents/workflows/test.md`
-  - reviewer -> `.agents/workflows/review.md`
-  - deploy / release operator -> `.agents/workflows/deploy.md`
-  - documenter / closeout -> `.agents/workflows/docu.md`
+  - developer / implementer -> `.agents/workflows/developer.md`
+  - tester / QA -> `.agents/workflows/tester.md`
+  - reviewer -> `.agents/workflows/reviewer.md`
+  - deploy / release operator -> `.agents/workflows/deployer.md`
+  - documenter / closeout -> `.agents/workflows/documenter.md`
 - If role signals conflict, prioritize the first open `Active Tasks` owner over generic wording.
 
 ## Handoff Rules

@@ -1,4 +1,4 @@
-# Dev Workflow
+# Developer Workflow
 
 ## Role
 - `Developer`

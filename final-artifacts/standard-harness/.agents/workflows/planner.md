@@ -1,4 +1,4 @@
-# Plan Workflow
+# Planner Workflow
 
 ## Role
 - `Planner`

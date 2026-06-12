@@ -12,7 +12,7 @@ function readText(relativePath) {
 
 test("epic/story decomposition skill ships in the starter with conditional Planner discoverability", () => {
   const skill = readText(".agents/skills/epic_story_decompose/SKILL.md");
-  const planWorkflow = readText(".agents/workflows/plan.md");
+  const planWorkflow = readText(".agents/workflows/planner.md");
 
   for (const marker of [
     "# Epic Story Decompose",

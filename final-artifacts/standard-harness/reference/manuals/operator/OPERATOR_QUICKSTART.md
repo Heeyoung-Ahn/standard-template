@@ -2,6 +2,10 @@
 
 Use this compact sequence after copying the starter into a new project.
 
+Use `reference/commands/COMMAND_TAXONOMY.md` for the canonical command grouping and `reference/commands/COMPATIBILITY_COMMAND_POLICY.md` for compatibility command retention or deprecation rules.
+
+Use `reference/runtime/STARTER_SEED_AND_GENERATED_STATE.md` for the starter seed / generated state boundary. In pre-init clean payload state, `ACTIVE_CONTEXT.brief.md` is a starter seed read surface, not live project truth. `starter_bootstrap_pending` from validation is an expected pre-init hold. post-init project state begins after `npm run harness:init` creates project-local runtime output.
+
 ```bash
 npm run harness:validate
 npm run harness:init

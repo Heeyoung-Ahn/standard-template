@@ -12,7 +12,7 @@ function copyMinimalRepo() {
   fs.mkdirSync(path.join(dir, ".codex-plugin"), { recursive: true });
   fs.mkdirSync(path.join(dir, ".agents", "ssot"), { recursive: true });
   fs.mkdirSync(path.join(dir, "reference", "reviewer-profiles"), { recursive: true });
-  fs.writeFileSync(path.join(dir, ".codex-plugin", "plugin.json"), JSON.stringify({ name: "standard-harness", version: "2.7.0", description: "x", skills: "./reference/skills/", interface: { category: "Coding", capabilities: ["Interactive", "Read", "Write"], defaultPrompt: ["x"] } }), "utf8");
+  fs.writeFileSync(path.join(dir, ".codex-plugin", "plugin.json"), JSON.stringify({ name: "standard-harness", version: "2.7.0", description: "x", skills: "./.agents/skills/", interface: { category: "Coding", capabilities: ["Interactive", "Read", "Write"], defaultPrompt: ["x"] } }), "utf8");
   fs.writeFileSync(path.join(dir, ".agents", "ssot", "AI_OPERATING_CONTRACT.md"), "# ssot\n", "utf8");
   fs.writeFileSync(path.join(dir, "reference", "reviewer-profiles", "REVIEWER_PROFILE_INDEX.json"), JSON.stringify({ default_reviewers: ["correctness"], lane_reviewers: { standard: ["correctness"] }, profile_reviewers: {} }), "utf8");
   fs.writeFileSync(path.join(dir, "reference", "reviewer-profiles", "correctness.md"), "# Correctness\n", "utf8");

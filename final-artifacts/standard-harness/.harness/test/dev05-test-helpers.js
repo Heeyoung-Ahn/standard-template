@@ -164,19 +164,19 @@ export function createClock(startIso) {
 function writeWorkflowContractFixtures(repoRoot) {
   const fixtures = [
     {
-      fileName: "deploy.md",
+      fileName: "deployer.md",
       title: "Deploy Workflow",
       role: "Deployer",
       mustRead: ["`.agents/artifacts/CURRENT_STATE.md`", "`.agents/artifacts/TASK_LIST.md`"]
     },
     {
-      fileName: "design.md",
+      fileName: "designer.md",
       title: "Design Workflow",
       role: "Designer",
       mustRead: ["`.agents/artifacts/CURRENT_STATE.md`", "`reference/artifacts/UI_DESIGN.md`"]
     },
     {
-      fileName: "dev.md",
+      fileName: "developer.md",
       title: "Developer Workflow",
       role: "Developer",
       mustRead: [
@@ -186,13 +186,13 @@ function writeWorkflowContractFixtures(repoRoot) {
       ]
     },
     {
-      fileName: "docu.md",
+      fileName: "documenter.md",
       title: "Documentation Workflow",
       role: "Documenter",
       mustRead: ["`.agents/artifacts/CURRENT_STATE.md`", "`.agents/artifacts/PROJECT_PROGRESS.md`"]
     },
     {
-      fileName: "handoff.md",
+      fileName: "handoff_coordinator.md",
       title: "Handoff Workflow",
       role: "Handoff Router",
       mustRead: ["`.agents/artifacts/CURRENT_STATE.md`", "`.agents/artifacts/TASK_LIST.md`"]
@@ -209,7 +209,7 @@ function writeWorkflowContractFixtures(repoRoot) {
       ]
     },
     {
-      fileName: "pm.md",
+      fileName: "project_manager.md",
       title: "Project Manager Workflow",
       role: "Project Manager",
       mustRead: [
@@ -219,7 +219,7 @@ function writeWorkflowContractFixtures(repoRoot) {
       ]
     },
     {
-      fileName: "plan.md",
+      fileName: "planner.md",
       title: "Plan Workflow",
       role: "Planner",
       mustRead: [
@@ -229,7 +229,7 @@ function writeWorkflowContractFixtures(repoRoot) {
       ]
     },
     {
-      fileName: "review.md",
+      fileName: "reviewer.md",
       title: "Review Workflow",
       role: "Reviewer",
       mustRead: [
@@ -240,7 +240,7 @@ function writeWorkflowContractFixtures(repoRoot) {
       ]
     },
     {
-      fileName: "test.md",
+      fileName: "tester.md",
       title: "Test Workflow",
       role: "Tester",
       mustRead: [

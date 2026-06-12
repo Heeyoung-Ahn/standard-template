@@ -2,6 +2,8 @@
 
 Use this runbook when validation reports generated-doc drift, ACTIVE_CONTEXT staleness, branch-switch drift, or merge conflict residue.
 
+For starter seed versus generated runtime output terminology, use `reference/runtime/STARTER_SEED_AND_GENERATED_STATE.md`. In pre-init clean payload state, `ACTIVE_CONTEXT.brief.md` is a starter seed read surface and not live project truth. `starter_bootstrap_pending` is an expected pre-init hold; post-init project state starts only after initialization creates project-local runtime output.
+
 ## Ordered recovery
 
 1. Stop implementation or closeout claims.

@@ -55,15 +55,29 @@ test("starter docs document copied-starter smoke and SQLite warning disposition"
   }
 });
 
-test("starter workspace entry contract has fresh-starter Active Context fallback", () => {
-  const contract = readText(".agents/rules/workspace.md");
+test("starter AGENTS entry contract has fresh-starter Active Context fallback", () => {
+  const contract = readText("AGENTS.md");
 
   assert.match(contract, /ACTIVE_CONTEXT\.json` when present/);
-  assert.match(contract, /fresh copied starter/);
+  assert.match(contract, /Fresh copied starter fallback/);
   assert.match(contract, /START_HERE\.md/);
-  assert.match(contract, /harness:init` or `harness:context/);
-  assert.match(contract, /missing `ACTIVE_CONTEXT\.\*` or `VALIDATION_REPORT\.\*` before init\/context generation is expected/);
-  assert.match(contract, /not a failed starter state/);
+  assert.match(contract, /harness:init/);
+  assert.match(contract, /harness:context/);
+  assert.match(contract, /generated `ACTIVE_CONTEXT\.\*` or `VALIDATION_REPORT\.\*` files are missing/);
+  assert.match(contract, /not treat missing generated runtime state in a fresh starter as product failure/);
+});
+
+test("starter AGENTS entry contract defines guarded active skill invocation", () => {
+  const contract = readText("AGENTS.md");
+
+  assert.match(contract, /## Skill Invocation/);
+  assert.match(contract, /`\.agents\/skills\/\*\/SKILL\.md` is the single active skill source for Codex/);
+  assert.match(contract, /Before substantive work, search `\.agents\/skills`/);
+  assert.match(contract, /Load only the matching skill body needed for the task/);
+  assert.match(contract, /approval, security, and packet boundaries/);
+  assert.match(contract, /If the requested skill name or alias is ambiguous, ask for clarification or decline the skill route/);
+  assert.match(contract, /`reference\/skills-src\/\*` is a generation source/);
+  assert.doesNotMatch(contract, /reference\/skills\/\*/);
 });
 
 test("starter docs keep manual authority and short entry pointers", () => {
@@ -296,7 +310,7 @@ test("starter first-packet and preflight guidance documents strict literals and 
 });
 
 test("starter planner packet challenge loop is documented across planner, manual, and packet template", () => {
-  const workflow = readText(".agents/workflows/plan.md");
+  const workflow = readText(".agents/workflows/planner.md");
   assert.match(workflow, /Planner Packet Challenge Loop/);
   assert.match(workflow, /adversarial_review\/SKILL\.md/);
   assert.match(workflow, /parent objective/);
@@ -319,7 +333,7 @@ test("starter planner packet challenge loop is documented across planner, manual
   assert.match(packetTemplate, /No self-approval claim/);
 
   for (const surfacePath of [
-    ".agents/workflows/review.md",
+    ".agents/workflows/reviewer.md",
     "reference/artifacts/PACKET_EXIT_QUALITY_GATE.md",
     ".agents/artifacts/SYSTEM_CONTEXT.md"
   ]) {
@@ -470,7 +484,8 @@ test("starter skill marketplace catalog preserves compact discovery and authorit
   assert.match(catalog, /Default context must not include all skill bodies/);
   assert.match(catalog, /New projects receive pointers and selected active skills/);
   assert.match(catalog, /Load a skill body only when the active packet, workflow, role task, or user request explicitly triggers that skill/);
-  assert.match(catalog, /optional skill pack library and remains fallback-only by default/);
+  assert.match(catalog, /\.agents\/skills\/\*` is the single active skill surface/);
+  assert.match(catalog, /reference\/skills-src\/\*` is a generation source/);
   assert.match(catalog, /Skill output does not override packet authority, Ready For Code approval, Tester verification, Reviewer closeout, Planner closeout, or product acceptance/);
   assert.match(catalog, /Onboarding\/setup skills are explicit and versioned/);
   assert.match(catalog, /adversarial_review\/SKILL\.md/);
@@ -483,13 +498,20 @@ test("starter skill marketplace catalog preserves compact discovery and authorit
   assert.match(catalog, /day_wrap_up\/SKILL\.md/);
   assert.match(catalog, /version_closeout\/SKILL\.md/);
   assert.match(catalog, /conflict_resolver\/SKILL\.md/);
+  assert.match(catalog, /dependency_audit\/SKILL\.md/);
+  assert.match(catalog, /feature-artifact-sync\/SKILL\.md/);
+  assert.match(catalog, /frontend_design\/SKILL\.md/);
+  assert.match(catalog, /general_publish\/SKILL\.md/);
+  assert.match(catalog, /github_deploy\/SKILL\.md/);
+  assert.match(catalog, /operating-common-rollout\/SKILL\.md/);
   assert.match(catalog, /Minimum-contract-deferred/);
   assert.match(catalog, /OPS-SKILL-01A_CONFLICT_RESOLVER_MINIMUM_CONTRACT/);
   assert.doesNotMatch(catalog, /read all `.agents\/skills\/\*` by default/i);
+  assert.doesNotMatch(catalog, /reference\/skills\/[^s]/);
   assert.doesNotMatch(catalog, /conflict_resolver[^.\n]*(resolves|handles)[^.\n]*(multi-agent|multi-session|branch|queue)/i);
 
   for (const surfacePath of [
-    ".agents/workflows/plan.md",
+    ".agents/workflows/planner.md",
     ".agents/artifacts/SYSTEM_CONTEXT.md",
     "reference/manuals/human/HARNESS_MANUAL.md"
   ]) {
@@ -503,4 +525,82 @@ test("starter skill marketplace catalog preserves compact discovery and authorit
     assert.match(surface, /minimum-contract-deferred|OPS-SKILL-01A_CONFLICT_RESOLVER_MINIMUM_CONTRACT/);
     assert.doesNotMatch(surface, /read all `.agents\/skills\/\*` by default/i);
   }
+});
+
+test("starter command taxonomy classifies every package script once", () => {
+  const taxonomy = readText("reference/commands/COMMAND_TAXONOMY.md");
+  const policy = readText("reference/commands/COMPATIBILITY_COMMAND_POLICY.md");
+  const packageJson = JSON.parse(readText("package.json"));
+  const scripts = Object.keys(packageJson.scripts).sort();
+  const requiredGroups = [
+    "core starter lifecycle",
+    "Codex workflow",
+    "evidence/review",
+    "security/risk gates",
+    "learning/operator diagnostics",
+    "compatibility namespaces",
+    "maintenance/internal"
+  ];
+
+  for (const group of requiredGroups) {
+    assert.match(taxonomy, new RegExp(`### ${escapeRegExp(group)}`));
+  }
+
+  const rows = [...taxonomy.matchAll(/^\|\s*`([^`]+)`\s*\|\s*([^|]+?)\s*\|/gm)]
+    .map((match) => ({ script: match[1], group: match[2].trim() }))
+    .filter((row) => scripts.includes(row.script));
+  const classified = rows.map((row) => row.script).sort();
+  const duplicates = classified.filter((script, index) => classified.indexOf(script) !== index);
+
+  assert.deepEqual(duplicates, [], "scripts must not be classified more than once");
+  assert.deepEqual(classified, scripts, "taxonomy must classify every package.json script exactly once");
+  for (const row of rows) {
+    assert.ok(requiredGroups.includes(row.group), `unexpected command group for ${row.script}: ${row.group}`);
+  }
+
+  for (const namespace of ["harness:v23", "harness:v24", "harness:v25", "harness:v26", "harness:v27", "harness:v28"]) {
+    assert.match(policy, new RegExp(escapeRegExp(namespace)));
+  }
+  assert.match(policy, /separate approved deprecation packet/);
+
+  for (const surfacePath of [
+    "README.md",
+    "START_HERE.md",
+    "reference/manuals/operator/OPERATOR_QUICKSTART.md",
+    "reference/manuals/human/HARNESS_MANUAL.md"
+  ]) {
+    const surface = readText(surfacePath);
+    assert.match(surface, /reference\/commands\/COMMAND_TAXONOMY\.md/);
+    assert.match(surface, /reference\/commands\/COMPATIBILITY_COMMAND_POLICY\.md/);
+  }
+});
+
+test("starter seed and generated runtime state semantics are documented", () => {
+  const semantics = readText("reference/runtime/STARTER_SEED_AND_GENERATED_STATE.md");
+  const readme = readText("README.md");
+  const startHere = readText("START_HERE.md");
+  const quickstart = readText("reference/manuals/operator/OPERATOR_QUICKSTART.md");
+  const driftRecovery = readText("reference/manuals/operator/DRIFT_RECOVERY_RUNBOOK.md");
+  const manual = readHumanManual();
+
+  for (const term of [
+    "starter seed",
+    "read surface",
+    "generated runtime output",
+    "post-init project state",
+    "starter_bootstrap_pending",
+    "ACTIVE_CONTEXT.brief.md"
+  ]) {
+    assert.match(semantics, new RegExp(escapeRegExp(term)));
+  }
+
+  for (const surface of [readme, startHere, quickstart, driftRecovery, manual]) {
+    assert.match(surface, /STARTER_SEED_AND_GENERATED_STATE\.md/);
+    assert.match(surface, /starter_bootstrap_pending/);
+    assert.match(surface, /pre-init|초기화 전/);
+    assert.match(surface, /post-init|초기화 후/);
+  }
+
+  assert.match(semantics, /not live project truth/i);
+  assert.match(semantics, /do not edit generated runtime output as source authority/i);
 });

@@ -13,7 +13,7 @@ function readText(relativePath) {
 test("forensic investigation skill ships with bounded starter discoverability", () => {
   const skill = readText(".agents/skills/forensic_investigation/SKILL.md");
   const template = readText("reference/artifacts/investigations/CASE_FILE_TEMPLATE.md");
-  const reviewWorkflow = readText(".agents/workflows/review.md");
+  const reviewWorkflow = readText(".agents/workflows/reviewer.md");
 
   for (const marker of [
     "# Forensic Investigation",

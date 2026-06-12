@@ -64,7 +64,7 @@ BI/analytics-heavy project note:
 Developer documentation note:
 - The optional developer documentation templates below are packet-activated starting points, not mandatory starter reads.
 - Use them only when an approved packet `Development Documentation Impact` block names the matching docs impact and required doc path.
-- Do not add these templates to `AGENTS.md`, `.agents/rules/workspace.md`, starter `README.md`, starter `START_HERE.md`, role default reads, Active Context default read sets, or unconditional entry loads.
+- Do not add these templates to `AGENTS.md`, starter `README.md`, starter `START_HERE.md`, role default reads, Active Context default read sets, or unconditional entry loads.
 - BI and budget-management examples remain scenario guidance only. They do not activate `PRF-10`, `PRF-01`, `PRF-02`, `PRF-05`, `PRF-06`, `PRF-09`, or any optional profile by themselves.
 
 | Template | Path | Activate only when |

@@ -14,8 +14,8 @@ test("retrospective skill ships in the starter with Planner closeout trigger", (
   const skill = readText(".agents/skills/retrospective/SKILL.md");
   const dayWrap = readText(".agents/skills/day_wrap_up/SKILL.md");
   const dayStart = readText(".agents/skills/day_start/SKILL.md");
-  const planWorkflow = readText(".agents/workflows/plan.md");
-  const pmWorkflow = readText(".agents/workflows/pm.md");
+  const planWorkflow = readText(".agents/workflows/planner.md");
+  const pmWorkflow = readText(".agents/workflows/project_manager.md");
 
   for (const marker of [
     "# Retrospective",
@@ -83,7 +83,7 @@ test("retrospective skill ships in the starter with Planner closeout trigger", (
   assert.match(pmWorkflow, /Use `\.agents\/skills\/day_start\/SKILL\.md`/);
   assert.match(pmWorkflow, /Use `\.agents\/skills\/day_wrap_up\/SKILL\.md`/);
   assert.doesNotMatch(pmWorkflow, /retrospective/);
-  assert.doesNotMatch(readText(".agents/workflows/review.md"), /retrospective/);
+  assert.doesNotMatch(readText(".agents/workflows/reviewer.md"), /retrospective/);
   assert.doesNotMatch(readText(".agents/workflows/orchestrator.md"), /retrospective/);
 });
 

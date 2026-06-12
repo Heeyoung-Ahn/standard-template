@@ -68,16 +68,16 @@ const RISK_CLASS_ORDER = {
 };
 const ROUTE_CLASS_VALUES = new Set(["fast-path", "packet-path", "strict-path"]);
 const WORKFLOW_CONTRACT_PATHS = [
-  ".agents/workflows/deploy.md",
-  ".agents/workflows/design.md",
-  ".agents/workflows/dev.md",
-  ".agents/workflows/docu.md",
-  ".agents/workflows/handoff.md",
+  ".agents/workflows/deployer.md",
+  ".agents/workflows/designer.md",
+  ".agents/workflows/developer.md",
+  ".agents/workflows/documenter.md",
+  ".agents/workflows/handoff_coordinator.md",
   ".agents/workflows/orchestrator.md",
-  ".agents/workflows/pm.md",
-  ".agents/workflows/plan.md",
-  ".agents/workflows/review.md",
-  ".agents/workflows/test.md"
+  ".agents/workflows/project_manager.md",
+  ".agents/workflows/planner.md",
+  ".agents/workflows/reviewer.md",
+  ".agents/workflows/tester.md"
 ];
 const AGENT_BEHAVIOR_GUIDE_PATH = ".agents/rules/agent_behavior.md";
 const AGENT_BEHAVIOR_SKILL_PATHS = [
@@ -816,7 +816,10 @@ function validateHarnessOwnedPaths(repoRoot, findings) {
   }
 
   const requiredPaths = [
+    ".harness/runtime/state/harness-cli.js",
     ".harness/runtime/state/dev05-cli.js",
+    ".harness/runtime/state/cli-dispatch-table.js",
+    ".harness/runtime/state/cli-help.js",
     ".harness/runtime/state/drift-validator.js",
     GATE_PROFILE_CONTRACT_PATH,
     ".harness/runtime/state/active-context.js",
@@ -1396,13 +1399,15 @@ function validateStarterSync(repoRoot, findings) {
 
   const syncPaths = [
     "AGENTS.md",
-    ".agents/rules/workspace.md",
     ".agents/rules/HARNESS_OPERATING_CONTRACT.md",
     AGENT_BEHAVIOR_GUIDE_PATH,
     ...AGENT_BEHAVIOR_SKILL_PATHS,
     RUNTIME_SCHEMA_COMPATIBILITY_PATH,
     ".agents/scripts/init-project.js",
     ".harness/runtime/state/active-context.js",
+    ".harness/runtime/state/harness-cli.js",
+    ".harness/runtime/state/cli-dispatch-table.js",
+    ".harness/runtime/state/cli-help.js",
     ".harness/runtime/state/closeout-decision.js",
     ".harness/runtime/state/dev05-cli.js",
     ".harness/runtime/state/dev05-tooling.js",

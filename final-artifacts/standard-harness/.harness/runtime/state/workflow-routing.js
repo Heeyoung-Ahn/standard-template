@@ -21,18 +21,31 @@ export const WORKFLOW_CONTRACT_SECTIONS = [
 ];
 
 const HANDOFF_WORKFLOW_ROUTES = [
-  { workflow: ".agents/workflows/orchestrator.md", aliases: ["orchestrator", "orchestration", "delivery orchestrator", "delivery controller", "workflow orchestrator", "오케스트레이터", "오케스트레이션"] },
-  { workflow: ".agents/workflows/pm.md", aliases: ["pm", "project manager", "project management", "program manager", "프로젝트 매니저", "프로젝트 관리", "프로젝트관리"] },
-  { workflow: ".agents/workflows/test.md", aliases: ["tester", "qa", "test", "테스터", "테스트"] },
-  { workflow: ".agents/workflows/dev.md", aliases: ["developer", "implementer", "dev", "coder", "개발자", "구현"] },
-  { workflow: ".agents/workflows/design.md", aliases: ["designer", "design", "ux", "ui", "디자이너", "디자인"] },
-  { workflow: ".agents/workflows/review.md", aliases: ["reviewer", "review", "리뷰어", "리뷰"] },
-  { workflow: ".agents/workflows/deploy.md", aliases: ["deploy", "release", "operator", "배포", "릴리즈"] },
-  { workflow: ".agents/workflows/docu.md", aliases: ["documenter", "doc", "closeout", "문서", "정리"] },
-  { workflow: ".agents/workflows/handoff.md", aliases: ["handoff", "router", "handover", "인계"] },
-  { workflow: ".agents/workflows/plan.md", aliases: ["planner", "maintainer", "planning", "기획", "유지보수"] }
+  { canonicalRole: "orchestrator", workflow: ".agents/workflows/orchestrator.md", aliases: ["orchestrator", "orchestration", "delivery orchestrator", "delivery controller", "workflow orchestrator", "오케스트레이터", "오케스트레이션"] },
+  { canonicalRole: "project_manager", workflow: ".agents/workflows/project_manager.md", aliases: ["pm", "project manager", "project management", "program manager", "프로젝트 매니저", "프로젝트 관리", "프로젝트관리"] },
+  { canonicalRole: "tester", workflow: ".agents/workflows/tester.md", aliases: ["tester", "qa", "test", "테스터", "테스트"] },
+  { canonicalRole: "developer", workflow: ".agents/workflows/developer.md", aliases: ["developer", "implementer", "dev", "coder", "개발자", "구현"] },
+  { canonicalRole: "designer", workflow: ".agents/workflows/designer.md", aliases: ["designer", "design", "ux", "ui", "디자이너", "디자인"] },
+  { canonicalRole: "reviewer", workflow: ".agents/workflows/reviewer.md", aliases: ["reviewer", "review", "리뷰어", "리뷰"] },
+  { canonicalRole: "deployer", workflow: ".agents/workflows/deployer.md", aliases: ["deployer", "deploy", "release", "release operator", "operator", "배포", "릴리즈"] },
+  { canonicalRole: "documenter", workflow: ".agents/workflows/documenter.md", aliases: ["documenter", "documentation", "doc", "closeout", "문서", "정리"] },
+  { canonicalRole: "handoff_coordinator", workflow: ".agents/workflows/handoff_coordinator.md", aliases: ["handoff coordinator", "handoff", "router", "handover", "인계"] },
+  { canonicalRole: "planner", workflow: ".agents/workflows/planner.md", aliases: ["planner", "maintainer", "planning", "기획", "유지보수"] }
 ];
-const PLANNER_WORKFLOW = ".agents/workflows/plan.md";
+const PLANNER_WORKFLOW = ".agents/workflows/planner.md";
+
+const SKILL_ROUTES = [
+  { skill: ".agents/skills/day_wrap_up/SKILL.md", canonicalSkill: "day_wrap_up", aliases: ["day wrap up", "day-wrap-up", "day_wrap_up", "wrap up", "wrap-up", "day close", "day closing", "오늘 일과", "일과 마무리", "마무리"] },
+  { skill: ".agents/skills/day_start/SKILL.md", canonicalSkill: "day_start", aliases: ["day start", "day-start", "day_start", "start day", "session start", "하루 시작", "업무 시작"] },
+  { skill: ".agents/skills/requirements_deep_interview/SKILL.md", canonicalSkill: "requirements_deep_interview", aliases: ["requirements deep interview", "requirements interview", "deep interview", "요구사항 인터뷰"] },
+  { skill: ".agents/skills/architecture_design/SKILL.md", canonicalSkill: "architecture_design", aliases: ["architecture design", "architecture", "architecture guide", "아키텍처"] },
+  { skill: ".agents/skills/adversarial_review/SKILL.md", canonicalSkill: "adversarial_review", aliases: ["adversarial review", "challenge review", "packet challenge"] },
+  { skill: ".agents/skills/code_review_checklist/SKILL.md", canonicalSkill: "code_review_checklist", aliases: ["code review checklist", "review checklist"] },
+  { skill: ".agents/skills/dependency_audit/SKILL.md", canonicalSkill: "dependency_audit", aliases: ["dependency audit", "dependency review", "supply chain"] },
+  { skill: ".agents/skills/frontend_design/SKILL.md", canonicalSkill: "frontend_design", aliases: ["frontend design", "ui design", "ux design"] },
+  { skill: ".agents/skills/github_deploy/SKILL.md", canonicalSkill: "github_deploy", aliases: ["github deploy", "github deployment", "github actions"] },
+  { skill: ".agents/skills/general_publish/SKILL.md", canonicalSkill: "general_publish", aliases: ["general publish", "publish", "release readiness"] }
+];
 
 export function prioritizeOpenWorkItems(workItems = [], { repoRoot = null } = {}) {
   const lifecycleHints = repoRoot ? readCanonicalTaskLifecycleHints({ repoRoot }) : null;
@@ -76,6 +89,30 @@ export function workflowForOwner(owner) {
   }
 
   return matchingRoutes[0].workflow;
+}
+
+export function resolveOperatorRequestRouting(request) {
+  const normalized = normalizeOwnerText(request);
+  const roleMatches = matchingWorkflowRoutesForOwner(request);
+  const skillMatches = matchingSkillRoutesForRequest(request);
+  const explicitSubagentRequest = hasExplicitSubagentRequest(normalized);
+  const roleStatus = roleMatches.length === 1 ? "resolved" : roleMatches.length > 1 ? "ambiguous" : "not_requested";
+  const skillStatus = skillMatches.length === 1 ? "resolved" : skillMatches.length > 1 ? "ambiguous" : "not_requested";
+
+  return {
+    roleStatus,
+    canonicalRole: roleStatus === "resolved" ? roleMatches[0].canonicalRole : null,
+    workflow: roleStatus === "resolved" ? roleMatches[0].workflow : roleStatus === "ambiguous" ? "manual_selection_required" : null,
+    skillStatus,
+    canonicalSkill: skillStatus === "resolved" ? skillMatches[0].canonicalSkill : null,
+    skill: skillStatus === "resolved" ? skillMatches[0].skill : skillStatus === "ambiguous" ? "manual_selection_required" : null,
+    explicitSubagentRequest,
+    spawnSubagents: explicitSubagentRequest,
+    boundary:
+      roleStatus === "resolved" && skillStatus === "resolved"
+        ? "Use the resolved role contract and matching skill together; the stricter approval, packet, security, and role authority boundary applies."
+        : "Use only resolved contracts; ambiguous role or skill aliases require clarification before action."
+  };
 }
 
 export function resolveHandoffExecution({
@@ -194,6 +231,24 @@ function matchingWorkflowRoutesForOwner(owner) {
   return HANDOFF_WORKFLOW_ROUTES.filter((candidate) =>
     candidate.aliases.some((alias) => aliasMatchesOwner(normalized, alias))
   );
+}
+
+function matchingSkillRoutesForRequest(request) {
+  const normalized = normalizeOwnerText(request);
+  if (!normalized) {
+    return [];
+  }
+
+  return SKILL_ROUTES.filter((candidate) =>
+    candidate.aliases.some((alias) => aliasMatchesOwner(normalized, alias))
+  );
+}
+
+function hasExplicitSubagentRequest(normalizedText) {
+  if (!normalizedText) {
+    return false;
+  }
+  return /\bsubagents?\b|\bparallel agents?\b|\bspawn agents?\b|서브\s*에이전트|병렬\s*에이전트/.test(normalizedText);
 }
 
 export function resolveCurrentStateNextAgent({ repoRoot = process.cwd() } = {}) {

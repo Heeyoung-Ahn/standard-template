@@ -24,7 +24,7 @@ At project kickoff, most people only need:
 - `reports/`: optional review or transfer report material that can be created later when a task needs it
 - `mockups/`: optional visual review assets that can be created later when a task needs them
 - `legacy/`: optional archive area for old or superseded reference material
-- `skills/`: optional skill packs; unlike `.agents/skills/*`, these are not active operational instructions unless the current task explicitly loads them
+- `skills-src/`: templates for generated active skills under `.agents/skills/*`; this is not a runtime skill surface
 
 ## Rule
 

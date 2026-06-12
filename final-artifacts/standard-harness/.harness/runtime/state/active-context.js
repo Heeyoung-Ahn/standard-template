@@ -389,7 +389,7 @@ export function renderActiveContextMarkdown(context) {
     "## 시작 계약",
     `- 첫 AI 재진입 읽기: ${context.reentryContract.firstRead}`,
     `- 사람 확인용 보조 문서: ${context.reentryContract.fallbackHumanView}`,
-    "- 복구 명령: node .harness/runtime/state/dev05-cli.js context --repair",
+    "- 복구 명령: node .harness/runtime/state/harness-cli.js context --repair",
     `- 다음 workflow: ${context.nextWork.workflow ?? "수동 선택 필요"}`,
     task
       ? `- 선택된 lane: ${task.workItemId} / ${task.status} / 담당 ${task.owner ?? "미지정"}${renderOperatorMarkdownSuffix(task)}`

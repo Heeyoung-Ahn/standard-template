@@ -13,7 +13,7 @@ function readText(relativePath) {
 test("requirements authoring guidance ships in the starter with conditional Planner discoverability", () => {
   const skill = readText(".agents/skills/requirements_deep_interview/SKILL.md");
   const guide = readText("reference/manuals/REQUIREMENTS_AUTHORING_GUIDE.md");
-  const planWorkflow = readText(".agents/workflows/plan.md");
+  const planWorkflow = readText(".agents/workflows/planner.md");
 
   for (const marker of [
     "# Requirements Deep Interview",

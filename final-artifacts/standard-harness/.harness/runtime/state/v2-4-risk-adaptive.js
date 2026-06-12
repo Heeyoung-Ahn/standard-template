@@ -949,7 +949,7 @@ export function auditV24Policies({ repoRoot = process.cwd(), includeAllMarkdown 
 export function buildCodexAdapterManifest({ options = {} } = {}) {
   const pluginManifestPath = options.pluginManifestPath ?? ".codex-plugin/plugin.json";
   const agentsPath = options.agentsPath ?? "AGENTS.md";
-  const skillsPath = options.skillsPath ?? "reference/skills";
+  const skillsPath = options.skillsPath ?? ".agents/skills";
   const managedArtifactRoot = options.managedArtifactRoot ?? ".codex";
   return {
     schemaVersion: "standard-harness-codex-adapter-manifest/v1",

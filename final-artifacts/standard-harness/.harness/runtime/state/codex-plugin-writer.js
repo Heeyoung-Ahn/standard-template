@@ -32,7 +32,7 @@ export function enumerateCodexPluginPayload({ repoRoot = process.cwd() } = {}) {
     if (fs.existsSync(path.join(repoRoot, rel))) files.push(rel);
   };
   add(DEFAULT_CODEX_PLUGIN_MANIFEST);
-  for (const root of ["reference/skills", "reference/reviewer-profiles"]) {
+  for (const root of [".agents/skills", "reference/reviewer-profiles"]) {
     const absolute = path.join(repoRoot, root);
     if (!fs.existsSync(absolute)) continue;
     for (const rel of walk(absolute, repoRoot)) files.push(rel);

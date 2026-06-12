@@ -1937,9 +1937,9 @@ function buildRequiredSsotForRole(plan) {
         ARTIFACT_PATHS.requirements,
         ARTIFACT_PATHS.plan,
         ".agents/workflows/orchestrator.md",
-        ".agents/workflows/dev.md",
-        ".agents/workflows/test.md",
-        ".agents/workflows/review.md",
+        ".agents/workflows/developer.md",
+        ".agents/workflows/tester.md",
+        ".agents/workflows/reviewer.md",
         VALIDATION_REPORT_JSON,
         VALIDATION_REPORT_MARKDOWN
       ]);

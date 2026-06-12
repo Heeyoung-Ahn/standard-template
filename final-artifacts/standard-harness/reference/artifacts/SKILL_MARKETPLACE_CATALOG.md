@@ -9,7 +9,8 @@ This catalog is the compact discovery surface for reusable harness skills. Use i
 - Default context must not include all skill bodies.
 - New projects receive pointers and selected active skills, not all skill bodies in default context.
 - Load a skill body only when the active packet, workflow, role task, or user request explicitly triggers that skill.
-- `reference/skills/*` is an optional skill pack library and remains fallback-only by default.
+- `.agents/skills/*` is the single active skill surface.
+- `reference/skills-src/*` is a generation source for selected active skills and is not a runtime skill surface.
 - Skill output does not override packet authority, Ready For Code approval, Tester verification, Reviewer closeout, Planner closeout, or product acceptance.
 - Onboarding/setup skills are explicit and versioned through this catalog or another approved pointer surface.
 
@@ -26,13 +27,13 @@ This catalog is the compact discovery surface for reusable harness skills. Use i
 | Conditional release/version closeout | `.agents/skills/version_closeout/SKILL.md` | Version or release train closeout after an approved release-lane packet | Conditional guidance only until a release packet grants authority. |
 | Conditional conflict triage | `.agents/skills/conflict_resolver/SKILL.md` | Initial triage when agents, sessions, or branches collide on the same truth surface | Minimum-contract-deferred. It may identify scope and route to Planner; real multi-agent/session/branch/queue collision handling requires `OPS-SKILL-01A_CONFLICT_RESOLVER_MINIMUM_CONTRACT` or equivalent approval. |
 
-## Optional Skill Packs
+## Additional Active Skills
 
-| Task type | Optional packs | Load trigger |
+| Task type | Selected active skills | Load trigger |
 |---|---|---|
-| Dependency and artifact operations | `reference/skills/dependency_audit/SKILL.md`, `reference/skills/feature-artifact-sync/SKILL.md` | Active packet asks for dependency audit or artifact sync guidance. |
-| Frontend and publishing support | `reference/skills/frontend_design/SKILL.md`, `reference/skills/general_publish/SKILL.md`, `reference/skills/github_deploy/SKILL.md` | Active packet asks for frontend design, publishing, GitHub deployment, or related optional guidance. |
-| Operating rollout | `reference/skills/operating-common-rollout/SKILL.md` | Active packet asks for operating rollout guidance. |
+| Dependency and artifact operations | `.agents/skills/dependency_audit/SKILL.md`, `.agents/skills/feature-artifact-sync/SKILL.md` | Active packet asks for dependency audit or artifact sync guidance. |
+| Frontend and publishing support | `.agents/skills/frontend_design/SKILL.md`, `.agents/skills/general_publish/SKILL.md`, `.agents/skills/github_deploy/SKILL.md` | Active packet asks for frontend design, publishing, GitHub deployment, or related optional guidance. |
+| Operating rollout | `.agents/skills/operating-common-rollout/SKILL.md` | Active packet asks for operating rollout guidance. |
 
 ## Reviewer Hold Conditions
 

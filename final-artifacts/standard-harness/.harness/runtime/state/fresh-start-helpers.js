@@ -359,7 +359,7 @@ function applyFirstPacketPlan({ store, repoRoot, outputDir, dbPath, plan }) {
       workItemId: plan.workItemId,
       gateProfile: plan.gateProfile,
       completedScope: `Opened ${plan.workItemId} as the first real packet.`,
-      nextWorkflow: ".agents/workflows/plan.md",
+      nextWorkflow: ".agents/workflows/planner.md",
       nextFirstAction: `Review ${plan.workItemId} and approve, adjust, or hold Ready For Code.`,
       requiredSsot: [plan.packetPath],
       approvalBoundary: "Do not start implementation until Ready For Code routing is explicit.",

@@ -15,7 +15,7 @@ test("active context writes compact JSON and Korean Markdown re-entry state with
   fs.mkdirSync(path.join(repoRoot, ".agents", "workflows"), { recursive: true });
   fs.mkdirSync(path.join(repoRoot, ".agents", "runtime", "generated-state-docs"), { recursive: true });
   fs.writeFileSync(
-    path.join(repoRoot, ".agents", "workflows", "dev.md"),
+    path.join(repoRoot, ".agents", "workflows", "developer.md"),
     [
       "# Dev Workflow",
       "",
@@ -81,11 +81,11 @@ test("active context writes compact JSON and Korean Markdown re-entry state with
 
   assert.equal(result.ok, true);
   assert.equal(result.context.activeTask.workItemId, "CTX-01");
-  assert.equal(result.context.selectedLane.workflow, ".agents/workflows/dev.md");
-  assert.equal(result.context.nextWork.workflow, ".agents/workflows/dev.md");
+  assert.equal(result.context.selectedLane.workflow, ".agents/workflows/developer.md");
+  assert.equal(result.context.nextWork.workflow, ".agents/workflows/developer.md");
   assert.equal(result.context.reentryContract.firstRead, ".agents/runtime/ACTIVE_CONTEXT.json");
   assert.equal(result.context.minimumReadSet.includes(".agents/runtime/ACTIVE_CONTEXT.json"), true);
-  assert.equal(result.context.minimumReadSet.includes(".agents/workflows/dev.md"), true);
+  assert.equal(result.context.minimumReadSet.includes(".agents/workflows/developer.md"), true);
   assert.equal(
     result.context.minimumReadSet.includes("reference/packets/PKT-01_WORK_ITEM_PACKET_TEMPLATE.md"),
     true
@@ -257,7 +257,7 @@ test("active context ignores a DB-open work item that canonical TASK_LIST alread
   assert.equal(context.activeTask, null);
   assert.equal(context.selectedLane, null);
   assert.equal(context.nextWork.owner, "planner");
-  assert.equal(context.nextWork.workflow, ".agents/workflows/plan.md");
+  assert.equal(context.nextWork.workflow, ".agents/workflows/planner.md");
   assert.equal(
     context.nextWork.action,
     "Planner should choose the next approved lane and open the next packet only after human agreement."
@@ -438,7 +438,7 @@ test("active context does not mix stale review handoff constraints into the acti
 
   assert.equal(context.activeTask.workItemId, "PKT-03");
   assert.equal(context.nextWork.owner, "planner");
-  assert.equal(context.nextWork.workflow, ".agents/workflows/plan.md");
+  assert.equal(context.nextWork.workflow, ".agents/workflows/planner.md");
   assert.equal(context.nextWork.requiredSsot.includes("reference/packets/PKT-01_EXPO_INIT_BIBLE_VIEWER.md"), false);
   assert.equal(context.nextWork.approvalBoundary, null);
   assert.deepEqual(context.nextWork.doNotCross, []);

@@ -1,4 +1,4 @@
-# Review Workflow
+# Reviewer Workflow
 
 ## Role
 - `Reviewer`
