@@ -21,6 +21,7 @@ Use these commands to initialize, validate, inspect, refresh, and hand off a sta
 | `harness:context` | core starter lifecycle | Refresh or inspect active context. |
 | `harness:sync-state` | core starter lifecycle | Run the standard state refresh sequence. |
 | `harness:payload-boundary` | core starter lifecycle | Check clean reusable payload boundaries. |
+| `harness:risk` | core starter lifecycle | List, close, or defer bootstrap risks with explicit reason and evidence. |
 
 ### Codex workflow
 

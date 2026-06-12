@@ -16,6 +16,7 @@ export const COMMAND_NAMES = [
   "context",
   "sync-state",
   "transition",
+  "risk",
   "first-packet",
   "evidence",
   "evidence-manifest",

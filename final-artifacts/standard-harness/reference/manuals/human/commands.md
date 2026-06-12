@@ -144,6 +144,20 @@ npm run harness:transition -- --transition reviewer-to-planner --work-item WORK_
 packet이 Developer, Tester, Reviewer, remediation loop, Planner closeout까지 자동 라우팅을 요구할 때 선택한다.
 단순 구현만 시작하면 충분한 packet은 `planner-to-developer`를 쓴다.
 
+### `npm run harness:risk`
+- 목적: fresh-start/bootstrap 리스크를 공식 CLI로 조회, close, defer한다.
+- 언제 쓰나: `harness:init` 이후 `RISK-INIT-01` 같은 bootstrap risk가 `harness:first-packet` apply를 막고 있고, 요구사항 기준선이나 후속 추적 근거를 명시적으로 남겨야 할 때.
+- 필수 입력: `close`와 `defer`는 모두 `--reason`과 repository-relative `--evidence`가 필요하다. `defer`는 추가로 `--follow-up-owner`, `--follow-up-date YYYY-MM-DD`가 필요하다.
+- 근거 경계: generated summary, rough agreement, unrelated WORK_PACKET approval, runtime handoff, `ACTIVE_CONTEXT.*`, validation report는 bootstrap risk close/defer 근거가 아니다.
+- 승인 경계: 이 명령은 risk registry 처분만 기록한다. Ready For Code, implementation, security, release, migration, residual-risk 승인을 부여하지 않는다.
+- 실패 시 첫 대응: `harness:risk -- list`로 정확한 risk id를 확인하고, 실제 승인/요구사항/계획 artifact 경로를 `--evidence`로 다시 지정한다.
+
+```sh
+npm run harness:risk -- list
+npm run harness:risk -- close RISK-INIT-01 --reason "Requirements baseline reviewed for first packet planning." --evidence .agents/artifacts/REQUIREMENTS.md --apply
+npm run harness:risk -- defer RISK-INIT-01 --reason "Accepted as tracked follow-up." --evidence .agents/artifacts/REQUIREMENTS.md --follow-up-owner planner --follow-up-date 2026-06-30 --apply
+```
+
 ### `npm run harness:first-packet`
 - 목적: fresh-start 프로젝트에서 starter placeholder work item을 preview/apply로 정리하고 첫 실제 packet을 등록한다.
 - 언제 쓰나: `PLN-00`/`PLN-01`을 닫은 뒤 첫 구현 packet을 열 때, 기존 active task가 템플릿 placeholder인지 실제 작업인지 확인해야 할 때.

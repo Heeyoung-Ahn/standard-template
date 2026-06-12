@@ -2,7 +2,7 @@
   "ok": true,
   "schemaVersion": "standard-harness-docs-command-inventory/v2.8",
   "docCount": 44,
-  "commandCount": 283,
+  "commandCount": 287,
   "uniqueScripts": [
     "browser:evidence:audit",
     "browser:evidence:intake",
@@ -49,6 +49,7 @@
     "harness:packet-preflight",
     "harness:payload-boundary",
     "harness:repro-check",
+    "harness:risk",
     "harness:risk-gate",
     "harness:secret-scan",
     "harness:status",
@@ -109,6 +110,7 @@
     "harness:packet-preflight",
     "harness:payload-boundary",
     "harness:repro-check",
+    "harness:risk",
     "harness:risk-gate",
     "harness:secret-scan",
     "harness:status",
@@ -124,7 +126,7 @@
     "harness:validation-report"
   ],
   "doc_count": 44,
-  "command_count": 283,
+  "command_count": 287,
   "commands": [
     {
       "docPath": "README.md",
@@ -900,6 +902,26 @@
       "docPath": "reference/manuals/human/commands.md",
       "command": "npm run harness:transition",
       "script": "harness:transition"
+    },
+    {
+      "docPath": "reference/manuals/human/commands.md",
+      "command": "npm run harness:risk",
+      "script": "harness:risk"
+    },
+    {
+      "docPath": "reference/manuals/human/commands.md",
+      "command": "npm run harness:risk",
+      "script": "harness:risk"
+    },
+    {
+      "docPath": "reference/manuals/human/commands.md",
+      "command": "npm run harness:risk",
+      "script": "harness:risk"
+    },
+    {
+      "docPath": "reference/manuals/human/commands.md",
+      "command": "npm run harness:risk",
+      "script": "harness:risk"
     },
     {
       "docPath": "reference/manuals/human/commands.md",

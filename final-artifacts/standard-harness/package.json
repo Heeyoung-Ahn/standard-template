@@ -30,6 +30,7 @@
     "harness:context": "node .harness/runtime/state/harness-cli.js context",
     "harness:sync-state": "node .harness/runtime/state/harness-cli.js sync-state",
     "harness:transition": "node .harness/runtime/state/harness-cli.js transition",
+    "harness:risk": "node .harness/runtime/state/harness-cli.js risk",
     "harness:first-packet": "node .harness/runtime/state/harness-cli.js first-packet",
     "harness:evidence": "node .harness/runtime/state/harness-cli.js evidence",
     "harness:packet-preflight": "node .harness/runtime/state/harness-cli.js packet-preflight",

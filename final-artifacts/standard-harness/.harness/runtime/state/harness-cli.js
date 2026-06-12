@@ -34,7 +34,7 @@ if (invokedPath === import.meta.url) {
 }
 
 function formatResult(result) {
-  if (["codex-start", "codex-plugin", "codex-ready", "codex-task", "reviewers", "reviewer-report", "learn", "doctor", "status", "next", "handoff", "explain", "validation-report", "context", "context --repair", "sync-state", "transition", "first-packet", "evidence", "evidence-manifest", "browser-evidence", "docs-commands", "packet-preflight", "brief", "agent", "orchestrate", "learning", "p2", "v23", "v24", "v25", "v26", "v27", "v28"].includes(result.command)) {
+  if (["codex-start", "codex-plugin", "codex-ready", "codex-task", "reviewers", "reviewer-report", "learn", "doctor", "status", "next", "handoff", "explain", "validation-report", "context", "context --repair", "sync-state", "transition", "risk", "first-packet", "evidence", "evidence-manifest", "browser-evidence", "docs-commands", "packet-preflight", "brief", "agent", "orchestrate", "learning", "p2", "v23", "v24", "v25", "v26", "v27", "v28"].includes(result.command)) {
     return `${formatHumanSummary(result)}\n\n${JSON.stringify(result, null, 2)}`;
   }
 
@@ -193,6 +193,19 @@ function formatHumanSummary(result) {
             `- Refresh order: validate -> validation-report -> context -> status`
           ]
         : []),
+      `- Next action: ${result.nextAction ?? "none"}`
+    ].join("\n");
+  }
+
+  if (result.command === "risk") {
+    return [
+      "Harness Risk",
+      `- Subcommand: ${result.subcommand ?? "list"}`,
+      `- Mode: ${result.apply ? "apply" : "preview"}`,
+      `- Result: ${result.ok ? "pass" : "fail"}`,
+      `- Risk: ${result.riskId ?? (result.risks ? `${result.risks.length} listed` : "missing")}`,
+      `- Status: ${result.status ?? "n/a"}`,
+      `- Approval grant: Ready For Code=${result.approvalBoundary?.grantsReadyForCode === true ? "yes" : "no"}, implementation=${result.approvalBoundary?.grantsImplementationApproval === true ? "yes" : "no"}`,
       `- Next action: ${result.nextAction ?? "none"}`
     ].join("\n");
   }

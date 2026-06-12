@@ -33,7 +33,9 @@ test("stable CLI entrypoint and legacy wrapper expose identical command behavior
     args: []
   });
   assert.equal(typeof commandTable.v24, "function");
+  assert.equal(typeof commandTable.risk, "function");
   assert.equal(COMMAND_NAMES.includes("v24"), true);
+  assert.equal(COMMAND_NAMES.includes("risk"), true);
   assert.match(renderUsage({ entrypointPath: ".harness/runtime/state/harness-cli.js" }), /harness-cli\.js/);
 
   const stable = runNodeCli(stableEntrypoint, ["v24"]);
@@ -58,5 +60,6 @@ test("dev05 CLI is a thin compatibility wrapper and package scripts use the stab
 
   assert.deepEqual(legacyScriptEntries, []);
   assert.equal(packageJson.scripts["harness:validate"], "node .harness/runtime/state/harness-cli.js validate");
+  assert.equal(packageJson.scripts["harness:risk"], "node .harness/runtime/state/harness-cli.js risk");
   assert.equal(packageJson.scripts["harness:v28"], "node .harness/runtime/state/harness-cli.js v28");
 });
