@@ -137,9 +137,10 @@ Starter seed / generated state 경계는 `reference/runtime/STARTER_SEED_AND_GEN
 2. `reference/manuals/human/HARNESS_MANUAL.md` - 사람용 매뉴얼 canonical index
 3. `reference/manuals/human/index.md` - 사람용 chapter index
 4. `reference/manuals/human/commands.md` - 명령 중심 상세 매뉴얼
-5. `reference/commands/COMMAND_TAXONOMY.md` - AI/maintainer용 명령 분류 정본
-6. `reference/commands/COMPATIBILITY_COMMAND_POLICY.md` - AI/maintainer용 호환성 명령 정책
-7. 필요한 경우 `reference/manuals/human/HARNESS_CONCEPTS.md`, `HOW_TO_RUN_A_PROJECT.md`, `HOW_TO_WRITE_PACKETS.md`
+5. `reference/manuals/human/post-validation-coverage-map.md` - 실제 검증 이후 개선 명령 순서와 evidence 해석
+6. `reference/commands/COMMAND_TAXONOMY.md` - AI/maintainer용 명령 분류 정본
+7. `reference/commands/COMPATIBILITY_COMMAND_POLICY.md` - AI/maintainer용 호환성 명령 정책
+8. 필요한 경우 `reference/manuals/human/HARNESS_CONCEPTS.md`, `HOW_TO_RUN_A_PROJECT.md`, `HOW_TO_WRITE_PACKETS.md`
 
 ## Non-goals
 

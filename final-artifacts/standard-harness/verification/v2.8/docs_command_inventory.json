@@ -1,8 +1,8 @@
 {
   "ok": true,
   "schemaVersion": "standard-harness-docs-command-inventory/v2.8",
-  "docCount": 45,
-  "commandCount": 313,
+  "docCount": 46,
+  "commandCount": 328,
   "uniqueScripts": [
     "browser:evidence:audit",
     "browser:evidence:intake",
@@ -27,6 +27,7 @@
     "harness:day-start-brief",
     "harness:day-wrap-up-brief",
     "harness:dependency-intake",
+    "harness:directional-pilot",
     "harness:doc-policy",
     "harness:doctor",
     "harness:evidence",
@@ -61,6 +62,7 @@
     "harness:status",
     "harness:sync-state",
     "harness:task-brief",
+    "harness:trace-matrix",
     "harness:transition",
     "harness:untrusted-scan",
     "harness:v23",
@@ -94,6 +96,7 @@
     "harness:day-start-brief",
     "harness:day-wrap-up-brief",
     "harness:dependency-intake",
+    "harness:directional-pilot",
     "harness:doc-policy",
     "harness:doctor",
     "harness:evidence",
@@ -128,6 +131,7 @@
     "harness:status",
     "harness:sync-state",
     "harness:task-brief",
+    "harness:trace-matrix",
     "harness:transition",
     "harness:untrusted-scan",
     "harness:v23",
@@ -137,8 +141,8 @@
     "harness:validate",
     "harness:validation-report"
   ],
-  "doc_count": 45,
-  "command_count": 313,
+  "doc_count": 46,
+  "command_count": 328,
   "commands": [
     {
       "docPath": "README.md",
@@ -1012,6 +1016,26 @@
     },
     {
       "docPath": "reference/manuals/human/commands.md",
+      "command": "npm run harness:directional-pilot",
+      "script": "harness:directional-pilot"
+    },
+    {
+      "docPath": "reference/manuals/human/commands.md",
+      "command": "npm run harness:directional-pilot",
+      "script": "harness:directional-pilot"
+    },
+    {
+      "docPath": "reference/manuals/human/commands.md",
+      "command": "npm run harness:trace-matrix",
+      "script": "harness:trace-matrix"
+    },
+    {
+      "docPath": "reference/manuals/human/commands.md",
+      "command": "npm run harness:trace-matrix",
+      "script": "harness:trace-matrix"
+    },
+    {
+      "docPath": "reference/manuals/human/commands.md",
       "command": "npm run harness:refactor-audit",
       "script": "harness:refactor-audit"
     },
@@ -1129,6 +1153,16 @@
       "docPath": "reference/manuals/human/first-run-rehearsal.md",
       "command": "npm run harness:validate",
       "script": "harness:validate"
+    },
+    {
+      "docPath": "reference/manuals/human/first-run-rehearsal.md",
+      "command": "npm run harness:init",
+      "script": "harness:init"
+    },
+    {
+      "docPath": "reference/manuals/human/first-run-rehearsal.md",
+      "command": "npm run harness:sync-state",
+      "script": "harness:sync-state"
     },
     {
       "docPath": "reference/manuals/human/first-run-rehearsal.md",
@@ -1484,6 +1518,51 @@
       "docPath": "reference/manuals/human/operations.md",
       "command": "npm run harness:next",
       "script": "harness:next"
+    },
+    {
+      "docPath": "reference/manuals/human/post-validation-coverage-map.md",
+      "command": "npm run harness:directional-pilot",
+      "script": "harness:directional-pilot"
+    },
+    {
+      "docPath": "reference/manuals/human/post-validation-coverage-map.md",
+      "command": "npm run harness:trace-matrix",
+      "script": "harness:trace-matrix"
+    },
+    {
+      "docPath": "reference/manuals/human/post-validation-coverage-map.md",
+      "command": "npm run harness:ai-review-runner",
+      "script": "harness:ai-review-runner"
+    },
+    {
+      "docPath": "reference/manuals/human/post-validation-coverage-map.md",
+      "command": "npm run harness:operator-digest",
+      "script": "harness:operator-digest"
+    },
+    {
+      "docPath": "reference/manuals/human/post-validation-coverage-map.md",
+      "command": "npm run harness:refactor-audit",
+      "script": "harness:refactor-audit"
+    },
+    {
+      "docPath": "reference/manuals/human/post-validation-coverage-map.md",
+      "command": "npm run harness:init",
+      "script": "harness:init"
+    },
+    {
+      "docPath": "reference/manuals/human/post-validation-coverage-map.md",
+      "command": "npm run harness:context-budget-policy",
+      "script": "harness:context-budget-policy"
+    },
+    {
+      "docPath": "reference/manuals/human/post-validation-coverage-map.md",
+      "command": "npm run harness:packaging-readiness",
+      "script": "harness:packaging-readiness"
+    },
+    {
+      "docPath": "reference/manuals/human/post-validation-coverage-map.md",
+      "command": "npm run harness:sync-state",
+      "script": "harness:sync-state"
     },
     {
       "docPath": "reference/manuals/human/troubleshooting.md",

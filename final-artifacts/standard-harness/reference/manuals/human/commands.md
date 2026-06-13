@@ -216,6 +216,22 @@ npm run harness:packet-preflight -- --work-item WORK_ITEM_ID --stage implementat
 - 분류: advanced/operator command. workflow authority를 대체하지 않으며, 출력이 애매하면 session context/prompt, matching `.agents/workflows/*.md`, active packet을 직접 읽는다.
 - 실패 시 첫 대응: `--role`, `--work-item`, adapter 설정, output JSON shape, evidence path가 실제 workflow와 active packet에 맞는지 확인한다.
 
+### `npm run harness:directional-pilot`
+- 목적: 방향 원칙별 evidence lane을 JSON/Markdown report로 만든다.
+- 언제 쓰나: follow-up wave나 closeout 전에 friction loop, product verification separation, browser/security/context/manual/closeout lane이 분리되어 있는지 확인할 때.
+- 분류: advanced/operator diagnostic. 이 결과는 no approval, release readiness, packet closeout, risk closure, residual-risk acceptance 권한을 갖지 않으며 not product verification이다.
+- 대표 실행: `npm run harness:directional-pilot -- --apply --evidence-file reference/evidence/fixtures/directional-pilot-completed-evidence.json`
+- 예상 산출물: `.agents/runtime/directional-regression-pilot.json`, `.agents/runtime/DIRECTIONAL_REGRESSION_PILOT.md`
+- 실패 시 첫 대응: missing lane, artifact proof, provenance, browser fallback status를 확인하고 source evidence를 보완한다.
+
+### `npm run harness:trace-matrix`
+- 목적: requirement -> packet -> implementation file -> test -> evidence -> documentation -> review/risk status를 하나의 matrix로 만든다.
+- 언제 쓰나: 요구사항 coverage를 설명하거나 closeout 전에 product behavior evidence와 harness validation evidence가 분리되어 있는지 확인할 때.
+- 분류: advanced/operator diagnostic. 이 결과는 no approval, release readiness, coverage approval, product verification, security approval, closeout, risk closure 권한을 갖지 않는다.
+- 대표 실행: `npm run harness:trace-matrix -- --apply --trace-file reference/evidence/fixtures/requirement-trace-matrix.json`
+- 예상 산출물: `.agents/runtime/requirement-trace-matrix.json`, `.agents/runtime/REQUIREMENT_TRACE_MATRIX.md`
+- 실패 시 첫 대응: missing evidence, missing doc, missing security review, reviewer/risk fields의 nextAction을 확인한다.
+
 ### `npm run harness:refactor-audit`
 - 목적: oversized file, hotspot, duplicate command wiring, circular import, boundary violation, repeated logic candidate를 읽기 전용으로 점검한다.
 - 언제 쓰나: 장기 프로젝트에서 코드가 얽히기 시작했는지 확인하거나, 별도 refactor packet 후보를 만들 때.

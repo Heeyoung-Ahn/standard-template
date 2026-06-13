@@ -40,6 +40,7 @@ Strict where risk demands.
 | 패킷 작성 | `reference/manuals/human/HOW_TO_WRITE_PACKETS.md` | `.agents/ssot/EVIDENCE_GATE_RULES.md` |
 | 증거 관리 | `reference/manuals/human/HOW_TO_USE_EVIDENCE.md` | evidence digest / selected schema |
 | 개발 기초 | `reference/manuals/human/DEVELOPMENT_BASICS.md` | 자동 참조 금지 |
+| 검증 이후 개선 흐름 | `reference/manuals/human/post-validation-coverage-map.md` | 자동 참조 금지 |
 
 AI 기본 read set은 아래 3개입니다.
 
@@ -169,6 +170,7 @@ npm run harness:context-brief -- --apply
 | Git/test/TDD 기초가 필요함 | `reference/manuals/human/DEVELOPMENT_BASICS.md` |
 | 전체 상세 설명 필요 | `reference/manuals/human/HARNESS_MANUAL.md`, `reference/manuals/human/index.md` |
 | 명령 상세 설명 필요 | `reference/manuals/human/commands.md` |
+| 검증 이후 개선 명령 순서와 evidence 해석 | `reference/manuals/human/post-validation-coverage-map.md` |
 | 자주 발생하는 오류 | `reference/manuals/human/FAQ.md` |
 
 ## 7. 문서 정책 확인

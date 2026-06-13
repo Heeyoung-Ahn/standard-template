@@ -16,7 +16,7 @@ Harness validation is not product verification. `npm run harness:validate`는 �
 
 1. Node/npm 상태를 확인한다.
 2. 새 프로젝트라면 non-interactive init을 실행한다.
-3. 하네스 구조 검증, status, context를 확인한다.
+3. `sync-state`로 validation-report/context/status를 정렬한 뒤 하네스 구조 검증, status, context를 확인한다.
 4. 첫 packet을 열기 전 preflight로 readiness를 확인한다.
 5. UI 작업이면 browser evidence 상태를 따로 만든다.
 6. 유지보수자 packaging/migration/version 관심사는 `harness:packaging-readiness`로 분리해서 본다.
@@ -33,7 +33,15 @@ npm --version
 ```
 
 ```bash
+# classification: manual-only
+npm run harness:init -- --non-interactive --project-name "My Project" --project-slug "my-project" --user-goal "<user goal>" --ops-goal "<operator goal>" --approval-goal "<approval goal>" --profiles none
+```
+
+`harness:init -- --non-interactive`는 AI/Codex/CI에서 prompt 대기를 피하는 primary init 형태다. `<user goal>`, `<operator goal>`, `<approval goal>` 값은 프로젝트에 맞게 채운 뒤 실행한다.
+
+```bash
 # classification: executable
+npm run harness:sync-state
 npm run harness:validate
 npm run harness:status
 npm run harness:context
@@ -60,13 +68,13 @@ npm run harness:packaging-readiness -- --readiness-file reference/evidence/fixtu
 npm run harness:init -- --project-name "<project name>" --owner "<owner>" --requirements "<requirements path>"
 ```
 
-`manual-only` block은 값을 사람이 프로젝트에 맞게 채운 뒤 실행한다. placeholder를 그대로 실행하지 않는다.
+`manual-only` block은 값을 사람이 프로젝트에 맞게 채운 뒤 실행한다. placeholder를 그대로 실행하지 않는다. 대화형 init이 필요한 사람은 마지막 예시를 쓰고, 자동화나 Codex 실행은 위 non-interactive 예시를 우선한다.
 
 ## State To Action
 
 | State | Exact next action |
 |---|---|
-| `starter_bootstrap_pending` | 새 프로젝트라면 `npm run harness:init` 값을 채워 실행하고, 아니라면 starter seed와 generated runtime state 경계를 먼저 확인한다. |
+| `starter_bootstrap_pending` | 새 프로젝트라면 non-interactive `npm run harness:init -- --non-interactive ...` 값을 채워 실행하고, 아니라면 starter seed와 generated runtime state 경계를 먼저 확인한다. |
 | `pass` | 다음 하네스 체크로 이동하되, 제품 기능 검증은 별도 evidence로 확인한다. |
 | `warn` | 경고를 packet 또는 handoff에 기록하고, 필요한 보완 테스트 또는 문서 업데이트를 실행한다. |
 | `hold` | 출력의 missing field, evidence path, 또는 nextAction을 보완한 뒤 같은 명령을 다시 실행한다. |

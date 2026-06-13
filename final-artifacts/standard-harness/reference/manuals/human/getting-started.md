@@ -8,7 +8,7 @@ default_context: false
 ---
 # Getting Started
 
-처음 실행하는 운영자는 먼저 `first-run-rehearsal.md`의 5-minute primary path를 따른다. 이 문서는 상세 배경 설명이며, 빠른 실행 순서와 command block classification은 `first-run-rehearsal.md`가 우선이다.
+처음 실행하는 운영자는 먼저 `first-run-rehearsal.md`의 5-minute primary path를 따른다. 이 문서는 상세 배경 설명이며, 빠른 실행 순서와 command block classification은 `first-run-rehearsal.md`가 우선이다. 실제 프로젝트 검증 이후 개선 명령의 순서와 evidence 해석은 `reference/manuals/human/post-validation-coverage-map.md`를 본다.
 
 ## 1. 하네스란 무엇인가
 

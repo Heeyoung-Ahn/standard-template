@@ -5,6 +5,7 @@ Use this index to find the starter manuals.
 | Manual | Purpose |
 |---|---|
 | `human/first-run-rehearsal.md` | 5-minute first-run primary path with classified command blocks |
+| `reference/manuals/human/post-validation-coverage-map.md` | Post-validation improvement flow and PVH-FUP manual coverage map |
 | `../../README.md` | Repository overview, runtime, and gate semantics |
 | `../../START_HERE.md` | First-run sequence for a new project |
 | `browser-evidence.md` | Codex Browser evidence prompt, intake, audit, and closeout binding |

@@ -10,3 +10,5 @@
 | 2026-06-13 | Recovery diagnostics must be report first | PVH-FUP-007, recovery, context-budget, report-first | note_only | `.harness\memory\solutions\20260613-102800-recovery-diagnostics-must-be-report-first.md` |
 | 2026-06-13 | Packaging smoke must not become release authority | PVH-FUP-008, packaging, migration, release-authority | note_only | `.harness\memory\solutions\20260613-103400-packaging-smoke-must-not-become-release-authority.md` |
 | 2026-06-13 | First-run manuals need classified command blocks | PVH-FUP-006, manual-fidelity, first-run, command-classification | note_only | `.harness\memory\solutions\20260613-103900-first-run-manuals-need-classified-command-blocks.md` |
+| 2026-06-13 | First-run rehearsal smoke needs sync state | PVH-FUP-009, manual-fidelity, first-run, sync-state, fresh-copy-smoke | note_only | `.harness\memory\solutions\20260613-124800-first-run-rehearsal-smoke-needs-sync-state.md` |
+| 2026-06-13 | Post-validation manual map must stay link-only | PVH-FUP-010, manual-usability, coverage-map, default-context | note_only | `.harness\memory\solutions\20260613-125400-post-validation-manual-map-must-stay-link-only.md` |

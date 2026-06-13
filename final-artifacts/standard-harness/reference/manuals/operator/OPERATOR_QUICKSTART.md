@@ -6,6 +6,8 @@ Use `reference/commands/COMMAND_TAXONOMY.md` for the canonical command grouping 
 
 Use `reference/runtime/STARTER_SEED_AND_GENERATED_STATE.md` for the starter seed / generated state boundary. In pre-init clean payload state, `ACTIVE_CONTEXT.brief.md` is a starter seed read surface, not live project truth. `starter_bootstrap_pending` from validation is an expected pre-init hold. post-init project state begins after `npm run harness:init` creates project-local runtime output.
 
+For post-validation improvement flow and manual coverage, use `reference/manuals/human/post-validation-coverage-map.md`. Keep it link-only in compact operator context; do not inline the full map into first-run flow.
+
 ```bash
 npm run harness:validate
 npm run harness:init

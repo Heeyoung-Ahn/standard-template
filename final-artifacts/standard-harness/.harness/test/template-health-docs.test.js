@@ -694,6 +694,8 @@ test("PVH-FUP-006 first-run rehearsal gives one classified primary path", () => 
   const manualIndex = readText("reference/manuals/MANUAL_INDEX.md");
   const gettingStarted = readText("reference/manuals/human/getting-started.md");
   const commandBlocks = [...rehearsal.matchAll(/```(?:bash|powershell|sh)\s*\n([\s\S]*?)```/g)].map((match) => match[1].trim());
+  const nonInteractiveInitCommand =
+    'npm run harness:init -- --non-interactive --project-name "My Project" --project-slug "my-project" --user-goal "<user goal>" --ops-goal "<operator goal>" --approval-goal "<approval goal>" --profiles none';
 
   assert.match(rehearsal, /# 5-Minute First-Run Rehearsal/);
   assert.match(rehearsal, /Primary path/);
@@ -705,15 +707,71 @@ test("PVH-FUP-006 first-run rehearsal gives one classified primary path", () => 
   assert.match(rehearsal, /Ready For Code hold/);
   assert.match(rehearsal, /closeout/);
   assert.match(rehearsal, /Command block classification/);
+  assert.match(rehearsal, /non-interactive init/);
+  assert.match(
+    rehearsal,
+    new RegExp(escapeRegExp(nonInteractiveInitCommand)),
+    "first-run rehearsal must include the copy-ready non-interactive init command it promises"
+  );
   assert(commandBlocks.length >= 3);
 
   for (const block of commandBlocks) {
     assert.match(block, /^# classification: (executable|preflight|manual-only)$/m);
     assert.doesNotMatch(block, /rm\s+-rf|git\s+push|npm\s+publish|deploy/i);
+    if (/^# classification: executable$/m.test(block)) {
+      assert.doesNotMatch(block, /<[^>\n]+>/, "executable first-run command blocks must not contain placeholders");
+    }
   }
 
   assert.match(manualIndex, /first-run-rehearsal\.md/);
   assert.match(gettingStarted, /first-run-rehearsal\.md/);
+});
+
+test("PVH-FUP-010 post-validation manual coverage map is complete and authority-bounded", () => {
+  const mapPath = "reference/manuals/human/post-validation-coverage-map.md";
+  const map = readText(mapPath);
+  const manualIndex = readText("reference/manuals/MANUAL_INDEX.md");
+  const gettingStarted = readText("reference/manuals/human/getting-started.md");
+  const commands = readText("reference/manuals/human/commands.md");
+  const operatorQuickstart = readText("reference/manuals/operator/OPERATOR_QUICKSTART.md");
+  const agents = readText("AGENTS.md");
+  const requiredRows = [
+    ["PVH-FUP-001", "harness:directional-pilot", ".agents/runtime/directional-regression-pilot.json"],
+    ["PVH-FUP-002", "harness:trace-matrix", ".agents/runtime/requirement-trace-matrix.json"],
+    ["PVH-FUP-003", "harness:ai-review-runner", ".agents/runtime/advisory-ai-review.json"],
+    ["PVH-FUP-004", "harness:operator-digest", ".agents/runtime/operator-readiness-digest.json"],
+    ["PVH-FUP-005", "harness:refactor-audit", ".agents/runtime/refactor-audit.json"],
+    ["PVH-FUP-006", "human/first-run-rehearsal.md", "reference/manuals/human/first-run-rehearsal.md"],
+    ["PVH-FUP-007", "harness:recovery-rehearsal", ".agents/runtime/recovery-rehearsal.json"],
+    ["PVH-FUP-008", "harness:packaging-readiness", ".agents/runtime/packaging-readiness.json"],
+    ["PVH-FUP-009", "harness:sync-state", "reference/manuals/human/first-run-rehearsal.md"]
+  ];
+
+  assertHumanOnlyFrontMatter(map);
+  assert.match(map, /post-validation operating flow/i);
+  assert.match(map, /\| Improvement ID \| Operator question \| When to run \| Command surface \| Classified representative command \| Primary manual \| Detailed reference \| Expected evidence \| Status interpretation \| Verification test hook \| Authority boundary \| Source refs \|/);
+  assert.match(map, /ready.*evidence-surface status/i);
+  assert.match(map, /pass.*evidence-surface status/i);
+  assert.match(map, /does not grant approval, release readiness, product verification, security approval, closeout, risk closure, or residual-risk acceptance/i);
+  assert.match(map, /operator-digest.*summary\/navigation/i);
+  assert.match(map, /underlying.*packet-preflight.*transition.*risk.*guard.*browser.*security.*trace.*closeout/i);
+
+  for (const [packetId, commandSurface, evidencePath] of requiredRows) {
+    const rowPattern = new RegExp(`\\|\\s*\`${escapeRegExp(packetId)}\`\\s*\\|[^\\n]*${escapeRegExp(commandSurface)}[^\\n]*${escapeRegExp(evidencePath)}[^\\n]*does not grant approval`, "i");
+    assert.match(map, rowPattern, `missing complete coverage row for ${packetId}`);
+  }
+
+  assert.match(commands, /### `npm run harness:directional-pilot`/);
+  assert.match(commands, /### `npm run harness:trace-matrix`/);
+  assert.match(commands, /directional-regression-pilot\.json/);
+  assert.match(commands, /requirement-trace-matrix\.json/);
+  assert.match(commands, /no approval/i);
+  assert.match(commands, /not product verification/i);
+
+  for (const surface of [manualIndex, gettingStarted, operatorQuickstart]) {
+    assert.match(surface, new RegExp(escapeRegExp(mapPath)));
+  }
+  assert.doesNotMatch(agents, new RegExp(escapeRegExp(mapPath)), "coverage map must not be in the default agent read set");
 });
 
 test("human manual is split into human-only chapters outside AI default read set", () => {
