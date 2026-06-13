@@ -8,6 +8,7 @@ import { createOperatingStateStore } from "../runtime/state/operating-state-stor
 import {
   buildAdapterManifest,
   buildConductorDashboard,
+  buildDirectionalRegressionPilot,
   buildReviewerProfileRecommendation,
   buildAiReviewPackage,
   buildRefactorAudit,
@@ -319,6 +320,59 @@ test("PVH-PKT-007 AI review package redacts and cannot grant authority", () => {
   assert.doesNotMatch(result.inputPackage.redactedText, /sk-proj-/);
   assert.equal(result.inputPackage.untrustedInstructionHandling, "evidence_only");
   assert.equal(result.disagreementDisposition, "deterministic_block_wins");
+});
+
+test("PVH-PKT-008 directional pilot maps every direction principle and separates check lanes", () => {
+  const pilot = buildDirectionalRegressionPilot({
+    packetId: "PVH-PKT-008",
+    evidence: {
+      tdd: { status: "pass", command: "node --test .harness/test/v2-p2-conductor.test.js" },
+      cleanPayload: { status: "pass", command: "npm.cmd run harness:payload-boundary" },
+      initializedProject: { status: "pass", command: "npm.cmd test" },
+      productVerification: { status: "warn", command: "manual product scenario", note: "No product app in harness pilot." },
+      harnessValidation: { status: "pass", command: "python tools\\harness_cli.py validate" },
+      browserEvidence: { status: "blocked_environment", command: "npm run browser:evidence:audit", note: "No browser target in this pilot." },
+      securityReview: { status: "pass", command: "python tools\\harness_cli.py security-review --path final-artifacts\\standard-harness --write-report" },
+      compoundLearning: { status: "pass", command: "write solution memory" },
+      contextBudget: { status: "pass", command: "npm run harness:context-meter -- --enforcement warn --role reviewer" },
+      manualFollowing: { status: "pass", command: "follow reference/artifacts/DIRECTIONAL_REGRESSION_PILOT.md" },
+      closeoutPreflight: { status: "pass", command: "npm run harness:packet-preflight -- --stage closeout" }
+    }
+  });
+
+  assert.equal(pilot.ok, true);
+  assert.equal(pilot.authority, "evidence_only_no_approval");
+  assert.equal(pilot.checkLanes.cleanPayload.kind, "clean_payload");
+  assert.equal(pilot.checkLanes.initializedProject.kind, "initialized_project");
+  assert.equal(pilot.checkLanes.productVerification.validationKind, "product_behavior");
+  assert.equal(pilot.checkLanes.harnessValidation.validationKind, "harness_structural_state");
+  assert.equal(pilot.requiredEvidence.browserEvidence.status, "blocked_environment");
+  assert.equal(pilot.browserEvidenceDisposition, "honest_blocked_or_warn_allowed");
+  assert.equal(pilot.directionPrinciples.length, 16);
+  assert.equal(pilot.directionPrinciples.every((principle) => principle.evidenceKeys.length > 0), true);
+  assert.equal(pilot.directionPrinciples.some((principle) => principle.key === "product_verification" && principle.evidenceKeys.includes("productVerification")), true);
+  assert.equal(pilot.directionPrinciples.some((principle) => principle.key === "real_browser_evidence" && principle.evidenceKeys.includes("browserEvidence")), true);
+});
+
+test("PVH-PKT-008 directional pilot CLI writes repeatable report without granting authority", () => {
+  const repoRoot = makeRepo("pvh-pkt-008-pilot-");
+  const result = runP2Command({ repoRoot, outputDir: repoRoot, args: ["directional-pilot", "--apply"] });
+
+  assert.equal(result.ok, true);
+  assert.equal(result.subcommand, "directional-pilot");
+  assert.equal(result.authority, "evidence_only_no_approval");
+  assert.equal(result.canApprove, false);
+  assert.equal(result.canClosePacket, false);
+  assert.equal(result.canRelease, false);
+  assert(result.outputPaths.includes(".agents/runtime/directional-regression-pilot.json"));
+  assert(result.outputPaths.includes(".agents/runtime/DIRECTIONAL_REGRESSION_PILOT.md"));
+
+  const markdown = fs.readFileSync(path.join(repoRoot, ".agents", "runtime", "DIRECTIONAL_REGRESSION_PILOT.md"), "utf8");
+  assert.match(markdown, /# Directional Regression Pilot/);
+  assert.match(markdown, /Clean-payload checks/);
+  assert.match(markdown, /Initialized-project checks/);
+  assert.match(markdown, /Harness validation is not product verification/);
+  assert.match(markdown, /No approval authority/);
 });
 
 test("p2 automation candidate scanner promotes repeated manual friction", () => {

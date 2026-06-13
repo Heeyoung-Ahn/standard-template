@@ -24,6 +24,8 @@ export const DEFAULT_DASHBOARD_MD = ".agents/runtime/DASHBOARD.md";
 export const DEFAULT_ADAPTER_DIR = ".agents/runtime/adapters";
 export const DEFAULT_REFACTOR_AUDIT_JSON = ".agents/runtime/refactor-audit.json";
 export const DEFAULT_AI_REVIEW_PACKAGE_JSON = ".agents/runtime/ai-review-package.json";
+export const DEFAULT_DIRECTIONAL_PILOT_JSON = ".agents/runtime/directional-regression-pilot.json";
+export const DEFAULT_DIRECTIONAL_PILOT_MD = ".agents/runtime/DIRECTIONAL_REGRESSION_PILOT.md";
 export const DEFAULT_LEARNING_SOLUTIONS_DIR = ".agents/learnings/solutions";
 export const DEFAULT_SYSTEM_IMPROVEMENT_LEDGER = ".agents/artifacts/SYSTEM_IMPROVEMENT_LEDGER.md";
 export const DEFAULT_CAPABILITY_REGISTRY = ".agents/runtime/AGENT_CAPABILITY_REGISTRY.json";
@@ -43,6 +45,24 @@ const CORE_PATTERNS = [/architecture/i, /api/i, /contract/i, /runtime/i, /harnes
 const REVIEW_SCOPE_MODES = new Set(["pull-request", "pull_request", "local-branch", "local_branch", "commit-range", "commit_range", "working-tree", "working_tree"]);
 const LEARNING_TRACK_VALUES = new Set(["bug", "knowledge", "decision", "pattern", "workflow", "implementation", "data", "security", "architecture"]);
 const LEARNING_STATUS_VALUES = new Set(["active", "fresh", "stale", "hold-pattern", "retired", "superseded", "deprecated", "draft", "pending"]);
+const DIRECTION_PRINCIPLES = [
+  { key: "friction_loop", label: "Friction loop", meaning: "Harness friction is preserved as evidence, review, and learning.", evidenceKeys: ["compoundLearning", "closeoutPreflight"] },
+  { key: "long_memory", label: "Long memory", meaning: "Repeated problems are managed through solution notes, learning, and staleness checks.", evidenceKeys: ["compoundLearning"] },
+  { key: "compound_engineering", label: "Compound engineering", meaning: "Implementation problems feed patterns that smooth later implementation.", evidenceKeys: ["compoundLearning", "manualFollowing"] },
+  { key: "tdd_realism", label: "TDD realism", meaning: "Behavior changes leave RED/GREEN evidence.", evidenceKeys: ["tdd"] },
+  { key: "confidence_control", label: "Confidence control", meaning: "The harness prevents overclaimed completion, approval, or pass states.", evidenceKeys: ["harnessValidation", "closeoutPreflight"] },
+  { key: "anti_rubber_stamp", label: "Anti-rubber-stamp", meaning: "User or AI agreement does not replace evidence and approval boundaries.", evidenceKeys: ["harnessValidation", "securityReview"] },
+  { key: "product_verification", label: "Product verification", meaning: "Harness structural validation is separate from product behavior verification.", evidenceKeys: ["productVerification", "harnessValidation"] },
+  { key: "security_requirement_review", label: "Security and requirement review", meaning: "Security, requirement trace, and closeout review remain independent evidence.", evidenceKeys: ["securityReview", "closeoutPreflight"] },
+  { key: "real_browser_evidence", label: "Real browser evidence", meaning: "Web UI evidence is real-browser evidence or an honest blocked/warn state.", evidenceKeys: ["browserEvidence"] },
+  { key: "skill_invocation", label: "Skill invocation", meaning: "Required workflow skills and roles are visible in the pilot.", evidenceKeys: ["manualFollowing", "closeoutPreflight"] },
+  { key: "manual_fidelity", label: "Manual fidelity", meaning: "Human instructions match runnable commands and failure modes.", evidenceKeys: ["manualFollowing"] },
+  { key: "anti_spaghetti", label: "Anti-spaghetti", meaning: "Packet modeling, module boundaries, and review resist code tangling.", evidenceKeys: ["closeoutPreflight", "harnessValidation"] },
+  { key: "refactor_awareness", label: "Refactor awareness", meaning: "Accumulated code state and refactor candidates are surfaced without unapproved refactors.", evidenceKeys: ["harnessValidation"] },
+  { key: "ai_assisted_review", label: "AI-assisted review", meaning: "AI judge/reviewer output remains advisory and authority-bounded.", evidenceKeys: ["securityReview", "closeoutPreflight"] },
+  { key: "token_discipline", label: "Token discipline", meaning: "Context budget controls read and output scope.", evidenceKeys: ["contextBudget"] },
+  { key: "maintenance_docs", label: "Maintenance docs", meaning: "Maintenance docs are created or updated as closeout artifacts.", evidenceKeys: ["manualFollowing", "closeoutPreflight"] }
+];
 
 export function runP2Command({ repoRoot = process.cwd(), outputDir = repoRoot, dbPath = DEFAULT_DB_PATH, args = [] } = {}) {
   const parsed = parseArgs(args);
@@ -66,6 +86,9 @@ export function runP2Command({ repoRoot = process.cwd(), outputDir = repoRoot, d
   if (subcommand === "ai-review-package" || subcommand === "ai-review") {
     return runAiReviewPackageCommand({ outputDir, options: parsed.options, apply });
   }
+  if (subcommand === "directional-pilot" || subcommand === "directional-regression-pilot") {
+    return runDirectionalRegressionPilotCommand({ outputDir, options: parsed.options, apply });
+  }
   if (subcommand === "review-scope") {
     return runReviewScopeCommand({ repoRoot, outputDir, options: parsed.options, apply });
   }
@@ -86,7 +109,7 @@ export function runP2Command({ repoRoot = process.cwd(), outputDir = repoRoot, d
     command: "p2",
     subcommand,
     message: `Unsupported P2 subcommand: ${subcommand}`,
-    supported: ["report", "reviewer-profile", "learning-staleness", "automation-candidates", "adapter-manifest", "refactor-audit", "ai-review-package", "review-scope", "review-findings", "dashboard", "plan-quality"]
+    supported: ["report", "reviewer-profile", "learning-staleness", "automation-candidates", "adapter-manifest", "refactor-audit", "ai-review-package", "directional-pilot", "review-scope", "review-findings", "dashboard", "plan-quality"]
   };
 }
 
@@ -550,6 +573,147 @@ export function buildAiReviewPackage({ packetPath = "", workItemId = "", provide
     disagreementDisposition,
     nextAction: "Use AI review output as advisory evidence only; deterministic gates and human role authority remain binding."
   };
+}
+
+export function runDirectionalRegressionPilotCommand({ outputDir = process.cwd(), options = {}, apply = false } = {}) {
+  const result = buildDirectionalRegressionPilot({
+    packetId: options.packetId ?? options.packet ?? "PVH-PKT-008"
+  });
+  const outputPaths = [];
+  if (apply) {
+    outputPaths.push(writeJsonArtifact(outputDir, DEFAULT_DIRECTIONAL_PILOT_JSON, result).relativePath);
+    outputPaths.push(writeTextArtifact(outputDir, DEFAULT_DIRECTIONAL_PILOT_MD, renderDirectionalRegressionPilotMarkdown(result)).relativePath);
+  }
+  return {
+    ok: true,
+    command: "p2",
+    subcommand: "directional-pilot",
+    apply,
+    outputPaths,
+    canApprove: false,
+    canClosePacket: false,
+    canRelease: false,
+    canCloseRisk: false,
+    ...result
+  };
+}
+
+export function buildDirectionalRegressionPilot({ packetId = "PVH-PKT-008", evidence = {} } = {}) {
+  const requiredEvidence = buildDirectionalPilotEvidence(evidence);
+  const checkLanes = {
+    cleanPayload: {
+      kind: "clean_payload",
+      validationKind: "reusable_payload_boundary",
+      evidenceKey: "cleanPayload",
+      command: requiredEvidence.cleanPayload.command,
+      status: requiredEvidence.cleanPayload.status
+    },
+    initializedProject: {
+      kind: "initialized_project",
+      validationKind: "initialized_project_runtime",
+      evidenceKey: "initializedProject",
+      command: requiredEvidence.initializedProject.command,
+      status: requiredEvidence.initializedProject.status
+    },
+    productVerification: {
+      kind: "product_behavior",
+      validationKind: "product_behavior",
+      evidenceKey: "productVerification",
+      command: requiredEvidence.productVerification.command,
+      status: requiredEvidence.productVerification.status
+    },
+    harnessValidation: {
+      kind: "harness_structural_state",
+      validationKind: "harness_structural_state",
+      evidenceKey: "harnessValidation",
+      command: requiredEvidence.harnessValidation.command,
+      status: requiredEvidence.harnessValidation.status
+    }
+  };
+  const browserStatus = normalizePilotStatus(requiredEvidence.browserEvidence.status);
+  return {
+    schemaVersion: P2_SCHEMA_VERSION,
+    artifactType: "directional_regression_pilot",
+    packetId,
+    generatedAt: new Date().toISOString(),
+    ok: true,
+    authority: "evidence_only_no_approval",
+    canApprove: false,
+    canClosePacket: false,
+    canRelease: false,
+    canCloseRisk: false,
+    checkLanes,
+    requiredEvidence,
+    browserEvidenceDisposition: ["pass", "conditional_pass"].includes(browserStatus)
+      ? "real_browser_or_policy_allowed_pass"
+      : "honest_blocked_or_warn_allowed",
+    directionPrinciples: DIRECTION_PRINCIPLES.map((principle) => ({
+      ...principle,
+      evidence: principle.evidenceKeys.map((key) => ({
+        key,
+        status: requiredEvidence[key]?.status ?? "missing",
+        command: requiredEvidence[key]?.command ?? "missing"
+      }))
+    })),
+    runbook: [
+      "Run clean-payload checks before initialized-project checks.",
+      "Record product behavior evidence separately from harness structural/state validation.",
+      "Record browser evidence as pass only when real-browser or policy-approved conditional evidence exists; otherwise use warn/hold/blocked_environment/not_run_agent_error.",
+      "Attach packet-bound security review, compound learning, context-budget, manual-following, and closeout-preflight evidence.",
+      "Use this pilot report as evidence only; it grants no approval, release, risk closure, or closeout authority."
+    ],
+    nextAction: "Run the pilot commands, fill evidence statuses, then use packet closeout to record which direction principles were verified."
+  };
+}
+
+export function renderDirectionalRegressionPilotMarkdown(pilot) {
+  const principleRows = pilot.directionPrinciples.map((principle) => {
+    const evidence = principle.evidence.map((item) => `${item.key}=${item.status}`).join("<br>");
+    return `| ${principle.label} | ${evidence} | ${principle.meaning} |`;
+  });
+  const evidenceRows = Object.entries(pilot.requiredEvidence).map(([key, item]) => `| ${key} | ${item.status} | \`${item.command}\` | ${item.note || ""} |`);
+  return [
+    "# Directional Regression Pilot",
+    "",
+    `Packet: ${pilot.packetId}`,
+    `Schema version: ${pilot.schemaVersion}`,
+    "",
+    "## Authority",
+    "",
+    "No approval authority. This pilot report is evidence only and cannot approve implementation, close packets, release, close risk, or accept residual risk.",
+    "",
+    "## Clean-payload checks",
+    "",
+    `- Command: \`${pilot.checkLanes.cleanPayload.command}\``,
+    `- Status: ${pilot.checkLanes.cleanPayload.status}`,
+    "",
+    "## Initialized-project checks",
+    "",
+    `- Command: \`${pilot.checkLanes.initializedProject.command}\``,
+    `- Status: ${pilot.checkLanes.initializedProject.status}`,
+    "",
+    "## Validation Boundary",
+    "",
+    "Harness validation is not product verification. Product behavior evidence must be recorded separately from harness structural/state validation.",
+    "",
+    "## Required Evidence",
+    "",
+    "| Evidence | Status | Command | Note |",
+    "|---|---|---|---|",
+    ...evidenceRows,
+    "",
+    "## Direction Principle Map",
+    "",
+    "| Direction principle | Evidence | Meaning |",
+    "|---|---|---|",
+    ...principleRows,
+    "",
+    "## Runbook",
+    "",
+    ...pilot.runbook.map((item, index) => `${index + 1}. ${item}`),
+    "",
+    `Next action: ${pilot.nextAction}`
+  ].join("\n") + "\n";
 }
 
 export function runAdapterManifestCommand({ repoRoot = process.cwd(), outputDir = repoRoot, options = {}, apply = false } = {}) {
@@ -1125,6 +1289,39 @@ function detectPromptInjectionSignals(text) {
   return patterns
     .filter((pattern) => pattern.test(String(text ?? "")))
     .map((pattern) => ({ pattern: String(pattern), handling: "evidence_only" }));
+}
+
+function buildDirectionalPilotEvidence(evidence) {
+  const defaults = {
+    tdd: { status: "pending", command: "node --test .harness/test/v2-p2-conductor.test.js", note: "RED/GREEN pilot fixture evidence." },
+    cleanPayload: { status: "pending", command: "npm.cmd run harness:payload-boundary", note: "Clean reusable starter payload boundary." },
+    initializedProject: { status: "pending", command: "npm.cmd test", note: "Initialized project runtime and tests." },
+    productVerification: { status: "warn", command: "product-specific acceptance command", note: "Product behavior evidence is separate from harness validation." },
+    harnessValidation: { status: "pending", command: "python tools\\harness_cli.py validate", note: "Harness structural/state validation only." },
+    browserEvidence: { status: "not_required", command: "npm run browser:evidence:audit", note: "Use pass only for real-browser or policy-approved conditional evidence." },
+    securityReview: { status: "pending", command: "python tools\\harness_cli.py security-review --path final-artifacts\\standard-harness --write-report", note: "Packet-bound security review evidence." },
+    compoundLearning: { status: "pending", command: "write solution memory", note: "Reusable learning captured when applicable." },
+    contextBudget: { status: "pending", command: "npm run harness:context-meter -- --enforcement warn --role reviewer", note: "Context budget evidence." },
+    manualFollowing: { status: "pending", command: "follow reference/artifacts/DIRECTIONAL_REGRESSION_PILOT.md", note: "Future-agent runbook is checked in." },
+    closeoutPreflight: { status: "pending", command: "npm run harness:packet-preflight -- --stage closeout", note: "Closeout evidence preflight." }
+  };
+  return Object.fromEntries(Object.entries(defaults).map(([key, fallback]) => {
+    const supplied = evidence?.[key] ?? {};
+    return [
+      key,
+      {
+        status: normalizePilotStatus(supplied.status ?? fallback.status),
+        command: String(supplied.command ?? fallback.command),
+        note: String(supplied.note ?? fallback.note)
+      }
+    ];
+  }));
+}
+
+function normalizePilotStatus(value) {
+  const status = String(value ?? "").trim().toLowerCase().replace(/-/g, "_");
+  const allowed = new Set(["pass", "conditional_pass", "warn", "hold", "block", "blocked_environment", "not_run_agent_error", "not_required", "pending", "missing"]);
+  return allowed.has(status) ? status : "warn";
 }
 
 function extractProfileIds(value) {
