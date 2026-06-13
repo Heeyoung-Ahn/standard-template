@@ -25,6 +25,7 @@ import { runPacketPreflightCommand } from "../runtime/state/packet-preflight.js"
 import { writeValidationReport } from "../runtime/state/validation-report.js";
 import { createOperatingStateStore } from "../runtime/state/operating-state-store.js";
 import { seedStandardRepo, seedStarterRepo, writeOpsPacket, writeStateSurfaces } from "./dev05-test-helpers.js";
+import { assertNoUnexpectedStderr } from "./cli-stderr-helpers.js";
 
 test("preflight boundary modules preserve stage and risk decisions", () => {
   assert.equal(normalizeStage("implementation-transition"), "implementation-transition");
@@ -394,7 +395,7 @@ function runHarnessCli(args, cwd) {
     encoding: "utf8"
   });
   assert.equal(result.error, undefined);
-  assert.equal(result.stderr, "");
+  assertNoUnexpectedStderr(result.stderr);
   return {
     status: result.status,
     stdout: result.stdout,

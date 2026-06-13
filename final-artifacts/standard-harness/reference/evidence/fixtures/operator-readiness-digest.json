@@ -1,0 +1,61 @@
+{
+  "schema_version": "operator-readiness-digest-surfaces/v1",
+  "surfaces": {
+    "status": {
+      "status": "pass",
+      "sourcePath": ".agents/runtime/status.json",
+      "validationKind": "harness_structural_state",
+      "nextAction": "Run packet preflight before closeout."
+    },
+    "packetPreflight": {
+      "status": "pass",
+      "sourcePath": ".agents/runtime/packet-preflight.json",
+      "validationKind": "packet_preflight"
+    },
+    "traceMatrix": {
+      "completionStatus": "pass",
+      "sourcePath": ".agents/runtime/requirement-trace-matrix.json",
+      "validationKind": "requirement_trace"
+    },
+    "directionalPilot": {
+      "completionStatus": "pass",
+      "sourcePath": ".agents/runtime/directional-regression-pilot.json",
+      "validationKind": "directional_pilot"
+    },
+    "securityReview": {
+      "status": "pass",
+      "sourcePath": ".harness/reports/security/SECURITY_REVIEW.json",
+      "validationKind": "security_review"
+    },
+    "browserEvidence": {
+      "status": "not_required",
+      "sourcePath": "reference/evidence/browser.json",
+      "validationKind": "browser_evidence"
+    },
+    "contextBudget": {
+      "status": "pass",
+      "sourcePath": ".agents/runtime/context-budget.json",
+      "validationKind": "context_budget"
+    },
+    "recovery": {
+      "status": "pass",
+      "sourcePath": ".agents/runtime/recovery-rehearsal.json",
+      "validationKind": "recovery_rehearsal",
+      "nextAction": "No recovery action required."
+    },
+    "contextBudgetPolicy": {
+      "status": "pass",
+      "sourcePath": ".agents/runtime/context-budget-policy.json",
+      "validationKind": "context_budget_policy",
+      "nextAction": "Context budget policy is within the role/lane limit."
+    },
+    "guard": {
+      "status": "pass",
+      "overlays": []
+    },
+    "risk": {
+      "status": "pass",
+      "risks": []
+    }
+  }
+}

@@ -40,6 +40,7 @@ Strict where risk demands.
 | 패킷 작성 | `reference/manuals/human/HOW_TO_WRITE_PACKETS.md` | `.agents/ssot/EVIDENCE_GATE_RULES.md` |
 | 증거 관리 | `reference/manuals/human/HOW_TO_USE_EVIDENCE.md` | evidence digest / selected schema |
 | 개발 기초 | `reference/manuals/human/DEVELOPMENT_BASICS.md` | 자동 참조 금지 |
+| 검증 이후 개선 흐름 | `reference/manuals/human/post-validation-coverage-map.md` | 자동 참조 금지 |
 
 AI 기본 read set은 아래 3개입니다.
 
@@ -59,6 +60,14 @@ npm --version
 ```
 
 정상이라면 `node --version`은 `v24.x.x` 이상, `npm --version`은 npm 버전을 출력합니다. PowerShell에서 `node` 또는 `npm`을 찾을 수 없으면 Node 설치 후 새 터미널을 열거나 PATH 설정을 확인합니다.
+
+AI/Codex/CI에서 copied starter를 초기화할 때는 대화형 prompt를 기다리지 않도록 non-interactive 명령을 먼저 사용합니다.
+
+```bash
+npm run harness:init -- --non-interactive --project-name "My Project" --project-slug "my-project" --user-goal "<user goal>" --ops-goal "<operator goal>" --approval-goal "<approval goal>" --profiles none
+```
+
+사람이 터미널에서 직접 값을 입력하며 시작하는 human interactive 경로에서는 아래 bare init 명령을 사용할 수 있습니다.
 
 ```bash
 npm install
@@ -161,6 +170,7 @@ npm run harness:context-brief -- --apply
 | Git/test/TDD 기초가 필요함 | `reference/manuals/human/DEVELOPMENT_BASICS.md` |
 | 전체 상세 설명 필요 | `reference/manuals/human/HARNESS_MANUAL.md`, `reference/manuals/human/index.md` |
 | 명령 상세 설명 필요 | `reference/manuals/human/commands.md` |
+| 검증 이후 개선 명령 순서와 evidence 해석 | `reference/manuals/human/post-validation-coverage-map.md` |
 | 자주 발생하는 오류 | `reference/manuals/human/FAQ.md` |
 
 ## 7. 문서 정책 확인
@@ -207,5 +217,7 @@ npm run browser:evidence:intake -- --apply --packet <packet-path> --work-item <w
 npm run browser:evidence:audit -- --packet <packet-path> --work-item <work-item-id> --strict
 npm run harness:packet-preflight -- --stage closeout --packet <packet-path> --work-item <work-item-id> --strict-evidence-manifest --strict-browser-evidence
 ```
+
+If screenshot capture fails, use `harness:browser-evidence create` with `--status conditional_pass --evidence-type dom_session_transcript` only when the packet policy allows DOM/session fallback. Screenshot-required closeout must stay hold/blocked instead of being relabeled as pass.
 
 Keep this starter clean: product code, project fixtures, generated state, browser artifacts, evidence manifests, and run logs belong to the initialized project, not to the starter payload.

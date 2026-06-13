@@ -144,6 +144,20 @@ npm run harness:transition -- --transition reviewer-to-planner --work-item WORK_
 packet이 Developer, Tester, Reviewer, remediation loop, Planner closeout까지 자동 라우팅을 요구할 때 선택한다.
 단순 구현만 시작하면 충분한 packet은 `planner-to-developer`를 쓴다.
 
+### `npm run harness:risk`
+- 목적: fresh-start/bootstrap 리스크를 공식 CLI로 조회, close, defer한다.
+- 언제 쓰나: `harness:init` 이후 `RISK-INIT-01` 같은 bootstrap risk가 `harness:first-packet` apply를 막고 있고, 요구사항 기준선이나 후속 추적 근거를 명시적으로 남겨야 할 때.
+- 필수 입력: `close`와 `defer`는 모두 `--reason`과 repository-relative `--evidence`가 필요하다. `defer`는 추가로 `--follow-up-owner`, `--follow-up-date YYYY-MM-DD`가 필요하다.
+- 근거 경계: generated summary, rough agreement, unrelated WORK_PACKET approval, runtime handoff, `ACTIVE_CONTEXT.*`, validation report는 bootstrap risk close/defer 근거가 아니다.
+- 승인 경계: 이 명령은 risk registry 처분만 기록한다. Ready For Code, implementation, security, release, migration, residual-risk 승인을 부여하지 않는다.
+- 실패 시 첫 대응: `harness:risk -- list`로 정확한 risk id를 확인하고, 실제 승인/요구사항/계획 artifact 경로를 `--evidence`로 다시 지정한다.
+
+```sh
+npm run harness:risk -- list
+npm run harness:risk -- close RISK-INIT-01 --reason "Requirements baseline reviewed for first packet planning." --evidence .agents/artifacts/REQUIREMENTS.md --apply
+npm run harness:risk -- defer RISK-INIT-01 --reason "Accepted as tracked follow-up." --evidence .agents/artifacts/REQUIREMENTS.md --follow-up-owner planner --follow-up-date 2026-06-30 --apply
+```
+
 ### `npm run harness:first-packet`
 - 목적: fresh-start 프로젝트에서 starter placeholder work item을 preview/apply로 정리하고 첫 실제 packet을 등록한다.
 - 언제 쓰나: `PLN-00`/`PLN-01`을 닫은 뒤 첫 구현 packet을 열 때, 기존 active task가 템플릿 placeholder인지 실제 작업인지 확인해야 할 때.
@@ -201,6 +215,66 @@ npm run harness:packet-preflight -- --work-item WORK_ITEM_ID --stage implementat
 - 언제 쓰나: role-scoped agent session을 실제로 열거나, adapter 기반 Developer/Tester/Reviewer/Planner output을 하네스가 요구하는 JSON/evidence shape로 검증할 때.
 - 분류: advanced/operator command. workflow authority를 대체하지 않으며, 출력이 애매하면 session context/prompt, matching `.agents/workflows/*.md`, active packet을 직접 읽는다.
 - 실패 시 첫 대응: `--role`, `--work-item`, adapter 설정, output JSON shape, evidence path가 실제 workflow와 active packet에 맞는지 확인한다.
+
+### `npm run harness:directional-pilot`
+- 목적: 방향 원칙별 evidence lane을 JSON/Markdown report로 만든다.
+- 언제 쓰나: follow-up wave나 closeout 전에 friction loop, product verification separation, browser/security/context/manual/closeout lane이 분리되어 있는지 확인할 때.
+- 분류: advanced/operator diagnostic. 이 결과는 no approval, release readiness, packet closeout, risk closure, residual-risk acceptance 권한을 갖지 않으며 not product verification이다.
+- 대표 실행: `npm run harness:directional-pilot -- --apply --evidence-file reference/evidence/fixtures/directional-pilot-completed-evidence.json`
+- 예상 산출물: `.agents/runtime/directional-regression-pilot.json`, `.agents/runtime/DIRECTIONAL_REGRESSION_PILOT.md`
+- 실패 시 첫 대응: missing lane, artifact proof, provenance, browser fallback status를 확인하고 source evidence를 보완한다.
+
+### `npm run harness:trace-matrix`
+- 목적: requirement -> packet -> implementation file -> test -> evidence -> documentation -> review/risk status를 하나의 matrix로 만든다.
+- 언제 쓰나: 요구사항 coverage를 설명하거나 closeout 전에 product behavior evidence와 harness validation evidence가 분리되어 있는지 확인할 때.
+- 분류: advanced/operator diagnostic. 이 결과는 no approval, release readiness, coverage approval, product verification, security approval, closeout, risk closure 권한을 갖지 않는다.
+- 대표 실행: `npm run harness:trace-matrix -- --apply --trace-file reference/evidence/fixtures/requirement-trace-matrix.json`
+- 예상 산출물: `.agents/runtime/requirement-trace-matrix.json`, `.agents/runtime/REQUIREMENT_TRACE_MATRIX.md`
+- 실패 시 첫 대응: missing evidence, missing doc, missing security review, reviewer/risk fields의 nextAction을 확인한다.
+
+### `npm run harness:refactor-audit`
+- 목적: oversized file, hotspot, duplicate command wiring, circular import, boundary violation, repeated logic candidate를 읽기 전용으로 점검한다.
+- 언제 쓰나: 장기 프로젝트에서 코드가 얽히기 시작했는지 확인하거나, 별도 refactor packet 후보를 만들 때.
+- 분류: advanced/operator diagnostic. 기본 모드는 advisory이며 code mutation, refactor approval, debt closeout, release, packet closeout 권한을 갖지 않는다.
+- 대표 실행: `npm run harness:refactor-audit -- --apply`
+- strict 실행: `npm run harness:refactor-audit -- --apply --mode strict`
+- 실패 시 첫 대응: finding의 `recommendedPacketType`, `nextAction`, `rationale`를 보고 별도 refactor packet을 열지 결정한다.
+
+### `npm run harness:operator-digest`
+- 목적: status, packet preflight, trace matrix, directional pilot, security review, browser evidence, context budget, guard overlays, open risk를 하나의 읽기 전용 readiness digest로 모은다.
+- 언제 쓰나: 운영자가 closeout 전 여러 readiness surface를 한 화면에서 보고 다음 안전 조치를 정해야 할 때.
+- 분류: advanced/operator diagnostic. 이 결과는 approval, release, packet closeout, residual risk acceptance 권한을 갖지 않는다.
+- 대표 실행: `npm run harness:operator-digest -- --apply --digest-file reference/evidence/fixtures/operator-readiness-digest.json`
+
+### `npm run harness:recovery-rehearsal`
+- 목적: generated artifact drift, active packet/runtime mismatch, failed transition retry, partial pilot output, unavailable state를 읽기 전용으로 진단한다.
+- 언제 쓰나: `sync-state`, `context --repair`, transition retry, directional pilot evidence가 꼬였는지 확인해야 할 때.
+- 분류: advanced/operator diagnostic. 이 결과는 repair, approval, release, packet closeout, residual risk acceptance 권한을 갖지 않는다.
+- 대표 실행: `npm run harness:recovery-rehearsal -- --apply`
+- 실패 시 첫 대응: 첫 finding의 `nextAction`을 따른다. 보통 `harness:sync-state` 후 재실행하거나, state lock/unavailable 원인을 해소한 뒤 다시 진단한다.
+
+### `npm run harness:context-budget-policy`
+- 목적: role/lane별 max-read 및 token budget 초과를 advisory, warn, strict 모드로 판정한다.
+- 언제 쓰나: raw log나 긴 history를 많이 읽어야 할 때, token discipline을 closeout evidence로 남겨야 할 때.
+- 분류: advanced/operator diagnostic. strict mode의 hard-fail은 policy evidence이며 approval, release, packet closeout 권한을 갖지 않는다.
+- 대표 실행: `npm run harness:context-budget-policy -- --apply --mode warn --role reviewer --lane strict --read-files 9 --tokens 2500`
+- strict 실행: `npm run harness:context-budget-policy -- --apply --mode strict --role reviewer --lane strict --read-files 9 --tokens 2500`
+- 실패 시 첫 대응: default read set을 줄이고 broad evidence를 fallback-only로 옮기거나, packet rationale에 근거를 남긴 뒤 명시적으로 advisory/warn 모드를 선택한다.
+
+### `npm run harness:packaging-readiness`
+- 목적: payload boundary, starter copy/init, command taxonomy, manual entry point, migration note, version note, rollback note, deprecated-doc policy를 packaging readiness smoke로 점검한다.
+- 언제 쓰나: 하네스 payload를 배포/동기화/버전업 후보로 보기 전, maintainer가 release-facing 문서와 migration surface를 한 번에 확인해야 할 때.
+- 분류: advanced/operator diagnostic. 이 결과는 publish, deploy, release approval, packet closeout, residual risk acceptance 권한을 갖지 않는다.
+- 대표 실행: `npm run harness:packaging-readiness -- --apply --readiness-file reference/evidence/fixtures/packaging-readiness.json`
+- 실패 시 첫 대응: `migrationNotes`, `versionNotes`, `rollbackNotes` finding의 `nextAction`에 따라 별도 documentation 또는 migration packet을 연다. payload pass를 production deployment readiness로 해석하지 않는다.
+- 실패 시 첫 대응: digest surface JSON의 status 값과 sourcePath를 확인하고, blocking/hold surface의 nextAction을 먼저 처리한다.
+
+### `npm run harness:ai-review-runner`
+- 목적: provider-neutral 또는 mock AI review output을 schema 검증하고 advisory report로 기록한다.
+- 언제 쓰나: AI/Judge review를 closeout 참고 증거로 쓰되 approval authority와 분리해야 할 때.
+- 분류: advanced/operator diagnostic. 이 결과는 approval, release, packet closeout, guard override, residual risk acceptance 권한을 갖지 않는다.
+- 대표 실행: `npm run harness:ai-review-runner -- --apply --review-file reference/evidence/fixtures/advisory-ai-review.json`
+- 실패 시 첫 대응: advisory output의 `findings` 배열, finding `disposition`, redacted evidence quote, guard overlay 상태를 확인한다.
 
 ### `npm run harness:orchestrate`
 - 목적: approved packet의 orchestrated-closeout route job을 실행/점검하고 role session output과 closeout package를 생성한다.

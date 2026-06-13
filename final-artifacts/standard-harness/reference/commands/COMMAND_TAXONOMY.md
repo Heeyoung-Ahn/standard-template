@@ -21,6 +21,7 @@ Use these commands to initialize, validate, inspect, refresh, and hand off a sta
 | `harness:context` | core starter lifecycle | Refresh or inspect active context. |
 | `harness:sync-state` | core starter lifecycle | Run the standard state refresh sequence. |
 | `harness:payload-boundary` | core starter lifecycle | Check clean reusable payload boundaries. |
+| `harness:risk` | core starter lifecycle | List, close, or defer bootstrap risks with explicit reason and evidence. |
 
 ### Codex workflow
 
@@ -103,6 +104,15 @@ Use these commands for learning, friction, dashboard, context budget, and daily 
 | `harness:context-prune` | learning/operator diagnostics | Prune context. |
 | `harness:reviewer-profile` | learning/operator diagnostics | Inspect reviewer profile. |
 | `harness:adapter-manifest` | learning/operator diagnostics | Inspect adapter manifest. |
+| `harness:refactor-audit` | learning/operator diagnostics | Inspect advisory structure-debt and refactor hotspots. |
+| `harness:ai-review-package` | learning/operator diagnostics | Build a redacted advisory AI-review input package. |
+| `harness:ai-review-runner` | learning/operator diagnostics | Validate provider-neutral advisory AI-review output. |
+| `harness:directional-pilot` | learning/operator diagnostics | Generate a repeatable direction-principle regression pilot report. |
+| `harness:trace-matrix` | learning/operator diagnostics | Generate a requirement-to-evidence trace matrix report. |
+| `harness:operator-digest` | learning/operator diagnostics | Generate a unified read-only operator readiness digest. |
+| `harness:recovery-rehearsal` | learning/operator diagnostics | Diagnose recovery/idempotency scenarios without repair authority. |
+| `harness:context-budget-policy` | learning/operator diagnostics | Check role/lane context budget policy in advisory, warn, or strict mode. |
+| `harness:packaging-readiness` | learning/operator diagnostics | Smoke-check packaging, migration, version, and rollback readiness evidence. |
 
 ### compatibility namespaces
 

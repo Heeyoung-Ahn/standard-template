@@ -28,7 +28,19 @@
     "packet_path": { "type": "string", "pattern": "^(reference|verification)/.*\\.md$" },
     "work_item_id": { "type": "string", "minLength": 1 },
     "evidence_type": { "enum": ["tdd", "security", "browser", "dependency", "release", "manual_exception"] },
-    "status": { "enum": ["pass", "warn", "block", "not_applicable"] },
+    "status": {
+      "enum": [
+        "pass",
+        "conditional_pass",
+        "warn",
+        "hold",
+        "block",
+        "blocked_environment",
+        "not_run_agent_error",
+        "not_required",
+        "not_applicable"
+      ]
+    },
     "source_command": { "type": "string", "minLength": 1 },
     "generated_at": { "type": "string", "format": "date-time" },
     "artifact_paths": { "type": "array", "items": { "type": "string" } },
@@ -62,6 +74,39 @@
           }
         },
         "observed_result": { "type": ["string", "null"] },
+        "evidence_type": { "enum": ["screenshot", "trace", "dom_session_transcript", "session_transcript", "dom_snapshot", "static"] },
+        "policy": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["name", "screenshot_required", "trace_required", "dom_session_sufficient"],
+          "properties": {
+            "name": { "type": "string" },
+            "screenshot_required": { "type": "boolean" },
+            "trace_required": { "type": "boolean" },
+            "dom_session_sufficient": { "type": "boolean" }
+          }
+        },
+        "fallback_evidence": {
+          "type": ["object", "null"],
+          "additionalProperties": false,
+          "required": [
+            "dom_snapshot_excerpt",
+            "session_transcript_excerpt",
+            "max_excerpt_chars",
+            "redaction_applied",
+            "truncated",
+            "prompt_injection_text_treated_as_data"
+          ],
+          "properties": {
+            "dom_snapshot_excerpt": { "type": "string", "maxLength": 2048 },
+            "session_transcript_excerpt": { "type": "string", "maxLength": 2048 },
+            "max_excerpt_chars": { "const": 2048 },
+            "redaction_applied": { "type": "boolean" },
+            "truncated": { "type": "boolean" },
+            "prompt_injection_text_treated_as_data": { "type": "boolean" }
+          }
+        },
+        "tooling_failure": { "type": ["string", "null"] },
         "screenshot_paths": { "type": "array", "items": { "type": "string" } },
         "trace_path": { "type": ["string", "null"] },
         "session_artifact_path": { "type": ["string", "null"] },

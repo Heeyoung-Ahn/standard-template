@@ -80,6 +80,7 @@ import {
   riskClassRank,
   startsApprovedDeliveryForTransition
 } from "./transitions/contracts.js";
+import { runPacketPreflightCommand } from "./packet-preflight.js";
 
 const PLANNER_HOLD_NEXT_ACTION = "Keep the reusable baseline on planning hold until a new approved lane is selected.";
 
@@ -171,11 +172,11 @@ export function runTransition({
 } = {}) {
   const options = parseTransitionArgs(args);
   if (!options.apply) {
-    return withStore({ dbPath, repoRoot }, (store) => buildTransitionPlan({ store, repoRoot, options }));
+    return withStore({ dbPath, repoRoot }, (store) => buildTransitionPlan({ store, repoRoot, dbPath, options }));
   }
 
   const applied = withStore({ dbPath, repoRoot }, (store) => {
-    const plan = buildTransitionPlan({ store, repoRoot, options });
+    const plan = buildTransitionPlan({ store, repoRoot, dbPath, options });
     if (!plan.ok) {
       return plan;
     }
@@ -526,7 +527,7 @@ function buildPlannerPacketOpenPlan({ store, repoRoot, options }) {
   };
 }
 
-function buildTransitionPlan({ store, repoRoot, options }) {
+function buildTransitionPlan({ store, repoRoot, dbPath = DEFAULT_DB_PATH, options }) {
   const baseTransitionDefaults = transitionDefaultsFor(options.transition);
   const workItemId = options.workItem ?? options.workItemId;
   const errors = [];
@@ -672,6 +673,28 @@ function buildTransitionPlan({ store, repoRoot, options }) {
     }
   }
 
+  const transitionPreflightStage = options.apply
+    ? preflightStageForTransition({ transition, requestedStage: options.preflightStage ?? options.stage })
+    : null;
+  const transitionPreflight = transitionPreflightStage
+    ? runPacketPreflightCommand({
+        repoRoot,
+        dbPath,
+        args: [
+          "--work-item",
+          workItemId,
+          "--stage",
+          transitionPreflightStage,
+          ...(changedFiles.length > 0 ? ["--changed-files", changedFiles.join(",")] : [])
+        ]
+      })
+    : null;
+  if (transitionPreflight && !transitionPreflight.ok) {
+    errors.push(
+      `packet-preflight ${transitionPreflight.stage} blocked ${transition}: ${transitionPreflight.errors.join("; ")}`
+    );
+  }
+
   let plannerHoldReconciliation = null;
   if (transition === "planner-closeout-hold") {
     plannerHoldReconciliation = evaluatePlannerHoldCloseout({
@@ -702,6 +725,15 @@ function buildTransitionPlan({ store, repoRoot, options }) {
     deliveryRouteMode,
     routeClass: packetRouteClass,
     riskAdaptiveGate,
+    transitionPreflight,
+    failedPreflight: transitionPreflight && !transitionPreflight.ok
+      ? {
+          command: "packet-preflight",
+          stage: transitionPreflight.stage,
+          disposition: transitionPreflight.disposition,
+          errors: transitionPreflight.errors
+        }
+      : null,
     gateProfileSummary: summarizeGateProfile(gateProfile),
     summary,
     nextAction,
@@ -730,6 +762,16 @@ function buildTransitionPlan({ store, repoRoot, options }) {
     ],
     errors
   };
+}
+
+function preflightStageForTransition({ transition, requestedStage = null }) {
+  if (["implementation-transition", "closeout"].includes(String(requestedStage ?? "").trim())) {
+    return String(requestedStage).trim();
+  }
+  if (startsApprovedDeliveryForTransition(transition)) {
+    return "implementation-transition";
+  }
+  return null;
 }
 
 

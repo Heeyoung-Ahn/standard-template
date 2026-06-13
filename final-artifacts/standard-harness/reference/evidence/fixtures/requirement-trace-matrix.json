@@ -1,0 +1,47 @@
+{
+  "schema_version": "requirement-trace-matrix/v1",
+  "rows": [
+    {
+      "requirementId": "REQ-PVH-FUP-002",
+      "requirementTitle": "Requirement trace matrix command and report",
+      "requirementType": "harness_validation",
+      "packetPath": "reference/packets/README.md",
+      "implementationFiles": [
+        ".harness/runtime/state/v2-p2-conductor.js"
+      ],
+      "tests": [
+        ".harness/test/v2-p2-conductor.test.js"
+      ],
+      "evidenceManifests": [
+        "reference/evidence/manifests/pvh-fup-002-trace-tdd.json"
+      ],
+      "documentation": [
+        "reference/artifacts/REQUIREMENT_TRACE_MATRIX.md",
+        "reference/artifacts/V2_P2_CONDUCTOR_GUIDE.md"
+      ],
+      "reviewerProfile": {
+        "required": [
+          "qa-lead"
+        ],
+        "status": "pass"
+      },
+      "specialistReview": {
+        "required": [],
+        "status": "not_required"
+      },
+      "securityReview": {
+        "status": "not_required"
+      },
+      "residualRisk": {
+        "disposition": "none"
+      },
+      "risk": {
+        "severity": "normal",
+        "owner": "packet-owner",
+        "impact": "sample trace fixture only",
+        "mitigation": "bounded local evidence fixture",
+        "closeoutBlocked": false
+      }
+    }
+  ]
+}

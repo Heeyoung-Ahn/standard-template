@@ -8,6 +8,7 @@ import test from "node:test";
 import { inspectTaskPacketContract } from "../runtime/state/drift-validator.js";
 import { runValidator } from "../runtime/state/validation-core.js";
 import { seedStandardRepo } from "./dev05-test-helpers.js";
+import { assertNoUnexpectedStderr } from "./cli-stderr-helpers.js";
 
 const starterRoot = path.resolve(process.cwd());
 
@@ -85,7 +86,7 @@ function runHarnessCli(args) {
     encoding: "utf8"
   });
   assert.equal(result.error, undefined);
-  assert.equal(result.stderr, "");
+  assertNoUnexpectedStderr(result.stderr);
   return {
     status: result.status,
     stdout: result.stdout,

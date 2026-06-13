@@ -35,6 +35,7 @@ import { runLearningSurfaceCommand } from "./learning-surface.js";
 import { runEvidenceManifestCommand } from "./evidence-manifest.js";
 import { runBrowserEvidenceCommand } from "./browser-evidence.js";
 import { runDocsCommandInventoryCommand } from "./docs-command-inventory.js";
+import { runRiskCommand } from "./bootstrap-risk-closure.js";
 
 export function createCommandTable({ repoRoot, outputDir = repoRoot, dbPath = DEFAULT_DB_PATH, args = [] } = {}) {
   return {
@@ -55,6 +56,7 @@ export function createCommandTable({ repoRoot, outputDir = repoRoot, dbPath = DE
   context: () => writeContext({ repoRoot, outputDir, dbPath, args: args }),
   "sync-state": () => runStateSync({ repoRoot, outputDir, dbPath }),
   transition: () => runTransition({ repoRoot, outputDir, dbPath, args: args }),
+  risk: () => runRiskCommand({ repoRoot, outputDir, dbPath, args: args }),
   "first-packet": () => runFirstPacketCommand({ repoRoot, outputDir, dbPath, args: args }),
   evidence: () => runEvidenceCommand({ repoRoot, outputDir, dbPath, args: args }),
   "evidence-manifest": () => runEvidenceManifestCommand({ repoRoot, args: args }),

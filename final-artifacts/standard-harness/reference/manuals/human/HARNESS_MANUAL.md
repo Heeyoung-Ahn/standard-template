@@ -49,6 +49,8 @@ AI 기본 read set은 아래 문서로 제한합니다.
 
 이 파일은 상세 설명을 반복하지 않지만, 기존 운영자가 빠르게 찾을 수 있도록 핵심 anchor를 남깁니다.
 
+- AI/Codex/CI copied starter init: `npm run harness:init -- --non-interactive --project-name "My Project" --project-slug "my-project" --user-goal "<user goal>" --ops-goal "<operator goal>" --approval-goal "<approval goal>" --profiles none`.
+- Human interactive copied starter init: `npm run harness:init`.
 - Copied starter smoke: `npm install`, `npm run harness:payload-boundary`, `npm test`, `npm run harness:init`, `npm run harness:validate`, `npm run harness:status`, `npm run harness:context`, `npm run harness:validation-report`.
 - Node SQLite `ExperimentalWarning`은 명령이 통과하면 known acceptable warning으로 기록하며, SQLite dependency/runtime 변경은 별도 runtime/dependency packet 없이 하지 않습니다.
 - LLM Judge 결과는 advisory-only이며, invalid-context 같은 판정은 승인이나 closeout authority가 아닙니다.

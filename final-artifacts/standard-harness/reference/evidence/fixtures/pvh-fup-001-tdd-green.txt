@@ -1,0 +1,3 @@
+node --test .harness/test/v2-p2-conductor.test.js
+status: pass
+tests: directional pilot evidence ingestion fixture

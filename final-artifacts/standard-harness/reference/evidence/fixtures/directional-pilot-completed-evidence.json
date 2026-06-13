@@ -1,0 +1,124 @@
+{
+  "evidence": {
+    "tdd": {
+      "status": "pass",
+      "command": "node --test .harness/test/v2-p2-conductor.test.js",
+      "exitCode": 0,
+      "cwd": ".",
+      "timestamp": "2026-06-13T00:00:00.000Z",
+      "artifactPath": "reference/evidence/fixtures/pvh-fup-001-tdd-green.txt",
+      "sourceLane": "tdd",
+      "provenance": "generated",
+      "note": "RED/GREEN targeted directional pilot evidence ingestion fixture."
+    },
+    "cleanPayload": {
+      "status": "pass",
+      "command": "npm.cmd run harness:payload-boundary",
+      "exitCode": 0,
+      "cwd": ".",
+      "timestamp": "2026-06-13T00:00:00.000Z",
+      "artifactPath": "reference/evidence/fixtures/pvh-fup-001-tdd-green.txt",
+      "sourceLane": "cleanPayload",
+      "provenance": "generated",
+      "note": "Sample reusable-payload boundary evidence."
+    },
+    "initializedProject": {
+      "status": "pass",
+      "command": "npm.cmd test",
+      "exitCode": 0,
+      "cwd": ".",
+      "timestamp": "2026-06-13T00:00:00.000Z",
+      "artifactPath": "reference/evidence/fixtures/pvh-fup-001-tdd-green.txt",
+      "sourceLane": "initializedProject",
+      "provenance": "generated",
+      "note": "Sample initialized-project runtime evidence."
+    },
+    "productVerification": {
+      "status": "pass",
+      "command": "product-specific acceptance command",
+      "exitCode": 0,
+      "cwd": ".",
+      "timestamp": "2026-06-13T00:00:00.000Z",
+      "artifactPath": "reference/evidence/fixtures/pvh-fup-001-tdd-green.txt",
+      "sourceLane": "productVerification",
+      "provenance": "generated",
+      "note": "Sample fixture keeps product behavior separate from harness validation while providing artifact proof."
+    },
+    "harnessValidation": {
+      "status": "pass",
+      "command": "python tools\\harness_cli.py validate",
+      "exitCode": 0,
+      "cwd": ".",
+      "timestamp": "2026-06-13T00:00:00.000Z",
+      "artifactPath": "reference/evidence/fixtures/pvh-fup-001-tdd-green.txt",
+      "sourceLane": "harnessValidation",
+      "provenance": "generated",
+      "note": "Sample harness structural/state validation evidence."
+    },
+    "browserEvidence": {
+      "status": "not_required",
+      "command": "npm run browser:evidence:audit",
+      "exitCode": 0,
+      "cwd": ".",
+      "timestamp": "2026-06-13T00:00:00.000Z",
+      "sourceLane": "browserEvidence",
+      "provenance": "generated",
+      "note": "Sample non-UI pilot lane where browser evidence is explicitly not required."
+    },
+    "securityReview": {
+      "status": "pass",
+      "command": "python tools\\harness_cli.py security-review --path final-artifacts\\standard-harness --write-report",
+      "exitCode": 0,
+      "cwd": ".",
+      "timestamp": "2026-06-13T00:00:00.000Z",
+      "artifactPath": "reference/evidence/fixtures/pvh-fup-001-tdd-green.txt",
+      "sourceLane": "securityReview",
+      "provenance": "generated",
+      "note": "Sample packet-bound security review evidence."
+    },
+    "compoundLearning": {
+      "status": "pass",
+      "command": "write solution memory",
+      "exitCode": 0,
+      "cwd": ".",
+      "timestamp": "2026-06-13T00:00:00.000Z",
+      "artifactPath": "reference/evidence/fixtures/pvh-fup-001-tdd-green.txt",
+      "sourceLane": "compoundLearning",
+      "provenance": "generated",
+      "note": "Sample reusable learning evidence."
+    },
+    "contextBudget": {
+      "status": "pass",
+      "command": "npm run harness:context-meter -- --enforcement warn --role reviewer",
+      "exitCode": 0,
+      "cwd": ".",
+      "timestamp": "2026-06-13T00:00:00.000Z",
+      "artifactPath": "reference/evidence/fixtures/pvh-fup-001-tdd-green.txt",
+      "sourceLane": "contextBudget",
+      "provenance": "generated",
+      "note": "Sample context budget evidence."
+    },
+    "manualFollowing": {
+      "status": "pass",
+      "command": "follow reference/artifacts/DIRECTIONAL_REGRESSION_PILOT.md",
+      "exitCode": 0,
+      "cwd": ".",
+      "timestamp": "2026-06-13T00:00:00.000Z",
+      "artifactPath": "reference/evidence/fixtures/pvh-fup-001-tdd-green.txt",
+      "sourceLane": "manualFollowing",
+      "provenance": "generated",
+      "note": "Sample manual-following evidence."
+    },
+    "closeoutPreflight": {
+      "status": "pass",
+      "command": "npm run harness:packet-preflight -- --stage closeout",
+      "exitCode": 0,
+      "cwd": ".",
+      "timestamp": "2026-06-13T00:00:00.000Z",
+      "artifactPath": "reference/evidence/fixtures/pvh-fup-001-tdd-green.txt",
+      "sourceLane": "closeoutPreflight",
+      "provenance": "generated",
+      "note": "Sample closeout preflight evidence."
+    }
+  }
+}

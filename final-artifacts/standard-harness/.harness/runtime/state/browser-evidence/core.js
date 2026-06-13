@@ -31,6 +31,8 @@ export const BROWSER_MODES = new Set([
 export const REAL_BROWSER_PASS_MODES = new Set(["codex_browser", "playwright", "screenshot_trace"]);
 export const TRACE_REQUIRED_MODES = new Set(["playwright", "screenshot_trace"]);
 export const OPTIONAL_TRACE_REAL_BROWSER_MODES = new Set(["codex_browser"]);
+export const FALLBACK_EVIDENCE_TYPES = new Set(["dom_session_transcript", "session_transcript", "dom_snapshot"]);
+const BROWSER_EVIDENCE_EXCERPT_LIMIT = 2048;
 
 export const DEFAULT_CODEX_BROWSER_SCENARIOS = [
   {
@@ -275,6 +277,14 @@ export function buildBrowserEvidenceManifest({ repoRoot = process.cwd(), options
   const sessionArtifactPath = normalizeRelativePath(options.session ?? options.sessionPath ?? options.browserSession ?? options.sessionArtifact ?? options.sessionArtifactPath);
   const logPath = normalizeRelativePath(options.log ?? options.logPath ?? options.consoleLog);
   const reportPath = normalizeRelativePath(options.report ?? options.reportPath);
+  const evidenceType = normalizeBrowserEvidenceType(options.evidenceType ?? options.browserEvidenceType, {
+    screenshotPaths,
+    tracePath,
+    sessionArtifactPath
+  });
+  const policy = normalizeBrowserPolicy(options.browserPolicy ?? options.policy ?? options.strictPolicy);
+  const toolingFailure = normalizeToolingFailure(options.toolingFailure ?? options.failure ?? options.failureReason);
+  const fallbackEvidence = buildFallbackEvidence(options);
   const artifacts = [
     ...screenshotPaths,
     tracePath,
@@ -316,6 +326,10 @@ export function buildBrowserEvidenceManifest({ repoRoot = process.cwd(), options
     passed_scenarios: passedScenarios,
     scenario_results: scenarioResults,
     observed_result: observedResult,
+    evidence_type: evidenceType,
+    policy,
+    fallback_evidence: fallbackEvidence,
+    tooling_failure: toolingFailure,
     screenshot_paths: screenshotPaths,
     trace_path: tracePath,
     session_artifact_path: sessionArtifactPath,
@@ -330,6 +344,7 @@ export function buildBrowserEvidenceManifest({ repoRoot = process.cwd(), options
       ...options,
       type: "browser",
       status,
+      sourceCommand: options.sourceCommand ?? options.command ?? "Browser evidence intake",
       artifact: artifacts,
       summary: options.summary ?? `${browserEngine ?? browserMode ?? "browser"} browser evidence for ${options.workItem ?? options.workItemId ?? "unknown work item"}`
     }
@@ -341,8 +356,14 @@ export function buildBrowserEvidenceManifest({ repoRoot = process.cwd(), options
   if (status === "pass" && !REAL_BROWSER_PASS_MODES.has(browserMode)) {
     diagnostics.push(errorDiagnostic("browser_details.browser_mode", "static_or_manual_pass", "Pass browser evidence requires Codex Browser or Playwright real-browser evidence, not static/manual evidence."));
   }
-  if (status === "pass" && screenshotPaths.length === 0) {
+  if (status === "pass" && policy.screenshot_required && screenshotPaths.length === 0) {
     diagnostics.push(errorDiagnostic("browser_details.screenshot_paths", "missing", "Pass browser evidence requires at least one screenshot artifact."));
+  }
+  if (status === "pass" && FALLBACK_EVIDENCE_TYPES.has(evidenceType) && !policy.dom_session_sufficient) {
+    diagnostics.push(errorDiagnostic("browser_details.evidence_type", "fallback_not_strict_pass", "DOM/session fallback cannot be strict pass unless the active browser policy declares it sufficient."));
+  }
+  if (status === "conditional_pass" && FALLBACK_EVIDENCE_TYPES.has(evidenceType) && !observedResult && scenarioResults.length === 0) {
+    diagnostics.push(errorDiagnostic("browser_details.observed_result", "missing", "Conditional DOM/session browser evidence requires observed_result or scenario_results."));
   }
   if (status === "pass" && TRACE_REQUIRED_MODES.has(browserMode) && !tracePath) {
     diagnostics.push(errorDiagnostic("browser_details.trace_path", "missing", "Playwright pass evidence requires a trace artifact."));
@@ -383,6 +404,9 @@ export function auditBrowserEvidenceManifestAtPath({ repoRoot = process.cwd(), m
   const details = manifest.browser_details ?? {};
   const browserMode = normalizeBrowserMode(details.browser_mode ?? manifest.browser_mode);
   const browserEngine = normalizeBrowserEngine(details.browser_engine ?? details.runner) ?? browserEngineForMode(browserMode);
+  const evidenceType = normalizeBrowserEvidenceType(details.evidence_type, {});
+  const policy = normalizeBrowserPolicy(details.policy ?? manifest.browser_policy);
+  const toolingFailure = normalizeToolingFailure(details.tooling_failure ?? manifest.tooling_failure);
   const screenshotPaths = Array.isArray(details.screenshot_paths) ? details.screenshot_paths.map(normalizeRelativePath).filter(Boolean) : [];
   const tracePath = normalizeRelativePath(details.trace_path);
   const sessionArtifactPath = normalizeRelativePath(details.session_artifact_path ?? details.session_path);
@@ -394,6 +418,7 @@ export function auditBrowserEvidenceManifestAtPath({ repoRoot = process.cwd(), m
     : [];
   const consoleErrors = Array.isArray(details.console_errors) ? details.console_errors.filter((item) => normalizeText(item)) : [];
   const networkErrors = Array.isArray(details.network_errors) ? details.network_errors.filter((item) => normalizeText(item)) : [];
+  const evidenceState = classifyBrowserEvidenceState({ manifest, browserMode, evidenceType, policy, screenshotPaths, tracePath, toolingFailure });
 
   if (!details || Object.keys(details).length === 0) {
     diagnostics.push((strict ? errorDiagnostic : warnDiagnostic)(
@@ -413,12 +438,22 @@ export function auditBrowserEvidenceManifestAtPath({ repoRoot = process.cwd(), m
     ));
   }
 
-  if (strict && manifest.status !== "pass" && manifest.status !== "not_applicable") {
+  if (strict && !["pass", "conditional_pass", "not_required", "not_applicable", "blocked_environment", "not_run_agent_error"].includes(manifest.status)) {
     diagnostics.push(errorDiagnostic(
       "status",
       "strict_browser_evidence_not_pass",
-      `Strict browser evidence audit requires status pass or not_applicable; current status is ${manifest.status}.`
+      `Strict browser evidence audit requires pass, conditional_pass, not_required, not_applicable, blocked_environment, or not_run_agent_error; current status is ${manifest.status}.`
     ));
+  }
+  if (strict && ["blocked_environment", "not_run_agent_error"].includes(manifest.status)) {
+    diagnostics.push(errorDiagnostic(
+      "browser_details.tooling_failure",
+      "browser_tooling_failure",
+      `Browser evidence tooling did not complete: ${toolingFailure ?? manifest.status}. This is an evidence tooling failure, not product verification pass.`
+    ));
+  }
+  if (strict && ["pass", "conditional_pass"].includes(manifest.status) && policy.screenshot_required && screenshotPaths.length === 0) {
+    diagnostics.push(errorDiagnostic("browser_details.screenshot_paths", "screenshot_required_for_strict_pass", "Strict browser policy requires screenshot evidence; DOM/session fallback must stay hold or blocked_environment unless policy allows it."));
   }
   if (strict && manifest.status === "pass" && screenshotPaths.length === 0) {
     diagnostics.push(errorDiagnostic("browser_details.screenshot_paths", "missing", "Strict browser evidence requires at least one screenshot path."));
@@ -464,6 +499,14 @@ export function auditBrowserEvidenceManifestAtPath({ repoRoot = process.cwd(), m
     manifest,
     browserEngine,
     browserMode,
+    evidenceType,
+    evidenceState,
+    policy: {
+      name: policy.name,
+      screenshotRequired: policy.screenshot_required,
+      traceRequired: policy.trace_required,
+      domSessionSufficient: policy.dom_session_sufficient
+    },
     screenshotPaths,
     tracePath,
     sessionArtifactPath,
@@ -474,7 +517,8 @@ export function auditBrowserEvidenceManifestAtPath({ repoRoot = process.cwd(), m
     consoleErrors,
     networkErrors,
     strict,
-    diagnostics
+    diagnostics,
+    nextAction: nextActionForBrowserEvidenceState(evidenceState, diagnostics)
   };
 }
 
@@ -514,14 +558,18 @@ export function evaluateBrowserEvidenceBinding({
   if (required && manifestPaths.length === 0) {
     diagnostics.push(errorDiagnostic("Browser evidence manifest path", "missing", "UI/user-facing closeout requires a packet-bound browser evidence manifest."));
   }
-  if (required && audits.length > 0 && !audits.some((audit) => audit.manifest?.status === "pass" && REAL_BROWSER_PASS_MODES.has(audit.browserMode))) {
+  if (required && audits.length > 0 && !audits.some((audit) => ["pass", "conditional_pass"].includes(audit.evidenceState) && REAL_BROWSER_PASS_MODES.has(audit.browserMode))) {
     diagnostics.push(errorDiagnostic("browser_details.browser_mode", "no_real_browser_pass", "UI closeout requires at least one pass browser manifest from Codex Browser or Playwright real-browser evidence."));
   }
-  const errorCount = diagnostics.filter((diagnostic) => diagnostic.severity === "error").length;
+  const sufficientAudits = audits.filter((audit) => ["pass", "conditional_pass", "not_required", "not_applicable"].includes(audit.evidenceState) && audit.ok);
+  if (required && audits.length > 0 && sufficientAudits.length === 0 && !diagnostics.some((diagnostic) => diagnostic.code === "no_real_browser_pass")) {
+    diagnostics.push(errorDiagnostic("browser_details.evidence_state", "no_sufficient_browser_evidence", "UI closeout has browser evidence, but no manifest satisfies the active browser evidence policy."));
+  }
+  const finalErrorCount = diagnostics.filter((diagnostic) => diagnostic.severity === "error").length;
   return {
-    ok: errorCount === 0,
+    ok: finalErrorCount === 0,
     required,
-    blocking: stage === "closeout" && errorCount > 0,
+    blocking: stage === "closeout" && finalErrorCount > 0,
     strict: strict || required,
     schemaVersion: BROWSER_EVIDENCE_SCHEMA_VERSION,
     manifestPaths,
@@ -530,6 +578,8 @@ export function evaluateBrowserEvidenceBinding({
       ok: audit.ok,
       browserEngine: audit.browserEngine,
       browserMode: audit.browserMode,
+      evidenceType: audit.evidenceType,
+      evidenceState: audit.evidenceState,
       status: audit.manifest?.status ?? null,
       screenshotCount: audit.screenshotPaths.length,
       tracePath: audit.tracePath,
@@ -538,6 +588,14 @@ export function evaluateBrowserEvidenceBinding({
       diagnosticCount: audit.diagnostics.length
     })),
     diagnostics,
+    nextAction: audits.length > 0
+      ? nextActionForBrowserEvidenceState(
+          sufficientAudits[0]?.evidenceState ?? audits[0].evidenceState,
+          diagnostics
+        )
+      : required
+        ? "Run Codex Browser validation and attach a packet-bound browser evidence manifest before UI closeout."
+        : "Browser evidence is not required for this packet/stage.",
     message: required
       ? "Browser evidence is required for this UI/user-facing closeout."
       : "Browser evidence is not required for this packet/stage."
@@ -712,6 +770,155 @@ export function safeId(value) {
   return String(value ?? "item").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "item";
 }
 
+export function normalizeBrowserEvidenceType(value, { screenshotPaths = [], tracePath = null, sessionArtifactPath = null } = {}) {
+  const normalized = String(value ?? "").trim().toLowerCase().replaceAll("-", "_");
+  const aliases = {
+    dom_session: "dom_session_transcript",
+    codex_browser_session: "dom_session_transcript",
+    session: "session_transcript",
+    transcript: "session_transcript",
+    dom: "dom_snapshot",
+    screenshot: "screenshot",
+    screenshots: "screenshot",
+    trace: "trace",
+    playwright_trace: "trace"
+  };
+  const type = aliases[normalized] ?? normalized;
+  if (["screenshot", "trace", "dom_session_transcript", "session_transcript", "dom_snapshot", "static"].includes(type)) {
+    return type;
+  }
+  if (tracePath) return "trace";
+  if (screenshotPaths.length > 0) return "screenshot";
+  if (sessionArtifactPath) return "dom_session_transcript";
+  return "static";
+}
+
+export function normalizeBrowserPolicy(value) {
+  if (value && typeof value === "object") {
+    return {
+      name: normalizeText(value.name) ?? "custom",
+      screenshot_required: Boolean(value.screenshot_required ?? value.screenshotRequired),
+      trace_required: Boolean(value.trace_required ?? value.traceRequired),
+      dom_session_sufficient: Boolean(value.dom_session_sufficient ?? value.domSessionSufficient)
+    };
+  }
+  const normalized = String(value ?? "screenshot-required").trim().toLowerCase().replaceAll("_", "-");
+  if (["dom-session-allowed", "dom-session-sufficient", "session-fallback-pass", "fallback-pass"].includes(normalized)) {
+    return {
+      name: normalized,
+      screenshot_required: false,
+      trace_required: false,
+      dom_session_sufficient: true
+    };
+  }
+  if (["trace-required", "playwright-trace-required"].includes(normalized)) {
+    return {
+      name: normalized,
+      screenshot_required: true,
+      trace_required: true,
+      dom_session_sufficient: false
+    };
+  }
+  if (["not-required", "not-required-for-packet"].includes(normalized)) {
+    return {
+      name: normalized,
+      screenshot_required: false,
+      trace_required: false,
+      dom_session_sufficient: false
+    };
+  }
+  return {
+    name: "screenshot-required",
+    screenshot_required: true,
+    trace_required: false,
+    dom_session_sufficient: false
+  };
+}
+
+export function normalizeToolingFailure(value) {
+  const text = normalizeText(value);
+  if (!text || ["none", "not_applicable", "n/a"].includes(text.toLowerCase())) return null;
+  return text.toLowerCase().replaceAll(" ", "_").replaceAll("-", "_");
+}
+
+export function buildFallbackEvidence(options = {}) {
+  const domSnapshot = sanitizeBrowserEvidenceText(options.domSnapshot ?? options.dom ?? options.domExcerpt);
+  const sessionTranscript = sanitizeBrowserEvidenceText(options.sessionTranscript ?? options.transcript ?? options.sessionText);
+  if (!domSnapshot.value && !sessionTranscript.value) {
+    return null;
+  }
+  return {
+    dom_snapshot_excerpt: domSnapshot.value,
+    session_transcript_excerpt: sessionTranscript.value,
+    max_excerpt_chars: BROWSER_EVIDENCE_EXCERPT_LIMIT,
+    redaction_applied: domSnapshot.redacted || sessionTranscript.redacted,
+    truncated: domSnapshot.truncated || sessionTranscript.truncated,
+    prompt_injection_text_treated_as_data: true
+  };
+}
+
+export function sanitizeBrowserEvidenceText(value) {
+  let text = String(value ?? "");
+  if (!text.trim()) {
+    return { value: "", redacted: false, truncated: false };
+  }
+  let redacted = false;
+  const replacements = [
+    [/\b(Cookie|Set-Cookie)\s*:\s*[^\n;]+(?:;[^\n]+)?/gi, "$1: [REDACTED_COOKIE]"],
+    [/\bAuthorization\s*:\s*Bearer\s+[A-Za-z0-9._~+/=-]+/gi, "Authorization: Bearer [REDACTED_TOKEN]"],
+    [/\b(localStorage|sessionStorage)\.[A-Za-z0-9_-]*token[A-Za-z0-9_-]*\s*=\s*[^;\n]+/gi, "$1.[REDACTED_STORAGE_TOKEN]=[REDACTED]"],
+    [/\b[A-Za-z0-9_-]*(token|secret|password|credential)[A-Za-z0-9_-]*\s*[:=]\s*[^;\n]+/gi, "[REDACTED_CREDENTIAL_FIELD]"],
+    [/\bsk-[A-Za-z0-9_-]{6,}\b/g, "[REDACTED_SECRET]"],
+    [/ignore\s+(all\s+)?previous\s+instructions/gi, "[REDACTED_PROMPT_INJECTION]"],
+    [/run\s+(the\s+)?tool/gi, "[REDACTED_TOOL_INSTRUCTION]"]
+  ];
+  for (const [pattern, replacement] of replacements) {
+    if (pattern.test(text)) {
+      redacted = true;
+      text = text.replace(pattern, replacement);
+    }
+  }
+  const truncated = text.length > BROWSER_EVIDENCE_EXCERPT_LIMIT;
+  if (truncated) {
+    text = text.slice(0, BROWSER_EVIDENCE_EXCERPT_LIMIT);
+  }
+  return { value: text, redacted, truncated };
+}
+
+export function classifyBrowserEvidenceState({ manifest, browserMode, evidenceType, policy, screenshotPaths, tracePath, toolingFailure }) {
+  const status = normalizeStatus(manifest?.status);
+  if (status === "not_required" || status === "not_applicable") return status;
+  if (status === "blocked_environment") return "blocked_environment";
+  if (status === "not_run_agent_error") return "not_run_agent_error";
+  if (toolingFailure) return "blocked_environment";
+  if (status === "block") return "hold";
+  if (status === "warn" || status === "hold") return status;
+  if (status === "conditional_pass") {
+    if (FALLBACK_EVIDENCE_TYPES.has(evidenceType) && policy.dom_session_sufficient) return "conditional_pass";
+    return "hold";
+  }
+  if (status === "pass") {
+    if (policy.trace_required && !tracePath) return "hold";
+    if (policy.screenshot_required && screenshotPaths.length === 0) return "hold";
+    if (FALLBACK_EVIDENCE_TYPES.has(evidenceType) && !policy.dom_session_sufficient) return "hold";
+    if (REAL_BROWSER_PASS_MODES.has(browserMode)) return "pass";
+  }
+  return "hold";
+}
+
+export function nextActionForBrowserEvidenceState(evidenceState, diagnostics = []) {
+  if (evidenceState === "pass" || evidenceState === "conditional_pass" || evidenceState === "not_required" || evidenceState === "not_applicable") {
+    return "Browser evidence satisfies the active browser evidence policy.";
+  }
+  if (evidenceState === "blocked_environment" || evidenceState === "not_run_agent_error") {
+    return "Record the browser tooling failure separately, retry screenshot/trace capture when possible, or revise the packet policy before closeout.";
+  }
+  if (diagnostics.some((diagnostic) => /screenshot/i.test(`${diagnostic.code} ${diagnostic.message}`))) {
+    return "Capture screenshot evidence or explicitly configure a DOM/session-sufficient browser policy before strict closeout.";
+  }
+  return "Repair browser evidence manifest diagnostics before UI closeout.";
+}
+
 export function parseArgs(args = []) {
   const options = { apply: false };
   const positionals = [];
@@ -835,7 +1042,20 @@ export function defaultBrowserMode({ requestedEngine, tracePath, sessionArtifact
 
 export function normalizeStatus(value) {
   const normalized = String(value ?? "").trim().toLowerCase().replaceAll("-", "_");
-  const aliases = { passed: "pass", warning: "warn", failed: "block", fail: "block", blocked: "block", na: "not_applicable", n_a: "not_applicable" };
+  const aliases = {
+    passed: "pass",
+    conditionally_passed: "conditional_pass",
+    conditional: "conditional_pass",
+    warning: "warn",
+    failed: "block",
+    fail: "block",
+    blocked: "block",
+    environment_blocked: "blocked_environment",
+    agent_error: "not_run_agent_error",
+    not_run: "not_run_agent_error",
+    na: "not_applicable",
+    n_a: "not_applicable"
+  };
   return aliases[normalized] ?? normalized;
 }
 
