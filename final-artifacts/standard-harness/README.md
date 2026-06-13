@@ -138,9 +138,10 @@ Starter seed / generated state 경계는 `reference/runtime/STARTER_SEED_AND_GEN
 3. `reference/manuals/human/index.md` - 사람용 chapter index
 4. `reference/manuals/human/commands.md` - 명령 중심 상세 매뉴얼
 5. `reference/manuals/human/post-validation-coverage-map.md` - 실제 검증 이후 개선 명령 순서와 evidence 해석
-6. `reference/commands/COMMAND_TAXONOMY.md` - AI/maintainer용 명령 분류 정본
-7. `reference/commands/COMPATIBILITY_COMMAND_POLICY.md` - AI/maintainer용 호환성 명령 정책
-8. 필요한 경우 `reference/manuals/human/HARNESS_CONCEPTS.md`, `HOW_TO_RUN_A_PROJECT.md`, `HOW_TO_WRITE_PACKETS.md`
+6. `reference/manuals/human/starter-promotion.md` - 미래 product project에서 개선된 harness만 target clean starter candidate로 export하는 `harness:promote-starter` workflow
+7. `reference/commands/COMMAND_TAXONOMY.md` - AI/maintainer용 명령 분류 정본
+8. `reference/commands/COMPATIBILITY_COMMAND_POLICY.md` - AI/maintainer용 호환성 명령 정책
+9. 필요한 경우 `reference/manuals/human/HARNESS_CONCEPTS.md`, `HOW_TO_RUN_A_PROJECT.md`, `HOW_TO_WRITE_PACKETS.md`
 
 ## Non-goals
 
@@ -176,4 +177,5 @@ Standard Harness는 "사람이 계획과 승인 경계를 닫고, 하네스를 �
 | Packet 중심 운영 | `reference/packets/PKT-01_WORK_ITEM_PACKET_TEMPLATE.md`, `.harness/runtime/state/open-planner-packet.js`, `.harness/runtime/state/packet-preflight.js`, `.harness/runtime/state/transition-commands.js` | `.harness/test/packet-preflight.test.js`, `.harness/test/workflow-governance.test.js`, `.harness/test/generated-state-docs.test.js` | `npm run harness:first-packet`, `npm run harness:packet-preflight`, `npm run harness:transition` |
 | Evidence-first closeout | `.harness/runtime/state/validation-report.js`, `.harness/runtime/state/browser-evidence.js`, `reference/artifacts/PACKET_EXIT_QUALITY_GATE.md`, `.agents/workflows/reviewer.md` | `.harness/test/v2-8-browser-evidence.test.js`, `.harness/test/v2-evidence-gates.test.js`, `.harness/test/workflow-governance.test.js` | `npm run harness:validation-report`, `npm run browser:evidence:intake`, `npm run browser:evidence:audit`, `npm run harness:packet-preflight -- --stage closeout` |
 | Starter payload는 clean reusable operating payload다 | `.harness/runtime/state/payload-boundary.js`, `.harness/runtime/state/init-project.js`, `AGENTS.md` | `.harness/test/payload-boundary.test.js`, `.harness/test/init-project.test.js`, `.harness/test/template-health-docs.test.js`, `.harness/test/release-hardening.test.js` | `npm run harness:payload-boundary`, `npm run harness:init`, `npm run harness:doctor` |
+| 미래 product project에서 개선된 harness만 다음 clean starter 후보로 재생성 | `.harness/runtime/state/promote-starter.js`, `.harness/runtime/state/promotion-boundary.js`, `reference/manuals/human/starter-promotion.md` | `.harness/test/promote-starter.test.js` | `npm run harness:promote-starter -- --to <new-clean-starter-path>` |
 | Codex 지향 표면: `codex-start`, `codex-ready`, `codex-task`, browser evidence | `.harness/runtime/state/codex-ready-dashboard.js`, `.harness/runtime/state/dev05-cli.js`, `.harness/runtime/state/browser-evidence.js` | `.harness/test/codex-ready-dashboard.test.js`, `.harness/test/v2-7-gate-semantics.test.js`, `.harness/test/v2-8-browser-evidence.test.js` | `npm run harness:codex-start`, `npm run harness:codex-ready`, `npm run harness:codex-task`, `npm run browser:evidence:prompt` |

@@ -171,6 +171,7 @@ npm run harness:context-brief -- --apply
 | 전체 상세 설명 필요 | `reference/manuals/human/HARNESS_MANUAL.md`, `reference/manuals/human/index.md` |
 | 명령 상세 설명 필요 | `reference/manuals/human/commands.md` |
 | 검증 이후 개선 명령 순서와 evidence 해석 | `reference/manuals/human/post-validation-coverage-map.md` |
+| 다음 프로젝트용 clean starter 후보를 재생성해야 함 | `reference/manuals/human/starter-promotion.md` |
 | 자주 발생하는 오류 | `reference/manuals/human/FAQ.md` |
 
 ## 7. 문서 정책 확인
@@ -221,3 +222,15 @@ npm run harness:packet-preflight -- --stage closeout --packet <packet-path> --wo
 If screenshot capture fails, use `harness:browser-evidence create` with `--status conditional_pass --evidence-type dom_session_transcript` only when the packet policy allows DOM/session fallback. Screenshot-required closeout must stay hold/blocked instead of being relabeled as pass.
 
 Keep this starter clean: product code, project fixtures, generated state, browser artifacts, evidence manifests, and run logs belong to the initialized project, not to the starter payload.
+
+---
+
+## Clean starter promotion
+
+Future product projects can improve the copied `standard-harness` while also accumulating product artifacts and runtime output. To export only reusable harness/starter improvements into a separate target clean starter candidate, use:
+
+```bash
+npm run harness:promote-starter -- --to <new-clean-starter-path>
+```
+
+Read `reference/manuals/human/starter-promotion.md` before using `--force` or `--verify`. The promotion report is evidence-only; it does not grant release, publish, approval, closeout, risk closure, product verification, or residual-risk acceptance.
