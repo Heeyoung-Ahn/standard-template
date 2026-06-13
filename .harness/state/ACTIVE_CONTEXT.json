@@ -1,14 +1,31 @@
 {
   "schema_version": "1.1",
-  "last_updated": "2026-06-12T21:46:17Z",
+  "last_updated": "2026-06-12T23:01:53Z",
   "authority": "Re-entry summary only; not an approval source.",
   "current_objective": "Use the root Codex Core Harness v1.1 to build and improve the `standard-harness` release artifact at `final-artifacts/standard-harness`.",
   "active_route": "plan",
-  "next_safe_action": "Open or review the next implementation packet PVH-PKT-002 Bootstrap Risk Closure And Approval Boundary from docs/planning/POST_VALIDATION_HARNESS_HARDENING_PLAN.md.",
-  "active_packets": [],
-  "closed_packet_count": 35,
+  "next_safe_action": "Open or review the next implementation packet after PVH-PKT-006 from docs/planning/POST_VALIDATION_HARNESS_HARDENING_PLAN.md.",
+  "active_packets": [
+    {
+      "path": ".harness\\packets\\active\\PVH-PKT-007.md",
+      "packet_id": "PVH-PKT-007",
+      "packet_type": "work",
+      "title": "Memory, Refactor, And AI Review Surfaces",
+      "risk_mode": "guarded",
+      "status": "draft",
+      "approval_status": "not_approved",
+      "created": "2026-06-12T23:01:53Z",
+      "route": "execute",
+      "source_refs": [
+        "docs/planning/POST_VALIDATION_HARNESS_HARDENING_PLAN.md",
+        "docs/reports/PAYLOAD_HARNESS_VALIDATION_REPORT.md",
+        ".harness/packets/closed/PVH-PKT-006.md"
+      ]
+    }
+  ],
+  "closed_packet_count": 40,
   "project_state_digest": "5625fa99c40ca7b8",
-  "handoff_digest": "59da051ea1383be4",
+  "handoff_digest": "ed95d433e6ba2102",
   "must_read": [
     "AGENTS.md",
     "START_HERE.md",

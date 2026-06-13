@@ -45,6 +45,20 @@ AI에게는 어디를 먼저 읽어야 하는지, 어떤 문서를 정본으로 
 
 짧게 말하면, 이 하네스는 “더 많은 절차”가 아니라 “필요한 위험에만 자동으로 엄격해지는 절차”다.
 
+### First-time operator state runbook
+
+처음 운영자는 상태 단어를 승인으로 해석하지 말고 아래 다음 행동으로만 해석한다. `npm run harness:validate`는 structural/state validation이며, product behavior verification을 증명하지 않는다. It does not prove product behavior.
+
+| State | Meaning | Exact next operator action |
+|---|---|---|
+| `pass` | 해당 구조/증거/정책 체크가 통과했다 | 다음 closeout 체크로 이동하고 product behavior verification evidence를 별도로 확인한다 |
+| `warn` | 진행은 가능할 수 있지만 기록할 위험이나 누락이 있다 | 경고를 packet 또는 handoff에 기록하고 필요한 보완 테스트를 실행한다 |
+| `hold` | 현재 단계 진행을 멈춰야 한다 | 출력의 missing field 또는 next action을 보완한 뒤 같은 명령을 다시 실행한다 |
+| `block` | 승인 없이 진행하면 안 된다 | 구현/closeout을 중지하고 Planner 또는 사용자에게 범위, 승인, 보안 결정을 요청한다 |
+| `blocked_environment` | 도구/환경 실패로 증거가 불완전하다 | 환경 실패를 증거로 기록하고 재시도하거나 대체 증거 정책을 승인받는다 |
+| `not_run_agent_error` | 필요한 agent/browser 경로가 실행되지 않았다 | agent/browser 검증 경로를 다시 실행하고 결과를 새 evidence로 저장한다 |
+| `not_required` | 해당 증거가 이번 packet 범위에 필요하지 않다 | not-required 이유를 남기고 다른 필수 product/security/closeout evidence를 계속 확인한다 |
+
 ## 2. 비전공자 운영자가 먼저 알아야 할 개념
 
 | 용어 | 쉬운 설명 | 하네스에서 보는 위치 |

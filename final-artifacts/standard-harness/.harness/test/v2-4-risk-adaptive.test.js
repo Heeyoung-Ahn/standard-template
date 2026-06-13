@@ -7,6 +7,7 @@ import { fileURLToPath } from "node:url";
 import {
   auditV24Policies,
   buildDocRoute,
+  buildContextMeter,
   detectRiskOverlays,
   evaluateDependencyIntake,
   evaluateEvidenceQuality,
@@ -162,6 +163,37 @@ test("v2.4 micro and docs-only reports stay within protected minimal read budget
   assert.equal(docsOnly.contextSummary.budgetStatus, "pass");
 });
 
+test("PVH-PKT-007 context meter supports advisory warn and hard-fail role policy", () => {
+  const advisory = buildContextMeter({
+    repoRoot: starterRoot,
+    lane: "micro",
+    phase: "day-start",
+    role: "developer",
+    enforcement: "advisory",
+    roleMaxRead: 1,
+    readFiles: [".agents/runtime/ACTIVE_CONTEXT.brief.md", ".agents/runtime/DOC_ROUTE.json"]
+  });
+  assert.equal(advisory.enforcement, "advisory");
+  assert.equal(advisory.budgetStatus, "warn");
+  assert.equal(advisory.gateEffect, "advisory_only");
+  assert.equal(advisory.hardFailEnabled, false);
+
+  const hardFail = buildContextMeter({
+    repoRoot: starterRoot,
+    lane: "micro",
+    phase: "day-start",
+    role: "reviewer",
+    enforcement: "hard-fail",
+    roleMaxRead: 1,
+    readFiles: [".agents/runtime/ACTIVE_CONTEXT.brief.md", ".agents/runtime/DOC_ROUTE.json"]
+  });
+  assert.equal(hardFail.enforcement, "hard-fail");
+  assert.equal(hardFail.budgetStatus, "fail");
+  assert.equal(hardFail.gateEffect, "blocking_hold");
+  assert.equal(hardFail.hardFailEnabled, true);
+  assert(hardFail.frictionRisks.includes("role_read_count_exceeds_policy"));
+});
+
 test("v2.4 context prune never removes protected agent SSOT read set", () => {
   const result = runV24Command({
     repoRoot: starterRoot,
@@ -234,4 +266,17 @@ test("v2.4 guard mode blocks PowerShell destructive commands and nonexistent bou
   const missingBoundary = evaluateGuardMode({ repoRoot: starterRoot, options: { mode: "guard", editBoundary: "missing-boundary", command: "npm test" } });
   assert.equal(missingBoundary.ok, false);
   assert.equal(missingBoundary.boundaryExists, false);
+});
+
+test("PVH-PKT-006 guard missing boundary reports exact corrective next action", () => {
+  const missingBoundary = evaluateGuardMode({ repoRoot: starterRoot, options: { mode: "guard", editBoundary: "missing-boundary", command: "npm test" } });
+  assert.equal(missingBoundary.ok, false);
+  assert.equal(missingBoundary.boundaryExists, false);
+  assert.equal(missingBoundary.nextActionCode, "declare_existing_boundary_or_allow_new_boundary");
+  assert.match(missingBoundary.nextAction, /missing-boundary/);
+  assert.match(missingBoundary.nextAction, /create the boundary first/i);
+  assert.match(missingBoundary.nextAction, /--edit-boundary/);
+  assert.match(missingBoundary.nextAction, /--allow-new-boundary/);
+  assert(missingBoundary.correctiveExamples.some((example) => example.includes("--edit-boundary .harness")));
+  assert(missingBoundary.correctiveExamples.some((example) => example.includes("--allow-new-boundary")));
 });

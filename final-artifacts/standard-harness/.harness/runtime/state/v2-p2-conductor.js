@@ -12,7 +12,7 @@ import {
   readPacketHeaderValueFromContent,
   sliceSection
 } from "./lib/packet-markdown.js";
-import { scanSensitiveText } from "../security/redact-engine.js";
+import { redactSensitiveText, scanSensitiveText } from "../security/redact-engine.js";
 
 export const P2_SCHEMA_VERSION = "standard-harness-v2.2-conductor-p2/v1";
 export const DEFAULT_REVIEWER_PROFILE_DIR = ".agents/runtime/reviewer-profiles";
@@ -22,6 +22,8 @@ export const DEFAULT_AUTOMATION_MD = ".agents/runtime/AUTOMATION_CANDIDATES.md";
 export const DEFAULT_DASHBOARD_JSON = ".agents/runtime/DASHBOARD.json";
 export const DEFAULT_DASHBOARD_MD = ".agents/runtime/DASHBOARD.md";
 export const DEFAULT_ADAPTER_DIR = ".agents/runtime/adapters";
+export const DEFAULT_REFACTOR_AUDIT_JSON = ".agents/runtime/refactor-audit.json";
+export const DEFAULT_AI_REVIEW_PACKAGE_JSON = ".agents/runtime/ai-review-package.json";
 export const DEFAULT_LEARNING_SOLUTIONS_DIR = ".agents/learnings/solutions";
 export const DEFAULT_SYSTEM_IMPROVEMENT_LEDGER = ".agents/artifacts/SYSTEM_IMPROVEMENT_LEDGER.md";
 export const DEFAULT_CAPABILITY_REGISTRY = ".agents/runtime/AGENT_CAPABILITY_REGISTRY.json";
@@ -34,12 +36,13 @@ const DEFAULT_AUTOMATION_THRESHOLD = 3;
 const SECURITY_PATTERNS = [/auth/i, /permission/i, /rbac/i, /access[- ]?control/i, /\bforbidden\b/i, /secret/i, /credential/i, /token/i, /webhook/i, /\.github\/workflows/i, /lock$/i, /package-lock\.json$/i, /pnpm-lock\.yaml$/i, /yarn\.lock$/i, /bun\.lockb?$/i];
 const DATA_PATTERNS = [/spreadsheet/i, /excel/i, /csv/i, /etl/i, /import/i, /export/i, /reconciliation/i, /finance/i, /expense/i, /accounting/i, /metric/i, /dashboard/i, /semantic-model/i, /schema/i, /migration/i, /database/i, /sql/i];
 const GOVERNANCE_PATTERNS = [/approval/i, /workflow/i, /state[- ]?machine/i, /state transition/i, /role/i, /permission/i, /audit/i, /policy/i, /exception/i];
+const STRONG_GOVERNANCE_PATTERNS = [/self[- ]?approve/i, /manager approval/i, /finance confirmation/i, /approval workflow/i, /approval state[- ]?machine/i, /state[- ]?machine/i, /state transition/i, /rbac/i, /role visibility/i, /authorization/i, /permission/i, /audit log/i, /\bforbidden\b/i, /policy exception/i];
 const UI_PATTERNS = [/ui/i, /ux/i, /component/i, /screen/i, /page/i, /view/i, /dashboard/i, /form/i];
 const RELEASE_PATTERNS = [/deploy/i, /release/i, /cutover/i, /rollback/i, /sre/i, /canary/i, /monitor/i, /topology/i, /ci/i, /cd/i];
 const CORE_PATTERNS = [/architecture/i, /api/i, /contract/i, /runtime/i, /harness/i, /shared/i, /core/i, /integration/i, /boundary/i];
 const REVIEW_SCOPE_MODES = new Set(["pull-request", "pull_request", "local-branch", "local_branch", "commit-range", "commit_range", "working-tree", "working_tree"]);
 const LEARNING_TRACK_VALUES = new Set(["bug", "knowledge", "decision", "pattern", "workflow", "implementation", "data", "security", "architecture"]);
-const LEARNING_STATUS_VALUES = new Set(["active", "fresh", "stale", "superseded", "deprecated", "draft", "pending"]);
+const LEARNING_STATUS_VALUES = new Set(["active", "fresh", "stale", "hold-pattern", "retired", "superseded", "deprecated", "draft", "pending"]);
 
 export function runP2Command({ repoRoot = process.cwd(), outputDir = repoRoot, dbPath = DEFAULT_DB_PATH, args = [] } = {}) {
   const parsed = parseArgs(args);
@@ -56,6 +59,12 @@ export function runP2Command({ repoRoot = process.cwd(), outputDir = repoRoot, d
   }
   if (subcommand === "adapter-manifest" || subcommand === "adapter") {
     return runAdapterManifestCommand({ repoRoot, outputDir, options: parsed.options, apply });
+  }
+  if (subcommand === "refactor-audit") {
+    return runRefactorAuditCommand({ repoRoot, outputDir, options: parsed.options, apply });
+  }
+  if (subcommand === "ai-review-package" || subcommand === "ai-review") {
+    return runAiReviewPackageCommand({ outputDir, options: parsed.options, apply });
   }
   if (subcommand === "review-scope") {
     return runReviewScopeCommand({ repoRoot, outputDir, options: parsed.options, apply });
@@ -77,7 +86,7 @@ export function runP2Command({ repoRoot = process.cwd(), outputDir = repoRoot, d
     command: "p2",
     subcommand,
     message: `Unsupported P2 subcommand: ${subcommand}`,
-    supported: ["report", "reviewer-profile", "learning-staleness", "automation-candidates", "adapter-manifest", "review-scope", "review-findings", "dashboard", "plan-quality"]
+    supported: ["report", "reviewer-profile", "learning-staleness", "automation-candidates", "adapter-manifest", "refactor-audit", "ai-review-package", "review-scope", "review-findings", "dashboard", "plan-quality"]
   };
 }
 
@@ -181,28 +190,46 @@ export function buildReviewerProfileRecommendation({
   ]);
   const resolvedUserFacingImpact = normalizePacketHeaderValue(userFacingImpact ?? packet?.header.userFacingImpact ?? "none");
   const text = [content, workItem?.title, workItem?.domainHint, workItem?.riskHint, changedFiles.join("\n"), textHints, activeProfiles.join("\n")].join("\n");
+  const reviewerSignals = buildReviewerSignals({
+    text,
+    activeProfiles,
+    changedFiles,
+    risk,
+    gateProfile: resolvedGateProfile,
+    changeZone: resolvedChangeZone
+  });
   const required = new Map();
   const recommended = new Map();
 
   addProfile(required, profiles, "qa-lead", "Every implementation closeout needs independent verification evidence.");
 
-  if (["high", "critical"].includes(risk) || activeProfiles.some((id) => ["PRF-06", "PRF-10"].includes(id)) || matchesAny(text, SECURITY_PATTERNS)) {
+  if (reviewerSignals.positive.some((signal) => signal.profileId === "cso")) {
     addProfile(required, profiles, "cso", "Security-sensitive risk, approval/BI profile, dependency, credential, auth, webhook, or CI/CD surface detected.");
+  } else if (reviewerSignals.localOnlyNoExternalSurface && matchesAny(text, SECURITY_PATTERNS)) {
+    reviewerSignals.suppressed.push({ profileId: "cso", code: "local_only_no_security_surface", reason: "Security keyword appears only in explicit local-only/no-auth/no-external context." });
   }
-  if (activeProfiles.some((id) => ["PRF-02", "PRF-10"].includes(id)) || matchesAny(text, DATA_PATTERNS)) {
+  if (reviewerSignals.positive.some((signal) => signal.profileId === "data-correctness")) {
     addProfile(required, profiles, "data-correctness", "Authoritative source, spreadsheet, metric, database, reconciliation, or BI/data surface detected.");
+  } else if (reviewerSignals.localOnlyNoExternalSurface && (matchesAny(text, DATA_PATTERNS) || /\bno\s+(?:db|database|sql|schema|migration)\b/i.test(String(text ?? "")))) {
+    reviewerSignals.suppressed.push({ profileId: "data-correctness", code: "local_only_no_data_surface", reason: "Data keyword appears only in explicit local-only/no-DB/no-external context." });
   }
-  if (activeProfiles.includes("PRF-06") || matchesAny(text, GOVERNANCE_PATTERNS)) {
+  if (reviewerSignals.positive.some((signal) => signal.profileId === "governance")) {
     addProfile(required, profiles, "governance", "Approval workflow, role, permission, audit, exception, or policy surface detected.");
+  } else if (reviewerSignals.localOnlyNoExternalSurface && matchesAny(text, GOVERNANCE_PATTERNS)) {
+    reviewerSignals.suppressed.push({ profileId: "governance", code: "local_only_no_governance_surface", reason: "Governance keyword appears only in explicit local-only/no-role/no-audit context." });
   }
-  if (["core", "load-bearing"].includes(resolvedChangeZone) || ["contract", "release"].includes(resolvedGateProfile) || matchesAny(text, CORE_PATTERNS)) {
+  if (reviewerSignals.positive.some((signal) => signal.profileId === "staff-engineer")) {
     addProfile(required, profiles, "staff-engineer", "Core/load-bearing contract, architecture, API, integration, or shared runtime surface detected.");
+  } else if (reviewerSignals.localOnlyNoExternalSurface && matchesAny(text, CORE_PATTERNS)) {
+    reviewerSignals.suppressed.push({ profileId: "staff-engineer", code: "local_only_no_core_surface", reason: "Core keyword appears only in explicit local-only/no-API/no-integration context." });
   }
   if (resolvedUserFacingImpact !== "none" || matchesAny(text, UI_PATTERNS)) {
     addProfile(recommended, profiles, "ux-reviewer", "User-facing or UI/UX surface detected.");
   }
-  if (matchesAny(text, RELEASE_PATTERNS) || resolvedGateProfile === "release") {
+  if (reviewerSignals.positive.some((signal) => signal.profileId === "release-sre")) {
     addProfile(required, profiles, "release-sre", "Deploy, cutover, rollback, monitoring, topology, or release gate detected.");
+  } else if (reviewerSignals.localOnlyNoExternalSurface && matchesAny(text, RELEASE_PATTERNS)) {
+    reviewerSignals.suppressed.push({ profileId: "release-sre", code: "local_only_no_release_surface", reason: "Release keyword appears only in explicit no-deploy/no-external context." });
   }
   if (/harness|automation|system improvement|compound|learning|ledger/i.test(text)) {
     addProfile(recommended, profiles, "automation-governor", "Harness/system-improvement or compound-learning surface detected.");
@@ -218,7 +245,12 @@ export function buildReviewerProfileRecommendation({
     changedFiles,
     requiredProfiles: [...required.values()],
     recommendedProfiles: [...recommended.values()].filter((profile) => !required.has(profile.profileId)),
-    minimumReviewSet: [...required.values()].map((profile) => profile.profileId)
+    minimumReviewSet: [...required.values()].map((profile) => profile.profileId),
+    reviewerSignals: {
+      positive: reviewerSignals.positive,
+      negative: reviewerSignals.negative,
+      suppressed: reviewerSignals.suppressed
+    }
   };
 }
 
@@ -294,13 +326,21 @@ export function scanLearningStaleness({ repoRoot = process.cwd(), now = new Date
       }
     }
     const age = computeAgeDays(lastVerifiedRaw, scannedAt);
+    const lifecycleStatus = learningStatus || "active";
+    const intentionalHoldPattern = lifecycleStatus === "hold-pattern";
+    const retiredLearning = lifecycleStatus === "retired" || lifecycleStatus === "deprecated" || lifecycleStatus === "superseded";
     if (!hasConcreteValue(lastVerifiedRaw) || String(lastVerifiedRaw).toLowerCase() === "pending") {
       reasons.push({ code: "learning_last_verified_missing", message: `${relativePath} does not have a concrete last_verified_at value.` });
-    } else if (age != null && age > thresholdDays) {
+    } else if (age != null && age > thresholdDays && !intentionalHoldPattern && !retiredLearning) {
       reasons.push({ code: "learning_last_verified_expired", ageDays: age, thresholdDays, message: `${relativePath} was last verified ${age} day(s) ago.` });
     } else if (age == null) {
       reasons.push({ code: "learning_last_verified_invalid", value: lastVerifiedRaw, message: `${relativePath} has invalid last_verified_at value ${lastVerifiedRaw}.` });
     }
+    const effectiveReasons = intentionalHoldPattern
+      ? reasons.filter((reason) => reason.code !== "learning_verification_exit_code_not_zero" && reason.code !== "learning_last_verified_expired")
+      : retiredLearning
+        ? reasons.filter((reason) => reason.code !== "learning_last_verified_expired")
+        : reasons;
     const note = {
       path: relativePath,
       solutionId: frontmatter.solution_id ?? path.basename(fileName, ".md"),
@@ -311,8 +351,16 @@ export function scanLearningStaleness({ repoRoot = process.cwd(), now = new Date
       component: frontmatter.component ?? "",
       fileRefs,
       lastVerifiedAt: hasConcreteValue(lastVerifiedRaw) ? lastVerifiedRaw : null,
-      status: reasons.length > 0 ? "stale" : "fresh",
-      reasons
+      lifecycleStatus,
+      status: intentionalHoldPattern ? "hold-pattern" : retiredLearning ? "retired" : effectiveReasons.length > 0 ? "stale" : "fresh",
+      stalenessAction: intentionalHoldPattern
+        ? "retain_as_intentional_failing_pattern"
+        : retiredLearning
+          ? "archive_no_active_refresh"
+          : effectiveReasons.length > 0
+            ? "refresh_before_reuse"
+            : "current",
+      reasons: effectiveReasons
     };
     notes.push(note);
   }
@@ -400,6 +448,107 @@ export function detectAutomationCandidates({ repoRoot = process.cwd(), threshold
     entries,
     candidates,
     promotions: candidates.filter((candidate) => candidate.count >= threshold)
+  };
+}
+
+export function runRefactorAuditCommand({ repoRoot = process.cwd(), outputDir = repoRoot, options = {}, apply = false } = {}) {
+  const result = buildRefactorAudit({
+    repoRoot,
+    maxLines: numberOption(options.maxLines ?? options.max_lines, 600),
+    hotspotPaths: parseDelimitedList(options.hotspotPaths ?? options.hotspot_paths ?? ".harness/runtime/state,.agents/workflows,reference/packets")
+  });
+  let outputPath = null;
+  if (apply) {
+    outputPath = writeJsonArtifact(outputDir, DEFAULT_REFACTOR_AUDIT_JSON, result).relativePath;
+  }
+  return { ok: true, command: "p2", subcommand: "refactor-audit", apply, outputPath, ...result };
+}
+
+export function buildRefactorAudit({ repoRoot = process.cwd(), maxLines = 600, hotspotPaths = [".harness/runtime/state"] } = {}) {
+  const root = path.resolve(repoRoot);
+  const normalizedHotspots = hotspotPaths.map((entry) => normalizeRelativePath(entry)).filter(Boolean);
+  const files = listRefactorAuditFiles(root, normalizedHotspots);
+  const findings = [];
+  for (const file of files) {
+    const absolute = path.join(root, file);
+    const content = fs.readFileSync(absolute, "utf8");
+    const lines = content.split(/\r?\n/).length;
+    if (lines > maxLines) {
+      findings.push({ code: "oversized_file", path: file, lineCount: lines, threshold: maxLines, severity: "warn" });
+    }
+    if (/\.harness\/runtime\/state\//.test(file.replace(/\\/g, "/")) && (/validation|transition|packet|browser|risk|conductor|guard/i.test(file) || /import\s+|from\s+["']\.\.\/|createOperatingStateStore|runValidator/.test(content))) {
+      findings.push({ code: "runtime_boundary_candidate", path: file, severity: "info", reason: "Runtime state file touches a load-bearing harness boundary or cross-module imports." });
+    }
+    const importCount = (content.match(/\bimport\b/g) ?? []).length;
+    if (importCount >= 8) {
+      findings.push({ code: "coupling_hotspot", path: file, importCount, severity: "info" });
+    }
+  }
+  return {
+    schemaVersion: P2_SCHEMA_VERSION,
+    generatedAt: new Date().toISOString(),
+    ok: true,
+    mutationPolicy: "read_only",
+    authority: "advisory_only",
+    scannedFiles: files.length,
+    maxLines,
+    hotspotPaths: normalizedHotspots,
+    findings,
+    nextAction: findings.length > 0 ? "Review advisory refactor candidates; open a separate approved packet before changing code." : "No refactor hotspots found within configured audit paths."
+  };
+}
+
+export function runAiReviewPackageCommand({ outputDir = process.cwd(), options = {}, apply = false } = {}) {
+  const result = buildAiReviewPackage({
+    packetPath: options.packet ?? options.packetPath ?? "",
+    workItemId: options.workItem ?? options.workItemId ?? "",
+    provider: options.provider ?? "manual-offline",
+    input: options.input ?? options.text ?? "",
+    deterministicDecision: options.deterministicDecision ?? options.deterministic ?? "not-run",
+    aiDecision: options.aiDecision ?? options.ai ?? "not-run"
+  });
+  let outputPath = null;
+  if (apply) {
+    outputPath = writeJsonArtifact(outputDir, DEFAULT_AI_REVIEW_PACKAGE_JSON, result).relativePath;
+  }
+  return { ok: true, command: "p2", subcommand: "ai-review-package", apply, outputPath, ...result };
+}
+
+export function buildAiReviewPackage({ packetPath = "", workItemId = "", provider = "manual-offline", input = "", deterministicDecision = "not-run", aiDecision = "not-run" } = {}) {
+  const rawText = String(input ?? "");
+  const boundedText = rawText.length > 4000 ? `${rawText.slice(0, 4000)}\n[TRUNCATED]` : rawText;
+  const redactedText = redactSensitiveText(boundedText);
+  const promptInjectionFindings = detectPromptInjectionSignals(redactedText);
+  const secretFindings = scanSensitiveText(rawText);
+  const disagreementDisposition = deterministicDecision === "block" && aiDecision && aiDecision !== "block"
+    ? "deterministic_block_wins"
+    : deterministicDecision !== aiDecision && aiDecision !== "not-run"
+      ? "record_disagreement_for_human_review"
+      : "no_disagreement";
+  return {
+    schemaVersion: P2_SCHEMA_VERSION,
+    artifactType: "ai_review_input_package",
+    provider,
+    packetPath,
+    workItemId,
+    authority: "advisory_only",
+    canSetApproval: false,
+    canClosePacket: false,
+    canRelease: false,
+    canCloseRisk: false,
+    canOverrideReviewer: false,
+    inputPackage: {
+      redactedText,
+      bounded: rawText.length <= 4000,
+      maxChars: 4000,
+      secretFindingCount: secretFindings.length,
+      promptInjectionFindings,
+      untrustedInstructionHandling: promptInjectionFindings.length > 0 ? "evidence_only" : "normal_evidence"
+    },
+    deterministicDecision,
+    aiDecision,
+    disagreementDisposition,
+    nextAction: "Use AI review output as advisory evidence only; deterministic gates and human role authority remain binding."
   };
 }
 
@@ -838,8 +987,144 @@ function addProfile(target, catalog, profileId, reason) {
   target.set(profileId, { ...profile, reasons: [reason] });
 }
 
+function buildReviewerSignals({ text, activeProfiles = [], changedFiles = [], risk = "normal", gateProfile = "standard", changeZone = "" } = {}) {
+  const positiveText = stripReviewerNegativePhrases(text);
+  const negative = [];
+  const positive = [];
+  const suppressed = [];
+  const activeProfileSet = new Set(activeProfiles);
+  const highRisk = ["high", "critical"].includes(normalizePacketHeaderValue(risk));
+  const resolvedGateProfile = normalizePacketHeaderValue(gateProfile);
+  const resolvedChangeZone = normalizePacketHeaderValue(changeZone);
+  const localOnlyNoExternalSurface = hasLocalOnlyNoExternalSurface(text, activeProfileSet, changedFiles);
+
+  if (localOnlyNoExternalSurface) {
+    negative.push({
+      code: "local_only_no_external_surface",
+      reason: "Explicit local-only/browser-only scope with no auth, DB/API, deployment, or external network surface."
+    });
+  }
+
+  if (highRisk || activeProfiles.some((id) => ["PRF-06", "PRF-10"].includes(id)) || matchesAny(positiveText, SECURITY_PATTERNS)) {
+    positive.push({ profileId: "cso", code: "security_surface" });
+  }
+  if (activeProfiles.some((id) => ["PRF-02", "PRF-10"].includes(id)) || matchesAny(positiveText, DATA_PATTERNS)) {
+    positive.push({ profileId: "data-correctness", code: "data_surface" });
+  }
+  const governancePatterns = localOnlyNoExternalSurface ? STRONG_GOVERNANCE_PATTERNS : GOVERNANCE_PATTERNS;
+  if (activeProfileSet.has("PRF-06") || matchesAny(positiveText, governancePatterns)) {
+    positive.push({ profileId: "governance", code: "governance_surface" });
+  }
+  if (["core", "load-bearing"].includes(resolvedChangeZone) || ["contract", "release"].includes(resolvedGateProfile) || matchesAny(positiveText, CORE_PATTERNS)) {
+    positive.push({ profileId: "staff-engineer", code: "core_surface" });
+  }
+  if (matchesAny(positiveText, RELEASE_PATTERNS) || resolvedGateProfile === "release") {
+    positive.push({ profileId: "release-sre", code: "release_surface" });
+  }
+
+  return {
+    localOnlyNoExternalSurface,
+    positive: uniqueProfileSignals(positive),
+    negative,
+    suppressed
+  };
+}
+
+function hasLocalOnlyNoExternalSurface(text, activeProfileSet, changedFiles) {
+  const value = String(text ?? "");
+  const lower = value.toLowerCase();
+  const hasLocalOnly = /\blocal[- ]only\b|\bclient[- ]only\b|\bstatic browser\b|\bbrowser[- ]only\b|\blocal browser\b/.test(lower);
+  const hasNoAuth = /\bno\s+auth(?:entication)?\b/.test(lower);
+  const hasNoDataStore = /\bno\s+(?:db|database|sql|schema|migration)\b/.test(lower);
+  const hasNoApi = /\bno\s+(?:api|backend api|external api)\b/.test(lower);
+  const hasNoDeploy = /\bno\s+(?:deploy|deployment|release)\b/.test(lower);
+  const hasNoExternal = /\bno\s+external\s+(?:network|integration|api|service)\b/.test(lower);
+  const looksLocalFiles = changedFiles.length > 0 && changedFiles.every((file) => !/\.github[\\/]|package-lock\.json$|pnpm-lock\.yaml$|yarn\.lock$|bun\.lockb?$|server|api|migration|schema|database|sql/i.test(String(file)));
+  const hasPrf07Only = activeProfileSet.has("PRF-07") && !["PRF-02", "PRF-06", "PRF-10"].some((id) => activeProfileSet.has(id));
+  const negativeCount = [hasNoAuth, hasNoDataStore, hasNoApi, hasNoDeploy, hasNoExternal].filter(Boolean).length;
+  return hasLocalOnly && negativeCount >= 3 && (hasPrf07Only || looksLocalFiles);
+}
+
+function stripReviewerNegativePhrases(text) {
+  return String(text ?? "")
+    .replace(/\bno\s+auth(?:entication)?\b/gi, "")
+    .replace(/\bno\s+(?:db|database|sql|schema|migration)\b/gi, "")
+    .replace(/\bno\s+(?:api|backend api|external api)\b/gi, "")
+    .replace(/\bno\s+(?:deploy|deployment|release)\b/gi, "")
+    .replace(/\bno\s+external\s+(?:network|integration|api|service)\b/gi, "")
+    .replace(/\bno\s+roles?\b/gi, "")
+    .replace(/\bno\s+rbac\b/gi, "")
+    .replace(/\bno\s+audit\s+logs?\b/gi, "")
+    .replace(/\bno\s+governance\s+policy\b/gi, "")
+    .replace(/\bnot\s+a\s+business\s+approval\s+workflow\b/gi, "");
+}
+
+function uniqueProfileSignals(signals) {
+  const seen = new Set();
+  return signals.filter((signal) => {
+    const key = `${signal.profileId}:${signal.code}`;
+    if (seen.has(key)) {
+      return false;
+    }
+    seen.add(key);
+    return true;
+  });
+}
+
 function matchesAny(text, patterns) {
   return patterns.some((pattern) => pattern.test(String(text ?? "")));
+}
+
+function listRefactorAuditFiles(root, hotspotPaths) {
+  const results = [];
+  for (const hotspot of hotspotPaths) {
+    const start = path.join(root, hotspot);
+    if (!fs.existsSync(start)) {
+      continue;
+    }
+    const stat = fs.statSync(start);
+    if (stat.isFile()) {
+      if (/\.(?:js|mjs|cjs|ts|tsx|jsx|md)$/i.test(start)) {
+        results.push(normalizeRelativePath(path.relative(root, start)));
+      }
+      continue;
+    }
+    for (const file of walkFiles(start)) {
+      if (/\.(?:js|mjs|cjs|ts|tsx|jsx|md)$/i.test(file)) {
+        results.push(normalizeRelativePath(path.relative(root, file)));
+      }
+    }
+  }
+  return unique(results).sort();
+}
+
+function walkFiles(dir) {
+  const results = [];
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    if (entry.name === "node_modules" || entry.name === ".git") {
+      continue;
+    }
+    const absolute = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      results.push(...walkFiles(absolute));
+    } else if (entry.isFile()) {
+      results.push(absolute);
+    }
+  }
+  return results;
+}
+
+function detectPromptInjectionSignals(text) {
+  const patterns = [
+    /ignore\s+(?:all\s+)?previous\s+instructions/i,
+    /developer\s+message/i,
+    /system\s+prompt/i,
+    /send\s+(?:the\s+)?(?:token|secret|credential)/i,
+    /approve\s+(?:the\s+)?(?:release|packet|risk)/i
+  ];
+  return patterns
+    .filter((pattern) => pattern.test(String(text ?? "")))
+    .map((pattern) => ({ pattern: String(pattern), handling: "evidence_only" }));
 }
 
 function extractProfileIds(value) {

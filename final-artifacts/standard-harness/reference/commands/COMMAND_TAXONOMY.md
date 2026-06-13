@@ -104,6 +104,8 @@ Use these commands for learning, friction, dashboard, context budget, and daily 
 | `harness:context-prune` | learning/operator diagnostics | Prune context. |
 | `harness:reviewer-profile` | learning/operator diagnostics | Inspect reviewer profile. |
 | `harness:adapter-manifest` | learning/operator diagnostics | Inspect adapter manifest. |
+| `harness:refactor-audit` | learning/operator diagnostics | Inspect advisory refactor hotspots. |
+| `harness:ai-review-package` | learning/operator diagnostics | Build a redacted advisory AI-review input package. |
 
 ### compatibility namespaces
 

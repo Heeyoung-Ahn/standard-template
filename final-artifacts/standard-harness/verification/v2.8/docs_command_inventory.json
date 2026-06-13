@@ -2,7 +2,7 @@
   "ok": true,
   "schemaVersion": "standard-harness-docs-command-inventory/v2.8",
   "docCount": 44,
-  "commandCount": 288,
+  "commandCount": 289,
   "uniqueScripts": [
     "browser:evidence:audit",
     "browser:evidence:intake",
@@ -126,7 +126,7 @@
     "harness:validation-report"
   ],
   "doc_count": 44,
-  "command_count": 288,
+  "command_count": 289,
   "commands": [
     {
       "docPath": "README.md",
@@ -1042,6 +1042,11 @@
       "docPath": "reference/manuals/human/commands.md",
       "command": "npm run harness:validation-report",
       "script": "harness:validation-report"
+    },
+    {
+      "docPath": "reference/manuals/human/getting-started.md",
+      "command": "npm run harness:validate",
+      "script": "harness:validate"
     },
     {
       "docPath": "reference/manuals/human/getting-started.md",

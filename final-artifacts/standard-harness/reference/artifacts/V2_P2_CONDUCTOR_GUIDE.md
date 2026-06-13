@@ -10,6 +10,8 @@ v2.2 keeps the Human Conductor / Plan-as-Code / Review-is-not-Deploy / Compound 
 - `npm run harness:reviewer-profile -- --work-item WI-01 --apply`: recommends specialist reviewers for a work item.
 - `npm run harness:learning-staleness -- --apply`: scans compound learning notes for missing schema fields, stale references, expired verification, and duplicate learning overlap.
 - `npm run harness:automation-candidates -- --apply`: promotes repeated manual friction into automation candidates.
+- `npm run harness:refactor-audit -- --apply`: writes a read-only advisory report for oversized files, hotspots, and runtime-boundary candidates.
+- `npm run harness:ai-review-package -- --packet <packet-path> --work-item <work-item-id> --text "<bounded input>" --apply`: builds a redacted advisory AI-review input package.
 - `npm run harness:adapter-manifest -- --target codex --apply`: writes a cross-tool adapter manifest and reports unsafe paths or secret-like values.
 - `npm run harness:review-scope`: validates review-scope artifacts in `.agents/runtime/reviews/scopes`.
 - `npm run harness:review-findings`: validates review-finding artifacts in `.agents/runtime/reviews/findings`.
@@ -24,3 +26,20 @@ v2.2 keeps the Human Conductor / Plan-as-Code / Review-is-not-Deploy / Compound 
 - Parallel as lifecycle: parallel work needs baseline, isolation, dependency, actual-file, merge, post-merge test, and cleanup evidence.
 - Review is read-only: review-scope artifacts must declare no-mutation or read-only mode.
 - Compound loop: closeout creates learning and automation candidates, but stale or duplicate learning must be refreshed before reuse.
+
+## Reviewer Profile Signals
+
+`harness:reviewer-profile` includes `reviewerSignals` in JSON output:
+
+- `positive`: reviewer escalation signals that selected a required reviewer.
+- `negative`: explicit local-only/no-external-surface signals used to avoid over-escalation.
+- `suppressed`: reviewer profiles intentionally not escalated because the matching terms appeared only in negated local-only context.
+
+Local-only suppression must not override strong approval, RBAC, permission, audit, security, data, release, migration, external integration, core, contract, or high/critical risk signals.
+
+## Memory, Refactor, And AI Review
+
+- Learning lifecycle states include `active`, `stale`, `hold-pattern`, and `retired`. `hold-pattern` notes can intentionally cite failing verification as a known guard pattern; `retired` notes are archived and do not require active refresh.
+- Refactor audit output is `read_only` and `advisory_only`. It identifies candidates for a future approved refactor packet; it must not mutate code or close technical debt by itself.
+- AI review packages are redacted, bounded, and advisory-only. Prompt-injection-like text is evidence only, and AI output cannot approve implementation, close packets, release, close risks, or override deterministic gates.
+- Context budget enforcement supports advisory/warn reporting and an explicit `hard-fail` mode when role-specific max-read policy is intentionally enabled.

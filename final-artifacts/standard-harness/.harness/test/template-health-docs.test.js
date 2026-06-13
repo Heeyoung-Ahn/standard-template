@@ -345,6 +345,37 @@ test("starter first-packet and preflight guidance documents strict literals and 
   assert.match(closeout, /Closeout notes/);
 });
 
+test("PVH-PKT-006 first-user manual maps evidence states to exact next actions", () => {
+  const manual = readHumanManual();
+  assert.match(manual, /First-time operator state runbook/);
+  for (const state of ["pass", "warn", "hold", "block", "blocked_environment", "not_run_agent_error", "not_required"]) {
+    assert.match(manual, new RegExp(`\\|\\s*\`${escapeRegExp(state)}\`\\s*\\|[^\\n]+\\|[^\\n]+\\|`), `missing state runbook row: ${state}`);
+  }
+  assert.match(manual, /product behavior verification/i);
+  assert.match(manual, /structural\/state validation/i);
+  assert.match(manual, /does not prove product behavior/i);
+});
+
+test("PVH-PKT-006 security review and packet examples are preflightable", () => {
+  const closeout = readText("reference/manuals/closeout.md");
+  const packetTemplate = readText("reference/packets/PKT-01_WORK_ITEM_PACKET_TEMPLATE.md");
+  const browserManual = readText("reference/manuals/browser-evidence.md");
+
+  assert.match(closeout, /Minimal CSO security review pass example/);
+  assert.match(closeout, /"schema_version": "standard-harness-security-review\/v2\.2"/);
+  assert.match(closeout, /"packet_path": "reference\/packets\/PKT-01\.md"/);
+  assert.match(closeout, /"work_item_id": "WI-01"/);
+  assert.match(closeout, /"phases_run": \[0, 1, 12, 13, 14\]/);
+  assert.match(closeout, /"filter_stats": \{ "raw_candidates": 0, "suppressed_false_positives": 0, "main_findings": 0 \}/);
+  assert.doesNotMatch(closeout, /sk-[A-Za-z0-9_-]{12,}/);
+
+  assert.match(packetTemplate, /targeted test/);
+  assert.match(packetTemplate, /handoff/);
+  assert.match(browserManual, /blocked_environment/);
+  assert.match(browserManual, /not_run_agent_error/);
+  assert.match(browserManual, /not_required/);
+});
+
 test("starter planner packet challenge loop is documented across planner, manual, and packet template", () => {
   const workflow = readText(".agents/workflows/planner.md");
   assert.match(workflow, /Planner Packet Challenge Loop/);

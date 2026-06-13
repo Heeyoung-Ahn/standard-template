@@ -49,6 +49,8 @@
     "harness:learning-staleness": "node .harness/runtime/state/harness-cli.js p2 learning-staleness",
     "harness:automation-candidates": "node .harness/runtime/state/harness-cli.js p2 automation-candidates",
     "harness:adapter-manifest": "node .harness/runtime/state/harness-cli.js p2 adapter-manifest",
+    "harness:refactor-audit": "node .harness/runtime/state/harness-cli.js p2 refactor-audit",
+    "harness:ai-review-package": "node .harness/runtime/state/harness-cli.js p2 ai-review-package",
     "harness:dashboard": "node .harness/runtime/state/harness-cli.js p2 dashboard",
     "harness:plan-quality": "node .harness/runtime/state/harness-cli.js p2 plan-quality",
     "harness:review-scope": "node .harness/runtime/state/harness-cli.js p2 review-scope",

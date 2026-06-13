@@ -319,7 +319,16 @@ export function runContextMeterCommand({ repoRoot = process.cwd(), outputDir = r
   const lane = normalizeLane(options.lane ?? classification.lane);
   const route = readJsonIfExists(path.join(repoRoot, options.route ?? DEFAULT_DOC_ROUTE)) ?? buildDocRoute({ lane, phase: options.phase ?? "day-start", riskOverlays: classification.riskOverlays, changedFiles: classification.changedFiles });
   const readFiles = parseFiles(options.files ?? options.readFiles);
-  const report = buildContextMeter({ repoRoot, lane, route, readFiles: readFiles.length > 0 ? readFiles : route.read, phase: route.phase ?? normalizePhase(options.phase) });
+  const report = buildContextMeter({
+    repoRoot,
+    lane,
+    route,
+    readFiles: readFiles.length > 0 ? readFiles : route.read,
+    phase: route.phase ?? normalizePhase(options.phase),
+    role: options.role,
+    enforcement: options.enforcement ?? options.mode,
+    roleMaxRead: options.roleMaxRead ?? options.role_max_read
+  });
   const writes = [];
   if (apply) {
     writes.push(writeJsonArtifact(outputDir, `${DEFAULT_FRICTION_DIR}/CONTEXT-METER-${today()}.json`, report).relativePath);
@@ -796,6 +805,15 @@ export function evaluateGuardMode({ repoRoot = process.cwd(), options = {} } = {
   const boundaryValid = boundaryInsideRepo && (boundaryExists || allowNewBoundary);
   const freezeRequiresBoundary = mode === "freeze" || mode === "guard";
   const ok = boundaryValid && (!freezeRequiresBoundary || Boolean(editBoundary)) && destructiveFindings.length === 0;
+  const nextActionDetails = buildGuardNextAction({
+    ok,
+    mode,
+    editBoundary,
+    boundaryInsideRepo,
+    boundaryExists,
+    allowNewBoundary,
+    destructiveFindings
+  });
   const guardState = {
     schemaVersion: "standard-harness-v2.4-guard-state/v1",
     mode,
@@ -817,12 +835,76 @@ export function evaluateGuardMode({ repoRoot = process.cwd(), options = {} } = {
     allowNewBoundary,
     destructiveFindings,
     guardState,
-    nextAction: ok ? "Guard boundary is active; proceed inside the declared edit scope." : "Resolve edit boundary or destructive command finding before execution."
+    nextActionCode: nextActionDetails.code,
+    nextAction: nextActionDetails.message,
+    correctiveExamples: nextActionDetails.examples
   };
 }
 
-export function buildContextMeter({ repoRoot = process.cwd(), lane = "standard", route = null, readFiles = [], phase = "day-start" } = {}) {
+function buildGuardNextAction({ ok, mode, editBoundary, boundaryInsideRepo, boundaryExists, allowNewBoundary, destructiveFindings }) {
+  if (ok) {
+    return {
+      code: "guard_boundary_active",
+      message: "Guard boundary is active; proceed inside the declared edit scope.",
+      examples: []
+    };
+  }
+
+  if (destructiveFindings.length > 0) {
+    return {
+      code: "destructive_command_requires_safer_plan_or_explicit_approval",
+      message: "Blocked destructive command pattern. Replace it with a safer command or obtain explicit narrow human approval after explaining the risk.",
+      examples: [
+        "Use a non-destructive preview command first, for example: npm test",
+        "If deletion is truly required, document the exact path and ask for explicit approval before running it."
+      ]
+    };
+  }
+
+  if (!editBoundary) {
+    return {
+      code: "declare_edit_boundary",
+      message: "Declare an edit boundary before guard/freeze work, for example --edit-boundary .harness or --edit-boundary src.",
+      examples: [
+        `npm run harness:guard -- --mode ${mode} --edit-boundary .harness --command "npm test"`
+      ]
+    };
+  }
+
+  if (!boundaryInsideRepo) {
+    return {
+      code: "edit_boundary_must_stay_inside_repo",
+      message: `The edit boundary '${editBoundary}' resolves outside the repository. Choose a repo-relative boundary such as --edit-boundary .harness.`,
+      examples: [
+        `npm run harness:guard -- --mode ${mode} --edit-boundary .harness --command "npm test"`
+      ]
+    };
+  }
+
+  if (!boundaryExists && !allowNewBoundary) {
+    return {
+      code: "declare_existing_boundary_or_allow_new_boundary",
+      message: `The edit boundary '${editBoundary}' does not exist. Use an existing --edit-boundary such as .harness, create the boundary first, or rerun with --allow-new-boundary when creating that path is the approved intent.`,
+      examples: [
+        `npm run harness:guard -- --mode ${mode} --edit-boundary .harness --command "npm test"`,
+        `npm run harness:guard -- --mode ${mode} --edit-boundary ${editBoundary} --allow-new-boundary --command "npm test"`
+      ]
+    };
+  }
+
+  return {
+    code: "resolve_guard_boundary",
+    message: "Resolve edit boundary or command-policy findings before execution.",
+    examples: [
+      `npm run harness:guard -- --mode ${mode} --edit-boundary .harness --command "npm test"`
+    ]
+  };
+}
+
+export function buildContextMeter({ repoRoot = process.cwd(), lane = "standard", route = null, readFiles = [], phase = "day-start", role = "operator", enforcement = "advisory", roleMaxRead = null } = {}) {
   const normalizedLane = normalizeLane(lane);
+  const normalizedEnforcement = normalizeContextBudgetEnforcement(enforcement);
+  const normalizedRole = normalizeContextRole(role || "operator");
   const files = readFiles.map((file) => normalizeRelativePath(file)).filter(Boolean);
   const counts = new Map();
   for (const file of files) counts.set(file, (counts.get(file) ?? 0) + 1);
@@ -831,16 +913,24 @@ export function buildContextMeter({ repoRoot = process.cwd(), lane = "standard",
   const estimatedTokensRead = fileEstimates.reduce((sum, entry) => sum + entry.estimatedTokens, 0);
   const budget = TOKEN_BUDGET_BY_LANE[normalizedLane] ?? TOKEN_BUDGET_BY_LANE.standard;
   const maxDocuments = MAX_DOCUMENTS_BY_LANE[normalizedLane] ?? MAX_DOCUMENTS_BY_LANE.standard;
+  const roleReadLimit = roleMaxRead !== null && roleMaxRead !== undefined && String(roleMaxRead).trim() !== "" && Number.isInteger(Number(roleMaxRead)) ? Number(roleMaxRead) : null;
   const frictionRisks = [
     ...(fileEstimates.some((entry) => entry.humanManual) ? ["human_manual_in_read_set"] : []),
     ...(fileEstimates.length > maxDocuments ? ["route_document_count_exceeds_budget"] : []),
     ...(estimatedTokensRead > budget ? ["route_token_budget_exceeded"] : []),
-    ...(duplicateReads.length > 0 ? ["duplicate_reads_detected"] : [])
+    ...(duplicateReads.length > 0 ? ["duplicate_reads_detected"] : []),
+    ...(roleReadLimit != null && fileEstimates.length > roleReadLimit ? ["role_read_count_exceeds_policy"] : [])
   ];
+  const hasBlockingRisk = frictionRisks.includes("human_manual_in_read_set") || estimatedTokensRead > budget || (normalizedEnforcement === "hard-fail" && frictionRisks.length > 0);
+  const budgetStatus = hasBlockingRisk ? "fail" : frictionRisks.length > 0 ? "warn" : "pass";
   return {
     schemaVersion: "standard-harness-v2.4-context-meter/v1",
     generatedAt: new Date().toISOString(),
     lane: normalizedLane,
+    role: normalizedRole,
+    enforcement: normalizedEnforcement,
+    hardFailEnabled: normalizedEnforcement === "hard-fail",
+    gateEffect: budgetStatus === "fail" && normalizedEnforcement === "hard-fail" ? "blocking_hold" : "advisory_only",
     phase: normalizePhase(phase),
     actualReadFiles: fileEstimates.length,
     estimatedTokensRead,
@@ -851,7 +941,8 @@ export function buildContextMeter({ repoRoot = process.cwd(), lane = "standard",
     rawLogsOpened: fileEstimates.filter((entry) => /(^|\/)logs?\//i.test(entry.file) || /raw/i.test(entry.file)).length,
     routeReadCount: route?.read?.length ?? files.length,
     fileEstimates,
-    budgetStatus: frictionRisks.includes("human_manual_in_read_set") || estimatedTokensRead > budget ? "fail" : fileEstimates.length > maxDocuments || duplicateReads.length > 0 ? "warn" : "pass",
+    roleMaxRead: roleReadLimit,
+    budgetStatus,
     frictionRisks,
     recommendation: frictionRisks.length === 0 ? "Read set is within V2.4 budget." : "Prune to active brief, DOC_ROUTE, overlay-specific SSOT, and digest evidence only."
   };
@@ -1387,6 +1478,15 @@ function normalizeLane(value) {
 function normalizePhase(value) {
   const phase = String(value ?? "day-start").trim().toLowerCase().replace(/_/g, "-");
   return SSOT_BY_PHASE[phase] ? phase : phase === "wrap-up" ? "day-wrap-up" : "day-start";
+}
+
+function normalizeContextBudgetEnforcement(value) {
+  const mode = String(value ?? "advisory").trim().toLowerCase().replace(/_/g, "-");
+  return ["advisory", "warn", "hard-fail"].includes(mode) ? mode : "advisory";
+}
+
+function normalizeContextRole(value) {
+  return String(value ?? "operator").trim().toLowerCase().replace(/[^a-z0-9-]+/g, "-").replace(/^-+|-+$/g, "") || "operator";
 }
 
 function normalizeRisk(value) {
