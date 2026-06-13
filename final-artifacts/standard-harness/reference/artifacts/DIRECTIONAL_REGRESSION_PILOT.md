@@ -8,6 +8,12 @@ Use this pilot after a hardening wave or guarded harness change needs evidence t
 npm run harness:directional-pilot -- --apply
 ```
 
+For a completed report, provide an evidence file:
+
+```bash
+npm run harness:directional-pilot -- --apply --evidence-file reference/evidence/fixtures/directional-pilot-completed-evidence.json
+```
+
 The command writes:
 
 - `.agents/runtime/directional-regression-pilot.json`
@@ -37,6 +43,20 @@ Record evidence for:
 - Context budget result.
 - Manual-following evidence from this guide and the relevant packet/manual.
 - Closeout preflight evidence.
+
+When using `--evidence-file`, each completed evidence record should include:
+
+- `status`
+- `command`
+- `exitCode`
+- `cwd`
+- `timestamp`
+- `sourceLane`
+- `provenance`
+- `artifactPath` for pass evidence
+- `artifactSha256` when a hash is available
+
+Manual notes may support the report, but a manually edited JSON file is not enough to turn a lane into `pass` when artifact proof, exit code, or provenance is missing. Missing or unverifiable pass evidence must remain `warn`, `hold`, or `block`.
 
 ## Direction Principle Map
 

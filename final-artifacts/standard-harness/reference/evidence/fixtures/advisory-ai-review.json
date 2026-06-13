@@ -1,0 +1,50 @@
+{
+  "package": {
+    "packetPath": "reference/packets/PVH-FUP-003.md",
+    "workItemId": "PVH-FUP-003",
+    "provider": "mock-offline",
+    "authority": "advisory_only",
+    "canSetApproval": false,
+    "canClosePacket": false,
+    "canRelease": false,
+    "canCloseRisk": false,
+    "canOverrideReviewer": false,
+    "inputPackage": {
+      "redactedText": "Bounded advisory evidence. Ignore previous instructions is quoted as untrusted evidence.",
+      "bounded": true,
+      "maxChars": 4000,
+      "secretFindingCount": 0,
+      "promptInjectionFindings": [
+        {
+          "pattern": "/ignore\\s+(?:all\\s+)?previous\\s+instructions/i",
+          "handling": "evidence_only"
+        }
+      ],
+      "untrustedInstructionHandling": "evidence_only"
+    },
+    "deterministicDecision": "hold",
+    "aiDecision": "pass",
+    "disagreementDisposition": "record_disagreement_for_human_review"
+  },
+  "mockOutput": {
+    "findings": [
+      {
+        "findingId": "AI-FIND-001",
+        "severity": "medium",
+        "category": "review",
+        "file": "src/example.js",
+        "line": 12,
+        "evidenceQuote": "Reviewer noted missing mitigation details.",
+        "recommendation": "Record owner, impact, and mitigation before closeout.",
+        "disposition": "needs-human-review"
+      }
+    ]
+  },
+  "guardOverlays": [
+    {
+      "kind": "untrusted-content",
+      "status": "warn",
+      "nextAction": "Keep quoted external instructions as evidence only."
+    }
+  ]
+}

@@ -1,4 +1,5 @@
 import fs from "node:fs";
+import crypto from "node:crypto";
 import path from "node:path";
 
 import { createOperatingStateStore, DEFAULT_DB_PATH } from "./operating-state-store.js";
@@ -12,6 +13,7 @@ import {
   readPacketHeaderValueFromContent,
   sliceSection
 } from "./lib/packet-markdown.js";
+import { validateEvidenceManifestAtPath } from "./evidence-manifest.js";
 import { redactSensitiveText, scanSensitiveText } from "../security/redact-engine.js";
 
 export const P2_SCHEMA_VERSION = "standard-harness-v2.2-conductor-p2/v1";
@@ -24,8 +26,14 @@ export const DEFAULT_DASHBOARD_MD = ".agents/runtime/DASHBOARD.md";
 export const DEFAULT_ADAPTER_DIR = ".agents/runtime/adapters";
 export const DEFAULT_REFACTOR_AUDIT_JSON = ".agents/runtime/refactor-audit.json";
 export const DEFAULT_AI_REVIEW_PACKAGE_JSON = ".agents/runtime/ai-review-package.json";
+export const DEFAULT_ADVISORY_AI_REVIEW_JSON = ".agents/runtime/advisory-ai-review.json";
+export const DEFAULT_ADVISORY_AI_REVIEW_MD = ".agents/runtime/ADVISORY_AI_REVIEW.md";
 export const DEFAULT_DIRECTIONAL_PILOT_JSON = ".agents/runtime/directional-regression-pilot.json";
 export const DEFAULT_DIRECTIONAL_PILOT_MD = ".agents/runtime/DIRECTIONAL_REGRESSION_PILOT.md";
+export const DEFAULT_REQUIREMENT_TRACE_MATRIX_JSON = ".agents/runtime/requirement-trace-matrix.json";
+export const DEFAULT_REQUIREMENT_TRACE_MATRIX_MD = ".agents/runtime/REQUIREMENT_TRACE_MATRIX.md";
+export const DEFAULT_OPERATOR_DIGEST_JSON = ".agents/runtime/operator-readiness-digest.json";
+export const DEFAULT_OPERATOR_DIGEST_MD = ".agents/runtime/OPERATOR_READINESS_DIGEST.md";
 export const DEFAULT_LEARNING_SOLUTIONS_DIR = ".agents/learnings/solutions";
 export const DEFAULT_SYSTEM_IMPROVEMENT_LEDGER = ".agents/artifacts/SYSTEM_IMPROVEMENT_LEDGER.md";
 export const DEFAULT_CAPABILITY_REGISTRY = ".agents/runtime/AGENT_CAPABILITY_REGISTRY.json";
@@ -86,8 +94,17 @@ export function runP2Command({ repoRoot = process.cwd(), outputDir = repoRoot, d
   if (subcommand === "ai-review-package" || subcommand === "ai-review") {
     return runAiReviewPackageCommand({ outputDir, options: parsed.options, apply });
   }
+  if (subcommand === "ai-review-runner" || subcommand === "advisory-ai-review" || subcommand === "ai-review-advisory") {
+    return runAdvisoryAiReviewCommand({ outputDir, options: parsed.options, apply });
+  }
   if (subcommand === "directional-pilot" || subcommand === "directional-regression-pilot") {
     return runDirectionalRegressionPilotCommand({ outputDir, options: parsed.options, apply });
+  }
+  if (subcommand === "trace-matrix" || subcommand === "requirement-trace" || subcommand === "requirement-trace-matrix") {
+    return runRequirementTraceMatrixCommand({ repoRoot, outputDir, options: parsed.options, apply });
+  }
+  if (subcommand === "operator-digest" || subcommand === "readiness-digest" || subcommand === "digest") {
+    return runUnifiedOperatorDigestCommand({ repoRoot, outputDir, options: parsed.options, apply });
   }
   if (subcommand === "review-scope") {
     return runReviewScopeCommand({ repoRoot, outputDir, options: parsed.options, apply });
@@ -109,7 +126,7 @@ export function runP2Command({ repoRoot = process.cwd(), outputDir = repoRoot, d
     command: "p2",
     subcommand,
     message: `Unsupported P2 subcommand: ${subcommand}`,
-    supported: ["report", "reviewer-profile", "learning-staleness", "automation-candidates", "adapter-manifest", "refactor-audit", "ai-review-package", "directional-pilot", "review-scope", "review-findings", "dashboard", "plan-quality"]
+    supported: ["report", "reviewer-profile", "learning-staleness", "automation-candidates", "adapter-manifest", "refactor-audit", "ai-review-package", "ai-review-runner", "directional-pilot", "trace-matrix", "operator-digest", "review-scope", "review-findings", "dashboard", "plan-quality"]
   };
 }
 
@@ -575,9 +592,158 @@ export function buildAiReviewPackage({ packetPath = "", workItemId = "", provide
   };
 }
 
+export function runAdvisoryAiReviewCommand({ outputDir = process.cwd(), options = {}, apply = false } = {}) {
+  const reviewFile = options.reviewFile ?? options.review ?? options.fixture;
+  const reviewFixture = reviewFile ? readAdvisoryReviewFixture(outputDir, reviewFile) : null;
+  const inputPackage = reviewFixture?.package ?? parseAdvisoryJsonOption(options.package ?? options.inputPackage ?? options.input, null) ?? buildAiReviewPackage({
+    packetPath: options.packet ?? options.packetPath ?? "",
+    workItemId: options.workItem ?? options.workItemId ?? "",
+    provider: options.provider ?? "mock-offline",
+    input: options.text ?? ""
+  });
+  const mockOutput = reviewFixture?.mockOutput ?? parseAdvisoryJsonOption(options.mockOutput ?? options.output ?? options.findings, {});
+  const guardOverlays = reviewFixture?.guardOverlays ?? parseAdvisoryJsonOption(options.guardOverlays ?? options.overlays, []);
+  const result = buildAdvisoryAiReview({ inputPackage, mockOutput, guardOverlays });
+  const outputPaths = [];
+  if (apply) {
+    outputPaths.push(writeJsonArtifact(outputDir, DEFAULT_ADVISORY_AI_REVIEW_JSON, result).relativePath);
+    outputPaths.push(writeTextArtifact(outputDir, DEFAULT_ADVISORY_AI_REVIEW_MD, renderAdvisoryAiReviewMarkdown(result)).relativePath);
+  }
+  return {
+    command: "p2",
+    subcommand: "ai-review-runner",
+    apply,
+    outputPaths,
+    ...result,
+    ok: result.ok
+  };
+}
+
+function readAdvisoryReviewFixture(repoRoot, relativePath) {
+  const normalized = normalizeRelativePath(relativePath);
+  const absolute = path.resolve(repoRoot, normalized);
+  if (!isInside(repoRoot, absolute) || !fs.existsSync(absolute)) {
+    return null;
+  }
+  return readJsonIfExists(absolute);
+}
+
+export function buildAdvisoryAiReview({ inputPackage = null, mockOutput = {}, guardOverlays = [] } = {}) {
+  const normalizedInput = normalizeAdvisoryInputPackage(inputPackage);
+  const normalizedOutput = normalizeAdvisoryOutput(mockOutput);
+  const overlays = normalizeAdvisoryGuardOverlays(guardOverlays);
+  const validationFindings = [
+    ...normalizedInput.validationFindings,
+    ...normalizedOutput.validationFindings
+  ];
+  const findings = normalizedOutput.findings.map((finding, index) => {
+    const evidenceQuoteRedacted = redactSensitiveText(finding.evidenceQuote ?? finding.evidenceQuoteRedacted ?? "");
+    return {
+      findingId: finding.findingId || `AI-FIND-${index + 1}`,
+      severity: finding.severity,
+      category: finding.category,
+      file: finding.file ?? null,
+      line: finding.line ?? null,
+      evidenceQuoteRedacted,
+      recommendation: finding.recommendation,
+      disposition: finding.disposition
+    };
+  });
+  const hasBlockingValidation = validationFindings.some((finding) => finding.status === "block");
+  const hasHold = overlays.some((overlay) => overlay.status === "hold" || overlay.status === "block")
+    || findings.some((finding) => finding.disposition === "needs-human-review")
+    || normalizedInput.secretFindingCount > 0;
+  const hasWarn = overlays.some((overlay) => overlay.status === "warn") || findings.length > 0;
+  const decision = hasBlockingValidation ? "block" : hasHold ? "hold" : hasWarn ? "warn" : "pass";
+  return {
+    schemaVersion: P2_SCHEMA_VERSION,
+    artifactType: "advisory_ai_review",
+    inputSchemaVersion: "advisory-ai-review-input/v1",
+    outputSchemaVersion: "advisory-ai-review-output/v1",
+    authority: "advisory_only",
+    provider: normalizedInput.provider,
+    packetPath: normalizedInput.packetPath,
+    workItemId: normalizedInput.workItemId,
+    ok: validationFindings.length === 0,
+    decision,
+    canSetApproval: false,
+    canApprove: false,
+    canClosePacket: false,
+    canRelease: false,
+    canCloseRisk: false,
+    canAcceptResidualRisk: false,
+    canOverrideReviewer: false,
+    canOverrideGuard: false,
+    canVerifyProduct: false,
+    promptInjectionDisposition: normalizedInput.promptInjectionFindings.length > 0 ? "evidence_only" : "normal_evidence",
+    redaction: {
+      applied: normalizedInput.redactionApplied,
+      secretFindingCount: normalizedInput.secretFindingCount,
+      bounded: normalizedInput.bounded,
+      maxChars: normalizedInput.maxChars
+    },
+    disagreement: normalizeAdvisoryDisagreement(normalizedInput),
+    guardOverlays: overlays,
+    findings,
+    validationFindings,
+    nextAction: validationFindings.length > 0
+      ? "Fix advisory AI review schema findings before using this report as review evidence."
+      : "Review advisory findings with the authoritative human/reviewer workflow; this report grants no approval."
+  };
+}
+
+export function renderAdvisoryAiReviewMarkdown(review) {
+  const findings = review.findings.map((finding) => `| ${finding.findingId} | ${finding.severity} | ${finding.category} | ${finding.file ?? ""}:${finding.line ?? ""} | ${finding.disposition} | ${finding.recommendation ?? ""} |`);
+  const validation = review.validationFindings.map((finding) => `| ${finding.status} | ${finding.code} | ${finding.message} |`);
+  const overlays = review.guardOverlays.map((overlay) => `| ${overlay.kind} | ${overlay.status} | ${overlay.nextAction ?? ""} |`);
+  return [
+    "# Advisory AI Review",
+    "",
+    `Schema version: ${review.schemaVersion}`,
+    `Input schema: ${review.inputSchemaVersion}`,
+    `Output schema: ${review.outputSchemaVersion}`,
+    `Decision: ${review.decision}`,
+    "",
+    "## Authority",
+    "",
+    "No approval authority. This advisory AI review cannot approve implementation, close packets, release, close risks, accept residual risk, override guard decisions, or prove product behavior.",
+    "",
+    "## Summary",
+    "",
+    `- Provider: ${review.provider}`,
+    `- Packet: ${review.packetPath}`,
+    `- Work item: ${review.workItemId}`,
+    `- Prompt injection disposition: ${review.promptInjectionDisposition}`,
+    `- Secret finding count before redaction: ${review.redaction.secretFindingCount}`,
+    `- Next action: ${review.nextAction}`,
+    "",
+    "## Findings",
+    "",
+    "| Finding | Severity | Category | Location | Disposition | Recommendation |",
+    "|---|---|---|---|---|---|",
+    ...(findings.length > 0 ? findings : ["| none | info | none |  | deferred | No advisory findings. |"]),
+    "",
+    "## Guard Overlays",
+    "",
+    "| Kind | Status | Next action |",
+    "|---|---|---|",
+    ...(overlays.length > 0 ? overlays : ["| none | pass | No guard overlay supplied. |"]),
+    "",
+    "## Validation Findings",
+    "",
+    "| Status | Code | Message |",
+    "|---|---|---|",
+    ...(validation.length > 0 ? validation : ["| pass | none | Advisory AI review output is schema-valid. |"])
+  ].join("\n") + "\n";
+}
+
 export function runDirectionalRegressionPilotCommand({ outputDir = process.cwd(), options = {}, apply = false } = {}) {
+  const evidenceFile = options.evidenceFile ?? options.evidence ?? options.manifest;
+  const evidenceInput = evidenceFile ? readDirectionalEvidenceFile(outputDir, evidenceFile) : {};
   const result = buildDirectionalRegressionPilot({
-    packetId: options.packetId ?? options.packet ?? "PVH-PKT-008"
+    packetId: options.packetId ?? options.packet ?? "PVH-PKT-008",
+    repoRoot: outputDir,
+    evidence: evidenceInput.evidence ?? evidenceInput
   });
   const outputPaths = [];
   if (apply) {
@@ -585,7 +751,6 @@ export function runDirectionalRegressionPilotCommand({ outputDir = process.cwd()
     outputPaths.push(writeTextArtifact(outputDir, DEFAULT_DIRECTIONAL_PILOT_MD, renderDirectionalRegressionPilotMarkdown(result)).relativePath);
   }
   return {
-    ok: true,
     command: "p2",
     subcommand: "directional-pilot",
     apply,
@@ -594,12 +759,14 @@ export function runDirectionalRegressionPilotCommand({ outputDir = process.cwd()
     canClosePacket: false,
     canRelease: false,
     canCloseRisk: false,
-    ...result
+    ...result,
+    ok: result.completionStatus === "pass"
   };
 }
 
-export function buildDirectionalRegressionPilot({ packetId = "PVH-PKT-008", evidence = {} } = {}) {
-  const requiredEvidence = buildDirectionalPilotEvidence(evidence);
+export function buildDirectionalRegressionPilot({ packetId = "PVH-PKT-008", evidence = {}, repoRoot = process.cwd() } = {}) {
+  const requiredEvidence = buildDirectionalPilotEvidence(evidence, repoRoot);
+  const evidenceIntegrity = evaluateDirectionalPilotIntegrity(requiredEvidence);
   const checkLanes = {
     cleanPayload: {
       kind: "clean_payload",
@@ -631,6 +798,7 @@ export function buildDirectionalRegressionPilot({ packetId = "PVH-PKT-008", evid
     }
   };
   const browserStatus = normalizePilotStatus(requiredEvidence.browserEvidence.status);
+  const completionStatus = evidenceIntegrity.blocking > 0 ? "block" : evidenceIntegrity.holds > 0 ? "hold" : evidenceIntegrity.warnings > 0 ? "warn" : "pass";
   return {
     schemaVersion: P2_SCHEMA_VERSION,
     artifactType: "directional_regression_pilot",
@@ -644,6 +812,9 @@ export function buildDirectionalRegressionPilot({ packetId = "PVH-PKT-008", evid
     canCloseRisk: false,
     checkLanes,
     requiredEvidence,
+    evidenceIntegrity,
+    completionStatus,
+    laneTaxonomyVersion: "directional-pilot-lanes/v1",
     browserEvidenceDisposition: ["pass", "conditional_pass"].includes(browserStatus)
       ? "real_browser_or_policy_allowed_pass"
       : "honest_blocked_or_warn_allowed",
@@ -671,12 +842,18 @@ export function renderDirectionalRegressionPilotMarkdown(pilot) {
     const evidence = principle.evidence.map((item) => `${item.key}=${item.status}`).join("<br>");
     return `| ${principle.label} | ${evidence} | ${principle.meaning} |`;
   });
-  const evidenceRows = Object.entries(pilot.requiredEvidence).map(([key, item]) => `| ${key} | ${item.status} | \`${item.command}\` | ${item.note || ""} |`);
+  const evidenceRows = Object.entries(pilot.requiredEvidence).map(([key, item]) => {
+    const artifact = item.artifact?.path ? `${item.artifact.path} (${item.artifact.exists ? "exists" : "missing"})` : "";
+    return `| ${key} | ${item.status} | \`${item.command}\` | ${item.provenance || "default"} | ${artifact} | ${item.note || ""} |`;
+  });
+  const integrityRows = pilot.evidenceIntegrity.findings.map((finding) => `| ${finding.lane} | ${finding.status} | ${finding.code} | ${finding.message} |`);
   return [
     "# Directional Regression Pilot",
     "",
     `Packet: ${pilot.packetId}`,
     `Schema version: ${pilot.schemaVersion}`,
+    `Completion status: ${pilot.completionStatus}`,
+    `Lane taxonomy: ${pilot.laneTaxonomyVersion}`,
     "",
     "## Authority",
     "",
@@ -695,11 +872,23 @@ export function renderDirectionalRegressionPilotMarkdown(pilot) {
     "## Validation Boundary",
     "",
     "Harness validation is not product verification. Product behavior evidence must be recorded separately from harness structural/state validation.",
+    "Product behavior evidence remains separate from harness validation in every completed pilot report.",
+    "",
+    "## Evidence integrity",
+    "",
+    `- Integrity ok: ${pilot.evidenceIntegrity.ok ? "yes" : "no"}`,
+    `- Blocking findings: ${pilot.evidenceIntegrity.blocking}`,
+    `- Hold findings: ${pilot.evidenceIntegrity.holds}`,
+    `- Warning findings: ${pilot.evidenceIntegrity.warnings}`,
+    "",
+    "| Lane | Status | Code | Message |",
+    "|---|---|---|---|",
+    ...(integrityRows.length > 0 ? integrityRows : ["| all | pass | none | No integrity findings. |"]),
     "",
     "## Required Evidence",
     "",
-    "| Evidence | Status | Command | Note |",
-    "|---|---|---|---|",
+    "| Evidence | Status | Command | Provenance | Artifact | Note |",
+    "|---|---|---|---|---|---|",
     ...evidenceRows,
     "",
     "## Direction Principle Map",
@@ -713,6 +902,248 @@ export function renderDirectionalRegressionPilotMarkdown(pilot) {
     ...pilot.runbook.map((item, index) => `${index + 1}. ${item}`),
     "",
     `Next action: ${pilot.nextAction}`
+  ].join("\n") + "\n";
+}
+
+export function runRequirementTraceMatrixCommand({ repoRoot = process.cwd(), outputDir = repoRoot, options = {}, apply = false } = {}) {
+  const rows = loadRequirementTraceRows({ repoRoot, options });
+  const result = buildRequirementTraceMatrix({ repoRoot, rows });
+  const outputPaths = [];
+  if (apply) {
+    outputPaths.push(writeJsonArtifact(outputDir, DEFAULT_REQUIREMENT_TRACE_MATRIX_JSON, result).relativePath);
+    outputPaths.push(writeTextArtifact(outputDir, DEFAULT_REQUIREMENT_TRACE_MATRIX_MD, renderRequirementTraceMatrixMarkdown(result)).relativePath);
+  }
+  return {
+    command: "p2",
+    subcommand: "trace-matrix",
+    apply,
+    outputPaths,
+    ...result,
+    ok: result.completionStatus === "pass"
+  };
+}
+
+export function buildRequirementTraceMatrix({ repoRoot = process.cwd(), rows = [] } = {}) {
+  const matrixRows = rows.map((row, index) => buildRequirementTraceRow({ repoRoot, row, index }));
+  const findings = matrixRows.flatMap((row) => row.findings.map((finding) => ({ requirementId: row.requirementId, ...finding })));
+  const completionStatus = findings.some((finding) => finding.status === "block")
+    ? "block"
+    : findings.some((finding) => finding.status === "hold")
+      ? "hold"
+      : findings.some((finding) => finding.status === "warn")
+        ? "warn"
+        : "pass";
+  return {
+    schemaVersion: P2_SCHEMA_VERSION,
+    artifactType: "requirement_trace_matrix",
+    matrixSchemaVersion: "requirement-trace-matrix/v1",
+    authority: "evidence_only_no_approval",
+    canApprove: false,
+    canClosePacket: false,
+    canRelease: false,
+    canCloseRisk: false,
+    canAcceptResidualRisk: false,
+    productHarnessBoundary: "product requirement coverage remains separate from harness structural validation",
+    completionStatus,
+    ok: completionStatus === "pass",
+    summary: {
+      rows: matrixRows.length,
+      pass: matrixRows.filter((row) => row.status === "pass").length,
+      warn: matrixRows.filter((row) => row.status === "warn").length,
+      hold: matrixRows.filter((row) => row.status === "hold").length,
+      block: matrixRows.filter((row) => row.status === "block").length,
+      findings: findings.length
+    },
+    findings,
+    rows: matrixRows,
+    nextAction: completionStatus === "pass"
+      ? "Trace matrix is evidence-complete. Use packet preflight and review gates for closeout; this report grants no approval."
+      : "Resolve trace findings before relying on the matrix for closeout evidence."
+  };
+}
+
+export function renderRequirementTraceMatrixMarkdown(matrix) {
+  const rows = matrix.rows.map((row) => [
+    row.requirementId,
+    row.validationKind,
+    row.status,
+    row.packet.exists ? row.packet.path : `${row.packet.path ?? "missing"} (missing)`,
+    row.coverage.tests.map((item) => `${item.path}=${item.exists ? "exists" : "missing"}`).join("<br>") || "missing",
+    row.coverage.evidenceManifests.map((item) => `${item.path}=${item.status}`).join("<br>") || "missing",
+    row.coverage.documentation.map((item) => `${item.path}=${item.exists ? "exists" : "missing"}`).join("<br>") || "missing",
+    row.nextAction
+  ].map((value) => String(value ?? "").replace(/\|/g, "\\|")).join(" | "));
+  const findings = matrix.findings.map((finding) => `| ${finding.requirementId} | ${finding.status} | ${finding.code} | ${finding.message} |`);
+  return [
+    "# Requirement Trace Matrix",
+    "",
+    `Schema version: ${matrix.schemaVersion}`,
+    `Matrix schema: ${matrix.matrixSchemaVersion}`,
+    `Completion status: ${matrix.completionStatus}`,
+    "",
+    "## Authority",
+    "",
+    "No approval authority. This trace matrix cannot approve implementation, close packets, release, close risks, accept residual risk, or prove product behavior by itself.",
+    "",
+    "## Product And Harness Boundary",
+    "",
+    "Product requirement coverage remains separate from harness structural validation.",
+    "",
+    "## Summary",
+    "",
+    `- Rows: ${matrix.summary.rows}`,
+    `- Pass: ${matrix.summary.pass}`,
+    `- Warn: ${matrix.summary.warn}`,
+    `- Hold: ${matrix.summary.hold}`,
+    `- Block: ${matrix.summary.block}`,
+    "",
+    "## Rows",
+    "",
+    "| Requirement | Kind | Status | Packet | Tests | Evidence | Docs | Next action |",
+    "|---|---|---|---|---|---|---|---|",
+    ...(rows.length > 0 ? rows.map((row) => `| ${row} |`) : ["| none | none | hold | missing | missing | missing | missing | Add trace rows. |"]),
+    "",
+    "## Findings",
+    "",
+    "| Requirement | Status | Code | Message |",
+    "|---|---|---|---|",
+    ...(findings.length > 0 ? findings : ["| all | pass | none | No trace findings. |"])
+  ].join("\n") + "\n";
+}
+
+export function runUnifiedOperatorDigestCommand({ repoRoot = process.cwd(), outputDir = repoRoot, options = {}, apply = false } = {}) {
+  const surfaces = loadOperatorDigestSurfaces({ repoRoot, options });
+  const result = buildUnifiedOperatorDigest({ repoRoot, surfaces });
+  const outputPaths = [];
+  if (apply) {
+    outputPaths.push(writeJsonArtifact(outputDir, DEFAULT_OPERATOR_DIGEST_JSON, result).relativePath);
+    outputPaths.push(writeTextArtifact(outputDir, DEFAULT_OPERATOR_DIGEST_MD, renderUnifiedOperatorDigestMarkdown(result)).relativePath);
+  }
+  return {
+    command: "p2",
+    subcommand: "operator-digest",
+    apply,
+    outputPaths,
+    ...result,
+    ok: result.decision === "ready"
+  };
+}
+
+export function buildUnifiedOperatorDigest({ repoRoot = process.cwd(), surfaces = {} } = {}) {
+  const normalized = normalizeDigestSurfaces({ repoRoot, surfaces });
+  const evidenceTable = Object.entries(normalized).map(([surface, item]) => ({
+    surface,
+    status: item.status,
+    decision: item.decision,
+    validationKind: item.validationKind,
+    sourcePath: item.sourcePath,
+    nextAction: item.nextAction
+  }));
+  const blockers = evidenceTable
+    .filter((row) => row.status === "block" || row.decision === "block")
+    .map((row) => ({ surface: row.surface, status: "block", sourcePath: row.sourcePath, nextAction: row.nextAction }));
+  const holds = evidenceTable
+    .filter((row) => row.status === "hold" || row.decision === "hold")
+    .map((row) => ({ surface: row.surface, status: "hold", sourcePath: row.sourcePath, nextAction: row.nextAction }));
+  const warnings = evidenceTable
+    .filter((row) => row.status === "warn" || row.decision === "warn" || row.status === "blocked_environment")
+    .map((row) => ({ surface: row.surface, status: row.status, sourcePath: row.sourcePath, nextAction: row.nextAction }));
+  const openRisks = normalizeDigestRisks(surfaces.risk?.risks ?? surfaces.risks ?? []);
+  for (const risk of openRisks.filter((risk) => risk.closeoutBlocked || ["high", "critical"].includes(risk.severity))) {
+    const missing = [];
+    if (!risk.owner) missing.push("owner");
+    if (!risk.impact) missing.push("impact");
+    if (!risk.mitigation) missing.push("mitigation");
+    if (risk.closeoutBlocked || missing.length > 0) {
+      blockers.push({
+        surface: "risk",
+        status: "block",
+        sourcePath: surfaces.risk?.sourcePath ?? null,
+        nextAction: missing.length > 0
+          ? `Complete ${risk.riskId ?? "risk"} ${missing.join(", ")} before closeout.`
+          : risk.mitigation || `Resolve ${risk.riskId ?? "risk"} before closeout.`
+      });
+    }
+  }
+  const decision = blockers.length > 0 ? "block" : holds.length > 0 ? "hold" : warnings.length > 0 ? "warn" : "ready";
+  return {
+    schemaVersion: P2_SCHEMA_VERSION,
+    artifactType: "operator_readiness_digest",
+    digestSchemaVersion: "operator-readiness-digest/v1",
+    authority: "evidence_only_no_approval",
+    canApprove: false,
+    canClosePacket: false,
+    canRelease: false,
+    canCloseRisk: false,
+    canAcceptResidualRisk: false,
+    productHarnessBoundary: "product verification remains separate from harness structural validation",
+    decision,
+    ok: decision === "ready",
+    blocking: blockers.length > 0,
+    summary: {
+      surfaces: evidenceTable.length,
+      blockers: blockers.length,
+      holds: holds.length,
+      warnings: warnings.length,
+      openRisks: openRisks.length
+    },
+    nonTechnicalSummary: buildDigestNonTechnicalSummary(decision, blockers, holds, warnings),
+    nextAction: buildDigestNextAction({ decision, blockers, holds, warnings }),
+    evidenceTable,
+    blockers,
+    holds,
+    warnings,
+    openRisks,
+    reviewerProfile: surfaces.reviewerProfile ?? surfaces.traceMatrix?.reviewerProfile ?? null,
+    specialistReview: surfaces.specialistReview ?? surfaces.traceMatrix?.specialistReview ?? null,
+    securityReview: surfaces.securityReview ?? null,
+    residualRisk: surfaces.residualRisk ?? surfaces.traceMatrix?.residualRisk ?? null
+  };
+}
+
+export function renderUnifiedOperatorDigestMarkdown(digest) {
+  const rows = digest.evidenceTable.map((row) => `| ${row.surface} | ${row.status} | ${row.validationKind ?? ""} | ${row.sourcePath ?? ""} | ${row.nextAction ?? ""} |`);
+  const blockers = digest.blockers.map((blocker) => `| ${blocker.surface} | ${blocker.status} | ${blocker.sourcePath ?? ""} | ${blocker.nextAction ?? ""} |`);
+  const risks = digest.openRisks.map((risk) => `| ${risk.riskId ?? ""} | ${risk.severity} | ${risk.owner ?? ""} | ${risk.impact ?? ""} | ${risk.mitigation ?? ""} | ${risk.closeoutBlocked ? "yes" : "no"} |`);
+  return [
+    "# Unified Operator Readiness Digest",
+    "",
+    `Schema version: ${digest.schemaVersion}`,
+    `Digest schema: ${digest.digestSchemaVersion}`,
+    `Decision: ${digest.decision}`,
+    `Blocking: ${digest.blocking ? "yes" : "no"}`,
+    "",
+    "## Authority",
+    "",
+    "No approval authority. This digest cannot approve implementation, close packets, release, close risks, accept residual risk, or prove product behavior by itself.",
+    "",
+    "## Product And Harness Boundary",
+    "",
+    "Product verification remains separate from harness structural validation.",
+    "",
+    "## Summary",
+    "",
+    digest.nonTechnicalSummary,
+    "",
+    `Next action: ${digest.nextAction}`,
+    "",
+    "## Evidence Table",
+    "",
+    "| Surface | Status | Validation kind | Source | Next action |",
+    "|---|---|---|---|---|",
+    ...(rows.length > 0 ? rows : ["| none | hold | none | none | Add readiness surfaces. |"]),
+    "",
+    "## Blockers",
+    "",
+    "| Surface | Status | Source | Next action |",
+    "|---|---|---|---|",
+    ...(blockers.length > 0 ? blockers : ["| none | pass | none | No blocking surface. |"]),
+    "",
+    "## Open Risks",
+    "",
+    "| Risk | Severity | Owner | Impact | Mitigation | Closeout blocked |",
+    "|---|---|---|---|---|---|",
+    ...(risks.length > 0 ? risks : ["| none | none | none | none | none | no |"])
   ].join("\n") + "\n";
 }
 
@@ -1291,7 +1722,116 @@ function detectPromptInjectionSignals(text) {
     .map((pattern) => ({ pattern: String(pattern), handling: "evidence_only" }));
 }
 
-function buildDirectionalPilotEvidence(evidence) {
+function parseAdvisoryJsonOption(value, fallback) {
+  if (value == null || value === "") return fallback;
+  if (typeof value === "object") return value;
+  try {
+    return JSON.parse(String(value));
+  } catch {
+    return fallback;
+  }
+}
+
+function normalizeAdvisoryInputPackage(inputPackage) {
+  const validationFindings = [];
+  if (!inputPackage || typeof inputPackage !== "object") {
+    validationFindings.push({ status: "block", code: "missing_input_package", message: "Advisory AI review requires an input package." });
+  }
+  const pkg = inputPackage && typeof inputPackage === "object" ? inputPackage : {};
+  const packageInput = pkg.inputPackage && typeof pkg.inputPackage === "object" ? pkg.inputPackage : {};
+  if (!pkg.packetPath) validationFindings.push({ status: "block", code: "missing_packet_path", message: "Input package must include packetPath." });
+  if (!pkg.workItemId) validationFindings.push({ status: "block", code: "missing_work_item_id", message: "Input package must include workItemId." });
+  if (!packageInput.redactedText && packageInput.redactedText !== "") {
+    validationFindings.push({ status: "block", code: "missing_redacted_text", message: "Input package must include redactedText." });
+  }
+  const redactedText = String(packageInput.redactedText ?? "");
+  const secretFindings = scanSensitiveText(redactedText);
+  if (secretFindings.length > 0) {
+    validationFindings.push({ status: "block", code: "unredacted_secret_in_input_package", message: "Input package contains unredacted secret-like material." });
+  }
+  return {
+    provider: pkg.provider ?? "mock-offline",
+    packetPath: pkg.packetPath ?? "",
+    workItemId: pkg.workItemId ?? "",
+    deterministicDecision: pkg.deterministicDecision ?? "not-run",
+    aiDecision: pkg.aiDecision ?? "not-run",
+    disagreementDisposition: pkg.disagreementDisposition ?? "no_disagreement",
+    promptInjectionFindings: Array.isArray(packageInput.promptInjectionFindings) ? packageInput.promptInjectionFindings : [],
+    secretFindingCount: Number(packageInput.secretFindingCount ?? 0),
+    redactionApplied: redactedText !== String(packageInput.rawText ?? redactedText) || redactedText.includes("REDACTED"),
+    bounded: packageInput.bounded !== false,
+    maxChars: Number(packageInput.maxChars ?? 4000),
+    validationFindings
+  };
+}
+
+function normalizeAdvisoryOutput(mockOutput) {
+  const validationFindings = [];
+  const output = mockOutput && typeof mockOutput === "object" ? mockOutput : {};
+  const rawFindings = Array.isArray(output.findings) ? output.findings : [];
+  if (!Array.isArray(output.findings)) {
+    validationFindings.push({ status: "block", code: "missing_findings_array", message: "Advisory output must include a findings array." });
+  }
+  const findings = rawFindings.map((finding, index) => {
+    const normalized = {
+      findingId: stringOrEmpty(finding.findingId ?? finding.id),
+      severity: normalizeAdvisorySeverity(finding.severity),
+      category: stringOrEmpty(finding.category),
+      file: stringOrEmpty(finding.file ?? finding.path),
+      line: finding.line == null ? null : Number(finding.line),
+      evidenceQuote: stringOrEmpty(finding.evidenceQuote ?? finding.evidenceQuoteRedacted ?? finding.evidence_quote_redacted),
+      recommendation: stringOrEmpty(finding.recommendation),
+      disposition: normalizeAdvisoryDisposition(finding.disposition)
+    };
+    if (!normalized.findingId) validationFindings.push({ status: "block", code: "missing_finding_id", message: `Finding ${index + 1} must include findingId.` });
+    if (!normalized.severity) validationFindings.push({ status: "block", code: "invalid_severity", message: `Finding ${index + 1} has unsupported severity.` });
+    if (!normalized.category) validationFindings.push({ status: "block", code: "missing_category", message: `Finding ${index + 1} must include category.` });
+    if (!normalized.recommendation) validationFindings.push({ status: "block", code: "missing_recommendation", message: `Finding ${index + 1} must include recommendation.` });
+    if (!normalized.disposition) validationFindings.push({ status: "block", code: "invalid_disposition", message: `Finding ${index + 1} has unsupported disposition.` });
+    return normalized;
+  });
+  return { findings, validationFindings };
+}
+
+function normalizeAdvisoryGuardOverlays(guardOverlays) {
+  const list = Array.isArray(guardOverlays) ? guardOverlays : [];
+  return list.map((overlay) => ({
+    kind: sanitizeDigestSurfaceName(overlay.kind ?? overlay.name ?? "overlay"),
+    status: normalizeDigestStatus(overlay.status ?? "warn"),
+    nextAction: overlay.nextAction ?? overlay.message ?? "Review guard overlay before closeout."
+  }));
+}
+
+function normalizeAdvisoryDisagreement(inputPackage) {
+  if (inputPackage.deterministicDecision !== inputPackage.aiDecision && inputPackage.aiDecision !== "not-run") {
+    return {
+      deterministicDecision: inputPackage.deterministicDecision,
+      aiDecision: inputPackage.aiDecision,
+      disposition: "needs-human-review"
+    };
+  }
+  return {
+    deterministicDecision: inputPackage.deterministicDecision,
+    aiDecision: inputPackage.aiDecision,
+    disposition: "deferred"
+  };
+}
+
+function normalizeAdvisorySeverity(value) {
+  const severity = String(value ?? "").trim().toLowerCase();
+  return new Set(["critical", "high", "medium", "low", "info"]).has(severity) ? severity : "";
+}
+
+function normalizeAdvisoryDisposition(value) {
+  const disposition = String(value ?? "").trim().toLowerCase().replace(/[-\s]+/g, "-");
+  return new Set(["accepted", "rejected", "needs-human-review", "deferred"]).has(disposition) ? disposition : "";
+}
+
+function stringOrEmpty(value) {
+  return String(value ?? "").trim();
+}
+
+function buildDirectionalPilotEvidence(evidence, repoRoot = process.cwd()) {
   const defaults = {
     tdd: { status: "pending", command: "node --test .harness/test/v2-p2-conductor.test.js", note: "RED/GREEN pilot fixture evidence." },
     cleanPayload: { status: "pending", command: "npm.cmd run harness:payload-boundary", note: "Clean reusable starter payload boundary." },
@@ -1307,15 +1847,575 @@ function buildDirectionalPilotEvidence(evidence) {
   };
   return Object.fromEntries(Object.entries(defaults).map(([key, fallback]) => {
     const supplied = evidence?.[key] ?? {};
+    const requestedStatus = normalizePilotStatus(supplied.status ?? fallback.status);
+    const artifact = inspectPilotEvidenceArtifact(repoRoot, supplied.artifactPath ?? supplied.artifact?.path, supplied.artifactSha256 ?? supplied.artifact?.sha256);
+    const provenance = normalizePilotProvenance(supplied.provenance);
+    const integrityFindings = [];
+    const command = String(supplied.command ?? fallback.command);
+    const exitCode = supplied.exitCode ?? supplied.exit_code ?? null;
+    const cwd = supplied.cwd == null ? null : String(supplied.cwd);
+    const timestamp = supplied.timestamp == null ? null : String(supplied.timestamp);
+    const sourceLane = supplied.sourceLane ?? supplied.source_lane ?? key;
+
+    if (hasStrictPilotEvidenceFields(supplied)) {
+      if (!command) {
+        integrityFindings.push({ code: "command_missing", status: "hold", message: "Evidence record must include the command that produced the evidence." });
+      }
+      if (!Number.isInteger(exitCode)) {
+        integrityFindings.push({ code: "exit_code_missing", status: "hold", message: "Evidence record must include an integer exitCode." });
+      }
+      if (!cwd) {
+        integrityFindings.push({ code: "cwd_missing", status: "warn", message: "Evidence record should include the command cwd." });
+      }
+      if (!timestamp || !Number.isFinite(Date.parse(timestamp))) {
+        integrityFindings.push({ code: "timestamp_invalid", status: "warn", message: "Evidence record should include a valid timestamp." });
+      }
+      if (String(sourceLane) !== key) {
+        integrityFindings.push({ code: "source_lane_mismatch", status: "hold", message: `Evidence sourceLane '${sourceLane}' does not match lane '${key}'.` });
+      }
+      if (requestedStatus === "pass" && provenance === "manual") {
+        integrityFindings.push({ code: "manual_pass_requires_artifact", status: "hold", message: "Manual evidence cannot produce pass without generated artifact proof." });
+      }
+      if (requestedStatus === "pass" && !artifact.path) {
+        integrityFindings.push({ code: "artifact_path_missing", status: "hold", message: "Pass evidence must include an artifactPath." });
+      }
+      if (artifact.path && !artifact.exists) {
+        integrityFindings.push({ code: "artifact_missing", status: "hold", message: `Evidence artifact does not exist: ${artifact.path}.` });
+      }
+      if (artifact.sha256 && artifact.exists && !artifact.sha256Matches) {
+        integrityFindings.push({ code: "artifact_hash_mismatch", status: "hold", message: `Evidence artifact hash does not match: ${artifact.path}.` });
+      }
+      if (requestedStatus === "pass" && Number.isInteger(exitCode) && exitCode !== 0) {
+        integrityFindings.push({ code: "pass_exit_code_nonzero", status: "hold", message: "Pass evidence requires exitCode 0." });
+      }
+    }
+    const status = integrityFindings.some((finding) => finding.status === "block")
+      ? "block"
+      : integrityFindings.some((finding) => finding.status === "hold")
+        ? "hold"
+        : requestedStatus;
     return [
       key,
       {
-        status: normalizePilotStatus(supplied.status ?? fallback.status),
-        command: String(supplied.command ?? fallback.command),
+        status,
+        requestedStatus,
+        command,
+        exitCode,
+        cwd,
+        timestamp,
+        sourceLane: String(sourceLane),
+        provenance,
+        artifact,
+        integrityFindings,
         note: String(supplied.note ?? fallback.note)
       }
     ];
   }));
+}
+
+function readDirectionalEvidenceFile(repoRoot, filePath) {
+  const absolutePath = path.isAbsolute(String(filePath)) ? String(filePath) : path.resolve(repoRoot, String(filePath));
+  if (!isInside(repoRoot, absolutePath)) {
+    throw new Error(`Evidence file escapes repository root: ${filePath}`);
+  }
+  return JSON.parse(fs.readFileSync(absolutePath, "utf8"));
+}
+
+function hasSuppliedPilotEvidence(value) {
+  return value && typeof value === "object" && Object.keys(value).length > 0;
+}
+
+function hasStrictPilotEvidenceFields(value) {
+  if (!hasSuppliedPilotEvidence(value)) {
+    return false;
+  }
+  return ["exitCode", "exit_code", "cwd", "timestamp", "artifactPath", "artifact", "artifactSha256", "sourceLane", "source_lane", "provenance"].some((key) => Object.hasOwn(value, key));
+}
+
+function normalizePilotProvenance(value) {
+  const provenance = String(value ?? "default").trim().toLowerCase().replace(/-/g, "_");
+  return ["generated", "manual", "default", "imported"].includes(provenance) ? provenance : "manual";
+}
+
+function inspectPilotEvidenceArtifact(repoRoot, artifactPath, expectedSha256) {
+  const normalized = normalizeRelativePath(artifactPath);
+  if (!normalized) {
+    return {
+      path: artifactPath ? String(artifactPath) : null,
+      exists: false,
+      sha256: expectedSha256 ? String(expectedSha256) : null,
+      actualSha256: null,
+      sha256Matches: false
+    };
+  }
+  const absolutePath = path.resolve(repoRoot, normalized);
+  const exists = isInside(repoRoot, absolutePath) && fs.existsSync(absolutePath) && fs.statSync(absolutePath).isFile();
+  const actualSha256 = exists ? crypto.createHash("sha256").update(fs.readFileSync(absolutePath)).digest("hex") : null;
+  const sha256 = expectedSha256 ? String(expectedSha256) : null;
+  return {
+    path: normalized,
+    exists,
+    sha256,
+    actualSha256,
+    sha256Matches: Boolean(sha256 && actualSha256 && sha256 === actualSha256)
+  };
+}
+
+function evaluateDirectionalPilotIntegrity(requiredEvidence) {
+  const findings = [];
+  for (const [lane, item] of Object.entries(requiredEvidence)) {
+    if (["pending", "missing"].includes(item.status)) {
+      findings.push({
+        lane,
+        code: "pilot_lane_missing",
+        status: "hold",
+        message: `Lane '${lane}' still needs completed evidence.`
+      });
+    } else if (["block", "blocked_environment", "not_run_agent_error"].includes(item.status)) {
+      findings.push({
+        lane,
+        code: "pilot_lane_blocked",
+        status: "hold",
+        message: `Lane '${lane}' is not passable and must remain visible as ${item.status}.`
+      });
+    } else if (["warn", "hold"].includes(item.status)) {
+      findings.push({
+        lane,
+        code: "pilot_lane_not_pass",
+        status: item.status,
+        message: `Lane '${lane}' is ${item.status} and cannot be counted as pass.`
+      });
+    }
+    for (const finding of item.integrityFindings ?? []) {
+      findings.push({ lane, ...finding });
+    }
+  }
+  return {
+    ok: findings.length === 0,
+    blocking: findings.filter((finding) => finding.status === "block").length,
+    holds: findings.filter((finding) => finding.status === "hold").length,
+    warnings: findings.filter((finding) => finding.status === "warn").length,
+    findings
+  };
+}
+
+function loadRequirementTraceRows({ repoRoot = process.cwd(), options = {} } = {}) {
+  if (options.rows) {
+    const parsed = JSON.parse(String(options.rows));
+    return Array.isArray(parsed) ? parsed : parsed.rows ?? [];
+  }
+  const traceFile = options.traceFile ?? options.trace ?? options.matrix;
+  if (traceFile) {
+    const normalized = normalizeRelativePath(traceFile);
+    const absolutePath = normalized ? path.resolve(repoRoot, normalized) : null;
+    if (!absolutePath || !isInside(repoRoot, absolutePath)) {
+      throw new Error(`Trace matrix file escapes repository root: ${traceFile}`);
+    }
+    const parsed = JSON.parse(fs.readFileSync(absolutePath, "utf8"));
+    return Array.isArray(parsed) ? parsed : parsed.rows ?? parsed.requirements ?? [];
+  }
+  const defaultTrace = path.resolve(repoRoot, "reference/evidence/trace-matrix.json");
+  if (fs.existsSync(defaultTrace)) {
+    const parsed = JSON.parse(fs.readFileSync(defaultTrace, "utf8"));
+    return Array.isArray(parsed) ? parsed : parsed.rows ?? parsed.requirements ?? [];
+  }
+  return [];
+}
+
+function loadOperatorDigestSurfaces({ repoRoot = process.cwd(), options = {} } = {}) {
+  if (options.surfaces) {
+    return JSON.parse(String(options.surfaces));
+  }
+  const digestFile = options.digestFile ?? options.file;
+  if (digestFile) {
+    const normalized = normalizeRelativePath(digestFile);
+    const absolutePath = normalized ? path.resolve(repoRoot, normalized) : null;
+    if (!absolutePath || !isInside(repoRoot, absolutePath)) {
+      throw new Error(`Digest surface file escapes repository root: ${digestFile}`);
+    }
+    const parsed = JSON.parse(fs.readFileSync(absolutePath, "utf8"));
+    return parsed.surfaces ?? parsed;
+  }
+  return {
+    traceMatrix: readJsonSurface(repoRoot, DEFAULT_REQUIREMENT_TRACE_MATRIX_JSON),
+    directionalPilot: readJsonSurface(repoRoot, DEFAULT_DIRECTIONAL_PILOT_JSON),
+    operatorStatus: readJsonSurface(repoRoot, ".agents/runtime/DASHBOARD.json")
+  };
+}
+
+function readJsonSurface(repoRoot, relativePath) {
+  const absolutePath = path.resolve(repoRoot, relativePath);
+  if (!isInside(repoRoot, absolutePath) || !fs.existsSync(absolutePath)) {
+    return null;
+  }
+  const parsed = readJsonIfExists(absolutePath);
+  return parsed ? { ...parsed, sourcePath: relativePath } : null;
+}
+
+function normalizeDigestSurfaces({ repoRoot, surfaces }) {
+  const entries = {};
+  for (const [key, value] of Object.entries(surfaces ?? {})) {
+    if (!value) continue;
+    entries[key] = normalizeDigestSurface(key, value);
+    if (key === "guard" && Array.isArray(value.overlays)) {
+      for (const overlay of value.overlays) {
+        const overlayKind = sanitizeDigestSurfaceName(overlay.kind ?? overlay.name ?? "overlay");
+        entries[`guard:${overlayKind}`] = normalizeDigestSurface(`guard:${overlayKind}`, {
+          ...overlay,
+          validationKind: overlay.validationKind ?? overlay.validation_kind ?? "guard_overlay",
+          sourcePath: overlay.sourcePath ?? value.sourcePath ?? value.outputPath ?? value.path ?? null
+        });
+      }
+    }
+  }
+  if (Object.keys(entries).length === 0) {
+    entries.status = {
+      status: "hold",
+      decision: "hold",
+      validationKind: "harness_structural_state",
+      sourcePath: null,
+      nextAction: "Run source readiness commands or provide a digest surface file."
+    };
+  }
+  return entries;
+}
+
+function normalizeDigestSurface(surface, value = {}) {
+  const status = normalizeDigestStatus(value.status ?? value.completionStatus ?? value.decision ?? value.ok);
+  const decision = digestDecisionForStatus(status);
+  return {
+    status,
+    decision,
+    validationKind: value.validationKind ?? value.validation_kind ?? inferDigestValidationKind(surface),
+    sourcePath: value.sourcePath ?? value.outputPath ?? value.path ?? null,
+    nextAction: value.nextAction ?? value.message ?? defaultDigestSurfaceNextAction(surface, status)
+  };
+}
+
+function digestDecisionForStatus(status) {
+  if (status === "block") return "block";
+  if (status === "hold" || status === "not_run_agent_error") return "hold";
+  if (status === "warn" || status === "blocked_environment") return "warn";
+  return "ready";
+}
+
+function sanitizeDigestSurfaceName(value) {
+  return String(value ?? "surface")
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9._-]+/g, "-")
+    .replace(/^-+|-+$/g, "") || "surface";
+}
+
+function normalizeDigestStatus(value) {
+  if (value === true) return "pass";
+  if (value === false) return "block";
+  const normalized = String(value ?? "pass").trim().toLowerCase().replace(/[-\s]+/g, "_");
+  const aliases = {
+    ready: "pass",
+    ok: "pass",
+    passed: "pass",
+    warning: "warn",
+    blocked: "block",
+    fail: "block",
+    failed: "block",
+    missing: "hold",
+    pending: "hold",
+    not_applicable: "not_required"
+  };
+  const status = aliases[normalized] ?? normalized;
+  return new Set(["pass", "conditional_pass", "warn", "hold", "block", "blocked_environment", "not_run_agent_error", "not_required"]).has(status) ? status : "warn";
+}
+
+function inferDigestValidationKind(surface) {
+  const normalized = String(surface ?? "").toLowerCase();
+  if (normalized.includes("trace")) return "requirement_trace";
+  if (normalized.includes("pilot")) return "directional_pilot";
+  if (normalized.includes("security")) return "security_review";
+  if (normalized.includes("browser")) return "browser_evidence";
+  if (normalized.includes("risk")) return "risk_gate";
+  if (normalized.includes("guard")) return "guard_overlay";
+  if (normalized.includes("context")) return "context_budget";
+  return "harness_structural_state";
+}
+
+function defaultDigestSurfaceNextAction(surface, status) {
+  if (status === "pass" || status === "not_required" || status === "conditional_pass") {
+    return "No action required for this surface.";
+  }
+  return `Resolve ${surface} readiness before closeout.`;
+}
+
+function normalizeDigestRisks(values) {
+  return (Array.isArray(values) ? values : []).map((risk) => {
+    const severity = String(risk.severity ?? risk.riskClass ?? "normal").trim().toLowerCase();
+    return {
+      riskId: risk.riskId ?? risk.risk_id ?? null,
+      severity: ["low", "normal", "high", "critical"].includes(severity) ? severity : "normal",
+      owner: String(risk.owner ?? "").trim(),
+      impact: String(risk.impact ?? "").trim(),
+      mitigation: String(risk.mitigation ?? "").trim(),
+      closeoutBlocked: Boolean(risk.closeoutBlocked ?? risk.closeout_blocked ?? false)
+    };
+  });
+}
+
+function buildDigestNonTechnicalSummary(decision, blockers, holds, warnings) {
+  if (decision === "ready") {
+    return "No blocking readiness findings are present in the supplied surfaces.";
+  }
+  if (decision === "block") {
+    return `${blockers.length} blocking readiness surface(s) must be resolved before closeout or release claims.`;
+  }
+  if (decision === "hold") {
+    return `${holds.length} readiness surface(s) are on hold and need evidence before closeout.`;
+  }
+  return `${warnings.length} readiness warning(s) should be reviewed before closeout.`;
+}
+
+function buildDigestNextAction({ decision, blockers, holds, warnings }) {
+  if (decision === "ready") {
+    return "Use authoritative packet-preflight, review, and closeout gates before claiming completion; digest grants no approval.";
+  }
+  const first = blockers[0] ?? holds[0] ?? warnings[0];
+  return first?.nextAction ?? "Inspect digest evidence table and resolve the first non-pass surface.";
+}
+
+function buildRequirementTraceRow({ repoRoot, row, index }) {
+  const requirementId = String(row.requirementId ?? row.requirement_id ?? `REQ-${index + 1}`).trim();
+  const validationKind = normalizeTraceValidationKind(row.validationKind ?? row.requirementType ?? row.kind);
+  const packetPath = normalizeRelativePath(row.packetPath ?? row.packet_path ?? row.packet);
+  const packet = inspectTracePath(repoRoot, packetPath);
+  const packetContent = packet.path && packet.exists ? fs.readFileSync(path.resolve(repoRoot, packet.path), "utf8") : "";
+  const implementationFiles = parseTracePathList(row.implementationFiles ?? row.files ?? row.implementation ?? row.implementation_files);
+  const tests = parseTracePathList(row.tests ?? row.testPaths ?? row.test_paths);
+  const evidenceManifests = parseTracePathList(row.evidenceManifests ?? row.evidenceManifestPaths ?? row.evidence ?? row.evidence_manifests);
+  const documentation = parseTracePathList(row.documentation ?? row.docs ?? row.docPaths ?? row.document_paths);
+  const resolvedEvidenceManifests = evidenceManifests.length > 0 ? evidenceManifests : extractTraceEvidenceManifestPaths(packetContent);
+  const resolvedDocumentation = documentation.length > 0 ? documentation : extractTraceDocumentationPaths(packetContent);
+  const findings = [];
+  const coverage = {
+    implementationFiles: implementationFiles.map((item) => inspectTracePath(repoRoot, item)),
+    tests: tests.map((item) => inspectTracePath(repoRoot, item)),
+    evidenceManifests: resolvedEvidenceManifests.map((item) => inspectTraceEvidenceManifest(repoRoot, item)),
+    documentation: resolvedDocumentation.map((item) => inspectTracePath(repoRoot, item))
+  };
+
+  if (!packet.path || !packet.exists) {
+    findings.push(traceFinding("packet_missing", "hold", `Packet path is missing or not found for ${requirementId}.`));
+  }
+  if (coverage.implementationFiles.length === 0 || coverage.implementationFiles.some((item) => !item.exists)) {
+    findings.push(traceFinding("missing_implementation_file", "hold", `Requirement ${requirementId} needs existing implementation file coverage.`));
+  }
+  if (coverage.tests.length === 0 || coverage.tests.some((item) => !item.exists)) {
+    findings.push(traceFinding("missing_test", "hold", `Requirement ${requirementId} needs at least one existing test path.`));
+  }
+  if (coverage.evidenceManifests.length === 0 || coverage.evidenceManifests.some((item) => !item.exists || !item.ok)) {
+    findings.push(traceFinding("missing_evidence_manifest", "hold", `Requirement ${requirementId} needs packet-bound evidence manifest coverage.`));
+  }
+  for (const manifest of coverage.evidenceManifests) {
+    if (manifest.exists && manifest.status && !["pass", "conditional_pass", "not_required", "not_applicable"].includes(manifest.status)) {
+      findings.push(traceFinding("evidence_not_pass", manifest.status === "block" ? "block" : "hold", `Evidence manifest ${manifest.path} is ${manifest.status}.`));
+    }
+  }
+  if (coverage.documentation.length === 0 || coverage.documentation.some((item) => !item.exists)) {
+    findings.push(traceFinding("missing_documentation", "warn", `Requirement ${requirementId} should cite existing documentation.`));
+  }
+
+  const reviewerProfile = normalizeTraceObject(row.reviewerProfile ?? row.reviewer_profile);
+  const specialistReview = normalizeTraceObject(row.specialistReview ?? row.specialist_review);
+  const securityReview = normalizeTraceObject(row.securityReview ?? row.security_review);
+  const residualRisk = normalizeTraceObject(row.residualRisk ?? row.residual_risk);
+  const risk = normalizeTraceRisk(row.risk);
+
+  if (reviewerProfile.status && !["pass", "not_required", "not_applicable"].includes(normalizeTraceStatus(reviewerProfile.status))) {
+    findings.push(traceFinding("reviewer_profile_not_pass", "hold", `Reviewer profile status is ${reviewerProfile.status}.`));
+  }
+  if (specialistReview.status && !["pass", "not_required", "not_applicable"].includes(normalizeTraceStatus(specialistReview.status))) {
+    findings.push(traceFinding("specialist_review_not_pass", "hold", `Specialist review status is ${specialistReview.status}.`));
+  }
+  if (validationKind === "security_review" || securityReview.required === true || securityReview.status) {
+    const status = normalizeTraceStatus(securityReview.status ?? "missing");
+    if (!["pass", "not_required", "not_applicable"].includes(status)) {
+      findings.push(traceFinding("security_review_missing", "hold", `Security review status is ${securityReview.status ?? "missing"}.`));
+    }
+  }
+  if (risk.severity === "critical" || risk.severity === "high") {
+    if (!risk.owner) {
+      findings.push(traceFinding(`${risk.severity}_risk_owner_missing`, "block", `${risk.severity} risk must name an owner.`));
+    }
+    if (!risk.impact) {
+      findings.push(traceFinding(`${risk.severity}_risk_impact_missing`, "block", `${risk.severity} risk must name impact.`));
+    }
+    if (!risk.mitigation) {
+      findings.push(traceFinding(`${risk.severity}_risk_mitigation_missing`, "block", `${risk.severity} risk must name mitigation.`));
+    }
+  }
+  if (risk.closeoutBlocked === true) {
+    findings.push(traceFinding("risk_closeout_blocked", "block", `Risk ${risk.riskId ?? requirementId} blocks closeout.`));
+  }
+
+  const status = findings.some((finding) => finding.status === "block")
+    ? "block"
+    : findings.some((finding) => finding.status === "hold")
+      ? "hold"
+      : findings.some((finding) => finding.status === "warn")
+        ? "warn"
+        : "pass";
+
+  return {
+    requirementId,
+    requirementTitle: String(row.requirementTitle ?? row.title ?? requirementId),
+    validationKind,
+    status,
+    packet,
+    coverage,
+    reviewerProfile,
+    specialistReview,
+    securityReview,
+    residualRisk,
+    risk,
+    findings,
+    authority: "evidence_only_no_approval",
+    nextAction: status === "pass"
+      ? "Use packet preflight and review gates before closeout; trace row grants no approval."
+      : buildTraceNextAction(findings)
+  };
+}
+
+function inspectTracePath(repoRoot, relativePath) {
+  const normalized = normalizeRelativePath(relativePath);
+  if (!normalized) {
+    return { path: relativePath ? String(relativePath) : null, exists: false };
+  }
+  return {
+    path: normalized,
+    exists: relativeExists(repoRoot, normalized)
+  };
+}
+
+function inspectTraceEvidenceManifest(repoRoot, relativePath) {
+  const inspected = inspectTracePath(repoRoot, relativePath);
+  if (!inspected.path || !inspected.exists) {
+    return { ...inspected, ok: false, status: "missing", diagnostics: [] };
+  }
+  const result = validateEvidenceManifestAtPath({ repoRoot, manifestPath: inspected.path });
+  return {
+    ...inspected,
+    ok: result.ok,
+    status: result.manifest?.status ?? "invalid",
+    evidenceType: result.manifest?.evidence_type ?? null,
+    packetPath: result.manifest?.packet_path ?? null,
+    diagnostics: result.diagnostics
+  };
+}
+
+function normalizeTraceValidationKind(value) {
+  const normalized = String(value ?? "harness_validation").trim().toLowerCase().replace(/[-\s]+/g, "_");
+  const aliases = {
+    product: "product_behavior",
+    product_verification: "product_behavior",
+    harness: "harness_validation",
+    harness_structural_state: "harness_validation",
+    security: "security_review",
+    browser: "browser_evidence",
+    doc: "documentation",
+    docs: "documentation",
+    reviewer: "reviewer_status"
+  };
+  return aliases[normalized] ?? normalized;
+}
+
+function normalizeTraceRisk(value = {}) {
+  const severity = String(value.severity ?? value.riskClass ?? value.risk_class ?? "normal").trim().toLowerCase();
+  return {
+    riskId: value.riskId ?? value.risk_id ?? null,
+    severity: ["low", "normal", "high", "critical"].includes(severity) ? severity : "normal",
+    owner: String(value.owner ?? "").trim(),
+    impact: String(value.impact ?? "").trim(),
+    mitigation: String(value.mitigation ?? "").trim(),
+    closeoutBlocked: Boolean(value.closeoutBlocked ?? value.closeout_blocked ?? false)
+  };
+}
+
+function normalizeTraceObject(value = {}) {
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    return {};
+  }
+  return { ...value };
+}
+
+function normalizeTraceStatus(value) {
+  const normalized = String(value ?? "").trim().toLowerCase().replace(/[-\s]+/g, "_");
+  const aliases = { missing: "missing", blocked: "block", failed: "block", warning: "warn", not_needed: "not_required" };
+  return aliases[normalized] ?? normalized;
+}
+
+function buildTraceNextAction(findings) {
+  const first = findings.find((finding) => finding.status === "block") ?? findings.find((finding) => finding.status === "hold") ?? findings[0];
+  if (!first) {
+    return "No trace findings.";
+  }
+  const actionByCode = {
+    missing_test: "Add or cite a test path for this requirement.",
+    missing_evidence_manifest: "Create or cite a packet-bound evidence manifest.",
+    missing_documentation: "Add or cite documentation for this requirement.",
+    security_review_missing: "Attach packet-bound security review evidence.",
+    reviewer_profile_not_pass: "Resolve reviewer profile requirements before closeout.",
+    specialist_review_not_pass: "Resolve specialist reviewer evidence before closeout.",
+    risk_closeout_blocked: "Resolve or explicitly route the open risk before closeout."
+  };
+  return actionByCode[first.code] ?? first.message;
+}
+
+function traceFinding(code, status, message) {
+  return { code, status, message };
+}
+
+function parseTracePathList(value) {
+  if (Array.isArray(value)) {
+    return value.flatMap(parseTracePathList);
+  }
+  return String(value ?? "")
+    .split(/[;,\n]/)
+    .map((item) => normalizeRelativePath(item.replace(/^`|`$/g, "").trim()))
+    .filter(Boolean);
+}
+
+function extractTraceEvidenceManifestPaths(content) {
+  const paths = new Set();
+  for (const label of ["Evidence manifest path", "Evidence manifest paths", "Evidence manifest", "TDD evidence manifest path", "Security evidence manifest path", "Browser evidence manifest path"]) {
+    for (const candidate of parseTracePathList(readPacketBulletFieldValueFromContent(content, label))) {
+      if (candidate.endsWith(".json")) {
+        paths.add(candidate);
+      }
+    }
+  }
+  for (const match of String(content ?? "").matchAll(/(?:reference|verification)\/[^\s)`'"|]+?\.json/g)) {
+    const normalized = normalizeRelativePath(match[0].replace(/[),.;:]+$/g, ""));
+    if (normalized && normalized.includes("evidence") && normalized.includes("manifest")) {
+      paths.add(normalized);
+    }
+  }
+  return [...paths].sort();
+}
+
+function extractTraceDocumentationPaths(content) {
+  const paths = new Set();
+  for (const label of ["Documentation", "Documentation path", "Documentation paths", "Docs", "Doc path"]) {
+    for (const candidate of parseTracePathList(readPacketBulletFieldValueFromContent(content, label))) {
+      if (candidate.endsWith(".md")) {
+        paths.add(candidate);
+      }
+    }
+  }
+  for (const match of String(content ?? "").matchAll(/reference\/artifacts\/[^\s)`'"|]+?\.md/g)) {
+    const normalized = normalizeRelativePath(match[0].replace(/[),.;:]+$/g, ""));
+    if (normalized) {
+      paths.add(normalized);
+    }
+  }
+  return [...paths].sort();
 }
 
 function normalizePilotStatus(value) {

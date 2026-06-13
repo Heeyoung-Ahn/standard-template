@@ -106,7 +106,10 @@ Use these commands for learning, friction, dashboard, context budget, and daily 
 | `harness:adapter-manifest` | learning/operator diagnostics | Inspect adapter manifest. |
 | `harness:refactor-audit` | learning/operator diagnostics | Inspect advisory refactor hotspots. |
 | `harness:ai-review-package` | learning/operator diagnostics | Build a redacted advisory AI-review input package. |
+| `harness:ai-review-runner` | learning/operator diagnostics | Validate provider-neutral advisory AI-review output. |
 | `harness:directional-pilot` | learning/operator diagnostics | Generate a repeatable direction-principle regression pilot report. |
+| `harness:trace-matrix` | learning/operator diagnostics | Generate a requirement-to-evidence trace matrix report. |
+| `harness:operator-digest` | learning/operator diagnostics | Generate a unified read-only operator readiness digest. |
 
 ### compatibility namespaces
 

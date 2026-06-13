@@ -2,7 +2,7 @@
   "ok": true,
   "schemaVersion": "standard-harness-docs-command-inventory/v2.8",
   "docCount": 44,
-  "commandCount": 289,
+  "commandCount": 293,
   "uniqueScripts": [
     "browser:evidence:audit",
     "browser:evidence:intake",
@@ -10,6 +10,7 @@
     "docs:commands:check",
     "harness:abstain",
     "harness:agent",
+    "harness:ai-review-runner",
     "harness:automation-candidates",
     "harness:brief",
     "harness:browser-evidence",
@@ -44,6 +45,7 @@
     "harness:migration-apply",
     "harness:migration-preview",
     "harness:next",
+    "harness:operator-digest",
     "harness:orchestrate",
     "harness:packet-lean",
     "harness:packet-preflight",
@@ -71,6 +73,7 @@
     "docs:commands:check",
     "harness:abstain",
     "harness:agent",
+    "harness:ai-review-runner",
     "harness:automation-candidates",
     "harness:brief",
     "harness:browser-evidence",
@@ -105,6 +108,7 @@
     "harness:migration-apply",
     "harness:migration-preview",
     "harness:next",
+    "harness:operator-digest",
     "harness:orchestrate",
     "harness:packet-lean",
     "harness:packet-preflight",
@@ -126,7 +130,7 @@
     "harness:validation-report"
   ],
   "doc_count": 44,
-  "command_count": 289,
+  "command_count": 293,
   "commands": [
     {
       "docPath": "README.md",
@@ -997,6 +1001,26 @@
       "docPath": "reference/manuals/human/commands.md",
       "command": "npm run harness:agent",
       "script": "harness:agent"
+    },
+    {
+      "docPath": "reference/manuals/human/commands.md",
+      "command": "npm run harness:operator-digest",
+      "script": "harness:operator-digest"
+    },
+    {
+      "docPath": "reference/manuals/human/commands.md",
+      "command": "npm run harness:operator-digest",
+      "script": "harness:operator-digest"
+    },
+    {
+      "docPath": "reference/manuals/human/commands.md",
+      "command": "npm run harness:ai-review-runner",
+      "script": "harness:ai-review-runner"
+    },
+    {
+      "docPath": "reference/manuals/human/commands.md",
+      "command": "npm run harness:ai-review-runner",
+      "script": "harness:ai-review-runner"
     },
     {
       "docPath": "reference/manuals/human/commands.md",

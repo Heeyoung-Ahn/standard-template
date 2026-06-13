@@ -1,0 +1,17 @@
+{
+  "schema_version": "standard-harness-evidence-manifest/v2.8",
+  "evidence_id": "TDD-PVH-FUP-002",
+  "packet_path": "reference/packets/README.md",
+  "work_item_id": "REQ-PVH-FUP-002",
+  "evidence_type": "tdd",
+  "status": "pass",
+  "source_command": "node --test .harness/test/v2-p2-conductor.test.js",
+  "generated_at": "2026-06-13T00:00:00.000Z",
+  "artifact_paths": [
+    ".harness/test/v2-p2-conductor.test.js"
+  ],
+  "summary": "Requirement trace matrix targeted test fixture.",
+  "limitations": [
+    "Sample fixture proves matrix behavior and schema shape; it is not product acceptance evidence."
+  ]
+}

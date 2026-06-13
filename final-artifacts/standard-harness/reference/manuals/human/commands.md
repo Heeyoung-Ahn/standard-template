@@ -216,6 +216,20 @@ npm run harness:packet-preflight -- --work-item WORK_ITEM_ID --stage implementat
 - 분류: advanced/operator command. workflow authority를 대체하지 않으며, 출력이 애매하면 session context/prompt, matching `.agents/workflows/*.md`, active packet을 직접 읽는다.
 - 실패 시 첫 대응: `--role`, `--work-item`, adapter 설정, output JSON shape, evidence path가 실제 workflow와 active packet에 맞는지 확인한다.
 
+### `npm run harness:operator-digest`
+- 목적: status, packet preflight, trace matrix, directional pilot, security review, browser evidence, context budget, guard overlays, open risk를 하나의 읽기 전용 readiness digest로 모은다.
+- 언제 쓰나: 운영자가 closeout 전 여러 readiness surface를 한 화면에서 보고 다음 안전 조치를 정해야 할 때.
+- 분류: advanced/operator diagnostic. 이 결과는 approval, release, packet closeout, residual risk acceptance 권한을 갖지 않는다.
+- 대표 실행: `npm run harness:operator-digest -- --apply --digest-file reference/evidence/fixtures/operator-readiness-digest.json`
+- 실패 시 첫 대응: digest surface JSON의 status 값과 sourcePath를 확인하고, blocking/hold surface의 nextAction을 먼저 처리한다.
+
+### `npm run harness:ai-review-runner`
+- 목적: provider-neutral 또는 mock AI review output을 schema 검증하고 advisory report로 기록한다.
+- 언제 쓰나: AI/Judge review를 closeout 참고 증거로 쓰되 approval authority와 분리해야 할 때.
+- 분류: advanced/operator diagnostic. 이 결과는 approval, release, packet closeout, guard override, residual risk acceptance 권한을 갖지 않는다.
+- 대표 실행: `npm run harness:ai-review-runner -- --apply --review-file reference/evidence/fixtures/advisory-ai-review.json`
+- 실패 시 첫 대응: advisory output의 `findings` 배열, finding `disposition`, redacted evidence quote, guard overlay 상태를 확인한다.
+
 ### `npm run harness:orchestrate`
 - 목적: approved packet의 orchestrated-closeout route job을 실행/점검하고 role session output과 closeout package를 생성한다.
 - 언제 쓰나: `Delivery route mode: orchestrated-closeout`이고 `planner-to-orchestrator` 이후 adapter/mock 기반으로 Developer, Tester, Reviewer, remediation, Planner closeout 라우팅을 진행하거나 점검할 때.
