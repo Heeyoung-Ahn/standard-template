@@ -34,6 +34,12 @@ export const DEFAULT_REQUIREMENT_TRACE_MATRIX_JSON = ".agents/runtime/requiremen
 export const DEFAULT_REQUIREMENT_TRACE_MATRIX_MD = ".agents/runtime/REQUIREMENT_TRACE_MATRIX.md";
 export const DEFAULT_OPERATOR_DIGEST_JSON = ".agents/runtime/operator-readiness-digest.json";
 export const DEFAULT_OPERATOR_DIGEST_MD = ".agents/runtime/OPERATOR_READINESS_DIGEST.md";
+export const DEFAULT_RECOVERY_REHEARSAL_JSON = ".agents/runtime/recovery-rehearsal.json";
+export const DEFAULT_RECOVERY_REHEARSAL_MD = ".agents/runtime/RECOVERY_REHEARSAL.md";
+export const DEFAULT_CONTEXT_BUDGET_POLICY_JSON = ".agents/runtime/context-budget-policy.json";
+export const DEFAULT_CONTEXT_BUDGET_POLICY_MD = ".agents/runtime/CONTEXT_BUDGET_POLICY.md";
+export const DEFAULT_PACKAGING_READINESS_JSON = ".agents/runtime/packaging-readiness.json";
+export const DEFAULT_PACKAGING_READINESS_MD = ".agents/runtime/PACKAGING_READINESS.md";
 export const DEFAULT_LEARNING_SOLUTIONS_DIR = ".agents/learnings/solutions";
 export const DEFAULT_SYSTEM_IMPROVEMENT_LEDGER = ".agents/artifacts/SYSTEM_IMPROVEMENT_LEDGER.md";
 export const DEFAULT_CAPABILITY_REGISTRY = ".agents/runtime/AGENT_CAPABILITY_REGISTRY.json";
@@ -43,6 +49,30 @@ export const DEFAULT_REVIEW_FINDINGS_DIR = ".agents/runtime/reviews/findings";
 
 const DEFAULT_STALENESS_DAYS = 180;
 const DEFAULT_AUTOMATION_THRESHOLD = 3;
+const DEFAULT_CONTEXT_BUDGET_POLICY = {
+  default: {
+    micro: { maxReadFiles: 4, targetTokens: 1000 },
+    standard: { maxReadFiles: 8, targetTokens: 2000 },
+    strict: { maxReadFiles: 6, targetTokens: 1600 },
+    release: { maxReadFiles: 10, targetTokens: 2400 }
+  },
+  planner: {
+    standard: { maxReadFiles: 8, targetTokens: 2200 },
+    strict: { maxReadFiles: 6, targetTokens: 1800 }
+  },
+  developer: {
+    standard: { maxReadFiles: 10, targetTokens: 2400 },
+    strict: { maxReadFiles: 8, targetTokens: 2000 }
+  },
+  reviewer: {
+    standard: { maxReadFiles: 7, targetTokens: 1800 },
+    strict: { maxReadFiles: 5, targetTokens: 1400 }
+  },
+  tester: {
+    standard: { maxReadFiles: 8, targetTokens: 1800 },
+    strict: { maxReadFiles: 6, targetTokens: 1400 }
+  }
+};
 const SECURITY_PATTERNS = [/auth/i, /permission/i, /rbac/i, /access[- ]?control/i, /\bforbidden\b/i, /secret/i, /credential/i, /token/i, /webhook/i, /\.github\/workflows/i, /lock$/i, /package-lock\.json$/i, /pnpm-lock\.yaml$/i, /yarn\.lock$/i, /bun\.lockb?$/i];
 const DATA_PATTERNS = [/spreadsheet/i, /excel/i, /csv/i, /etl/i, /import/i, /export/i, /reconciliation/i, /finance/i, /expense/i, /accounting/i, /metric/i, /dashboard/i, /semantic-model/i, /schema/i, /migration/i, /database/i, /sql/i];
 const GOVERNANCE_PATTERNS = [/approval/i, /workflow/i, /state[- ]?machine/i, /state transition/i, /role/i, /permission/i, /audit/i, /policy/i, /exception/i];
@@ -106,6 +136,15 @@ export function runP2Command({ repoRoot = process.cwd(), outputDir = repoRoot, d
   if (subcommand === "operator-digest" || subcommand === "readiness-digest" || subcommand === "digest") {
     return runUnifiedOperatorDigestCommand({ repoRoot, outputDir, options: parsed.options, apply });
   }
+  if (subcommand === "recovery-rehearsal" || subcommand === "recovery") {
+    return runRecoveryRehearsalCommand({ repoRoot, outputDir, options: parsed.options, apply });
+  }
+  if (subcommand === "context-budget-policy" || subcommand === "context-policy") {
+    return runContextBudgetPolicyCommand({ repoRoot, outputDir, options: parsed.options, apply });
+  }
+  if (subcommand === "packaging-readiness" || subcommand === "release-readiness-smoke" || subcommand === "version-readiness") {
+    return runPackagingReadinessCommand({ repoRoot, outputDir, options: parsed.options, apply });
+  }
   if (subcommand === "review-scope") {
     return runReviewScopeCommand({ repoRoot, outputDir, options: parsed.options, apply });
   }
@@ -126,7 +165,7 @@ export function runP2Command({ repoRoot = process.cwd(), outputDir = repoRoot, d
     command: "p2",
     subcommand,
     message: `Unsupported P2 subcommand: ${subcommand}`,
-    supported: ["report", "reviewer-profile", "learning-staleness", "automation-candidates", "adapter-manifest", "refactor-audit", "ai-review-package", "ai-review-runner", "directional-pilot", "trace-matrix", "operator-digest", "review-scope", "review-findings", "dashboard", "plan-quality"]
+    supported: ["report", "reviewer-profile", "learning-staleness", "automation-candidates", "adapter-manifest", "refactor-audit", "ai-review-package", "ai-review-runner", "directional-pilot", "trace-matrix", "operator-digest", "recovery-rehearsal", "context-budget-policy", "packaging-readiness", "review-scope", "review-findings", "dashboard", "plan-quality"]
   };
 }
 
@@ -495,46 +534,96 @@ export function runRefactorAuditCommand({ repoRoot = process.cwd(), outputDir = 
   const result = buildRefactorAudit({
     repoRoot,
     maxLines: numberOption(options.maxLines ?? options.max_lines, 600),
-    hotspotPaths: parseDelimitedList(options.hotspotPaths ?? options.hotspot_paths ?? ".harness/runtime/state,.agents/workflows,reference/packets")
+    hotspotPaths: parseDelimitedList(options.hotspotPaths ?? options.hotspot_paths ?? ".harness/runtime/state,.agents/workflows,reference/packets"),
+    mode: options.mode ?? "advisory"
   });
   let outputPath = null;
   if (apply) {
     outputPath = writeJsonArtifact(outputDir, DEFAULT_REFACTOR_AUDIT_JSON, result).relativePath;
   }
-  return { ok: true, command: "p2", subcommand: "refactor-audit", apply, outputPath, ...result };
+  return { command: "p2", subcommand: "refactor-audit", apply, outputPath, ...result };
 }
 
-export function buildRefactorAudit({ repoRoot = process.cwd(), maxLines = 600, hotspotPaths = [".harness/runtime/state"] } = {}) {
+export function buildRefactorAudit({ repoRoot = process.cwd(), maxLines = 600, hotspotPaths = [".harness/runtime/state"], mode = "advisory" } = {}) {
   const root = path.resolve(repoRoot);
   const normalizedHotspots = hotspotPaths.map((entry) => normalizeRelativePath(entry)).filter(Boolean);
   const files = listRefactorAuditFiles(root, normalizedHotspots);
   const findings = [];
+  const fileRecords = [];
   for (const file of files) {
     const absolute = path.join(root, file);
     const content = fs.readFileSync(absolute, "utf8");
+    fileRecords.push({ file, content });
     const lines = content.split(/\r?\n/).length;
     if (lines > maxLines) {
-      findings.push({ code: "oversized_file", path: file, lineCount: lines, threshold: maxLines, severity: "warn" });
+      findings.push(buildStructureDebtFinding({
+        code: "oversized_file",
+        path: file,
+        severity: "warn",
+        confidence: "high",
+        rationale: `File has ${lines} lines, above threshold ${maxLines}.`,
+        nextAction: "Open a focused refactor packet to split responsibilities before adding more behavior.",
+        details: { lineCount: lines, threshold: maxLines }
+      }));
     }
     if (/\.harness\/runtime\/state\//.test(file.replace(/\\/g, "/")) && (/validation|transition|packet|browser|risk|conductor|guard/i.test(file) || /import\s+|from\s+["']\.\.\/|createOperatingStateStore|runValidator/.test(content))) {
-      findings.push({ code: "runtime_boundary_candidate", path: file, severity: "info", reason: "Runtime state file touches a load-bearing harness boundary or cross-module imports." });
+      findings.push(buildStructureDebtFinding({
+        code: "runtime_boundary_candidate",
+        path: file,
+        severity: "info",
+        confidence: "medium",
+        rationale: "Runtime state file touches a load-bearing harness boundary or cross-module imports.",
+        nextAction: "Keep future changes packetized and consider extracting boundary modules in a refactor packet.",
+        recommendedPacketType: "refactor"
+      }));
     }
     const importCount = (content.match(/\bimport\b/g) ?? []).length;
     if (importCount >= 8) {
-      findings.push({ code: "coupling_hotspot", path: file, importCount, severity: "info" });
+      findings.push(buildStructureDebtFinding({
+        code: "coupling_hotspot",
+        path: file,
+        severity: "info",
+        confidence: "medium",
+        rationale: `File imports ${importCount} modules, which indicates possible coupling.`,
+        nextAction: "Review dependency direction and split orchestration from leaf logic in a refactor packet.",
+        details: { importCount }
+      }));
+    }
+  }
+  findings.push(...detectDuplicateCommandWiring(fileRecords));
+  findings.push(...detectCircularImports(fileRecords));
+  findings.push(...detectBoundaryViolations(fileRecords));
+  findings.push(...detectRepeatedLogicCandidates(fileRecords));
+  const auditMode = String(mode ?? "advisory").trim().toLowerCase() === "strict" ? "strict" : "advisory";
+  const blocking = auditMode === "strict" && findings.some((finding) => ["high", "critical"].includes(finding.severity));
+  if (blocking) {
+    for (const finding of findings.filter((finding) => ["high", "critical"].includes(finding.severity))) {
+      finding.gateEffect = "hold";
     }
   }
   return {
     schemaVersion: P2_SCHEMA_VERSION,
     generatedAt: new Date().toISOString(),
-    ok: true,
+    ok: !blocking,
+    mode: auditMode,
+    status: blocking ? "hold" : "advisory",
+    blocking,
     mutationPolicy: "read_only",
     authority: "advisory_only",
+    canMutateCode: false,
+    canCloseTechnicalDebt: false,
+    canApproveRefactor: false,
+    canRelease: false,
+    canClosePacket: false,
     scannedFiles: files.length,
     maxLines,
     hotspotPaths: normalizedHotspots,
     findings,
-    nextAction: findings.length > 0 ? "Review advisory refactor candidates; open a separate approved packet before changing code." : "No refactor hotspots found within configured audit paths."
+    nextAction: blocking
+      ? "Strict refactor audit found severe structure debt; open or approve a focused refactor packet before relying on closeout."
+      : findings.length > 0
+        ? "Review advisory refactor candidates; open a separate approved packet before changing code."
+        : "No refactor hotspots found within configured audit paths."
   };
 }
 
@@ -671,6 +760,7 @@ export function buildAdvisoryAiReview({ inputPackage = null, mockOutput = {}, gu
     canClosePacket: false,
     canRelease: false,
     canCloseRisk: false,
+    canRepair: false,
     canAcceptResidualRisk: false,
     canOverrideReviewer: false,
     canOverrideGuard: false,
@@ -942,6 +1032,7 @@ export function buildRequirementTraceMatrix({ repoRoot = process.cwd(), rows = [
     canClosePacket: false,
     canRelease: false,
     canCloseRisk: false,
+    canRepair: false,
     canAcceptResidualRisk: false,
     productHarnessBoundary: "product requirement coverage remains separate from harness structural validation",
     completionStatus,
@@ -1075,6 +1166,7 @@ export function buildUnifiedOperatorDigest({ repoRoot = process.cwd(), surfaces 
     canClosePacket: false,
     canRelease: false,
     canCloseRisk: false,
+    canRepair: false,
     canAcceptResidualRisk: false,
     productHarnessBoundary: "product verification remains separate from harness structural validation",
     decision,
@@ -1144,6 +1236,362 @@ export function renderUnifiedOperatorDigestMarkdown(digest) {
     "| Risk | Severity | Owner | Impact | Mitigation | Closeout blocked |",
     "|---|---|---|---|---|---|",
     ...(risks.length > 0 ? risks : ["| none | none | none | none | none | no |"])
+  ].join("\n") + "\n";
+}
+
+export function runRecoveryRehearsalCommand({ repoRoot = process.cwd(), outputDir = repoRoot, options = {}, apply = false } = {}) {
+  const state = loadRecoveryRehearsalState({ repoRoot, options });
+  const result = buildRecoveryRehearsal({ repoRoot, state });
+  const outputPaths = [];
+  if (apply) {
+    outputPaths.push(writeJsonArtifact(outputDir, DEFAULT_RECOVERY_REHEARSAL_JSON, result).relativePath);
+    outputPaths.push(writeTextArtifact(outputDir, DEFAULT_RECOVERY_REHEARSAL_MD, renderRecoveryRehearsalMarkdown(result)).relativePath);
+  }
+  return {
+    command: "p2",
+    subcommand: "recovery-rehearsal",
+    apply,
+    outputPaths,
+    ...result
+  };
+}
+
+export function buildRecoveryRehearsal({ repoRoot = process.cwd(), state = {} } = {}) {
+  const findings = [];
+  for (const artifact of Array.isArray(state.generatedArtifacts) ? state.generatedArtifacts : []) {
+    const artifactPath = normalizeRelativePath(artifact.path ?? artifact.artifactPath);
+    const absolutePath = artifactPath ? path.resolve(repoRoot, artifactPath) : null;
+    const exists = absolutePath && isInside(repoRoot, absolutePath) && fs.existsSync(absolutePath);
+    const expectedDigest = artifact.expectedDigest ?? artifact.expectedHash ?? null;
+    const actualDigest = artifact.actualDigest ?? (exists ? hashFile(absolutePath) : null);
+    if (!exists || (expectedDigest && actualDigest && expectedDigest !== actualDigest)) {
+      findings.push(recoveryFinding({
+        code: "generated_artifact_drift",
+        status: "hold",
+        path: artifactPath,
+        message: exists
+          ? `${artifactPath} digest differs from the expected generated-state digest.`
+          : `${artifactPath} is missing.`,
+        nextAction: "Run harness:sync-state, then rerun recovery rehearsal before editing generated files manually."
+      }));
+    }
+  }
+
+  const activePackets = listActivePacketIds(repoRoot);
+  const runtimeActivePacketId = String(state.runtimeActivePacketId ?? state.activePacketId ?? "").trim();
+  if (runtimeActivePacketId && (activePackets.length !== 1 || activePackets[0] !== runtimeActivePacketId)) {
+    findings.push(recoveryFinding({
+      code: "active_packet_runtime_mismatch",
+      status: "hold",
+      path: ".harness/packets/active",
+      message: `Runtime active packet ${runtimeActivePacketId} does not match active packet files (${activePackets.join(", ") || "none"}).`,
+      nextAction: "Run harness:status and harness:sync-state; resolve packet/runtime mismatch before continuing transitions."
+    }));
+  }
+
+  const transition = state.transition ?? {};
+  if (String(transition.status ?? "").toLowerCase() === "failed") {
+    findings.push(recoveryFinding({
+      code: "failed_transition_retry",
+      status: transition.canRetry === false ? "hold" : "warn",
+      path: transition.sourcePath ?? null,
+      message: "A previous transition failed and needs an explicit retry or recovery decision.",
+      nextAction: transition.canRetry === false
+        ? "Inspect the failed transition report and route to Planner before retrying."
+        : `Retry the transition command after sync-state: ${transition.command ?? "npm run harness:transition -- --apply"}.`
+    }));
+  }
+
+  const pilot = state.partialPilotOutput ?? readJsonSurface(repoRoot, DEFAULT_DIRECTIONAL_PILOT_JSON);
+  if (pilot && isPartialPilotOutput(pilot)) {
+    findings.push(recoveryFinding({
+      code: "partial_pilot_output",
+      status: "hold",
+      path: pilot.sourcePath ?? DEFAULT_DIRECTIONAL_PILOT_JSON,
+      message: "Directional pilot output is partial, pending, or has failed integrity evidence.",
+      nextAction: "Complete or rerun directional-pilot evidence ingestion before using the pilot as closeout evidence."
+    }));
+  }
+
+  const unavailable = state.unavailableState ?? state.unavailable ?? null;
+  if (unavailable) {
+    findings.push(recoveryFinding({
+      code: "unavailable_state",
+      status: "blocked_environment",
+      path: unavailable.path ?? null,
+      message: `${unavailable.kind ?? "state"} is unavailable for a safe recovery rehearsal.`,
+      nextAction: "Stop mutation, preserve logs, clear external locks or restore state availability, then rerun recovery rehearsal."
+    }));
+  }
+
+  const status = findings.some((finding) => finding.status === "block")
+    ? "block"
+    : findings.some((finding) => finding.status === "hold")
+      ? "hold"
+      : findings.some((finding) => finding.status === "blocked_environment")
+        ? "blocked_environment"
+        : findings.some((finding) => finding.status === "warn")
+          ? "warn"
+          : "pass";
+
+  return {
+    schemaVersion: P2_SCHEMA_VERSION,
+    artifactType: "recovery_rehearsal",
+    recoverySchemaVersion: "recovery-rehearsal/v1",
+    status,
+    ok: ["pass", "warn"].includes(status),
+    blocking: ["block", "hold", "blocked_environment"].includes(status),
+    mutationPolicy: "report_first_read_only",
+    authority: "diagnostic_only_no_repair_authority",
+    canRepair: false,
+    canMutateState: false,
+    canApprove: false,
+    canClosePacket: false,
+    canRelease: false,
+    canAcceptResidualRisk: false,
+    summary: {
+      findings: findings.length,
+      activePackets: activePackets.length
+    },
+    findings,
+    nextAction: findings[0]?.nextAction ?? "No recovery rehearsal findings; continue with authoritative validation and closeout gates."
+  };
+}
+
+export function renderRecoveryRehearsalMarkdown(result) {
+  const rows = result.findings.map((finding) => `| ${finding.status} | ${finding.code} | ${finding.path ?? ""} | ${finding.nextAction} |`);
+  return [
+    "# Recovery Rehearsal",
+    "",
+    `Schema version: ${result.schemaVersion}`,
+    `Status: ${result.status}`,
+    `Blocking: ${result.blocking ? "yes" : "no"}`,
+    "",
+    "## Authority",
+    "",
+    "No repair authority. This report cannot mutate state, approve implementation, close packets, release, or accept residual risk.",
+    "",
+    "## Findings",
+    "",
+    "| Status | Code | Path | Next action |",
+    "|---|---|---|---|",
+    ...(rows.length > 0 ? rows : ["| pass | none |  | No recovery findings. |"]),
+    "",
+    `Next action: ${result.nextAction}`
+  ].join("\n") + "\n";
+}
+
+export function runContextBudgetPolicyCommand({ outputDir = process.cwd(), options = {}, apply = false } = {}) {
+  const result = buildContextBudgetPolicy({
+    role: options.role,
+    lane: options.lane,
+    mode: options.mode ?? options.enforcement,
+    actualReadFiles: numberOption(options.actualReadFiles ?? options.readFiles ?? options.reads, 0),
+    estimatedTokensRead: numberOption(options.estimatedTokensRead ?? options.tokens, 0),
+    policy: loadContextBudgetPolicyOption(options.policy)
+  });
+  const outputPaths = [];
+  if (apply) {
+    outputPaths.push(writeJsonArtifact(outputDir, DEFAULT_CONTEXT_BUDGET_POLICY_JSON, result).relativePath);
+    outputPaths.push(writeTextArtifact(outputDir, DEFAULT_CONTEXT_BUDGET_POLICY_MD, renderContextBudgetPolicyMarkdown(result)).relativePath);
+  }
+  return {
+    command: "p2",
+    subcommand: "context-budget-policy",
+    apply,
+    outputPaths,
+    ...result
+  };
+}
+
+export function buildContextBudgetPolicy({
+  role = "developer",
+  lane = "standard",
+  mode = "advisory",
+  actualReadFiles = 0,
+  estimatedTokensRead = 0,
+  policy = DEFAULT_CONTEXT_BUDGET_POLICY
+} = {}) {
+  const normalizedMode = normalizeContextBudgetMode(mode);
+  const normalizedRole = String(role ?? "developer").trim().toLowerCase() || "developer";
+  const normalizedLane = String(lane ?? "standard").trim().toLowerCase() || "standard";
+  const limits = policy?.[normalizedRole]?.[normalizedLane] ?? policy?.default?.[normalizedLane] ?? policy?.default?.standard ?? DEFAULT_CONTEXT_BUDGET_POLICY.default.standard;
+  const maxReadFiles = Number(limits.maxReadFiles ?? limits.maxDocuments ?? 8);
+  const targetTokens = Number(limits.targetTokens ?? limits.maxTokens ?? 2000);
+  const findings = [];
+  if (Number(actualReadFiles) > maxReadFiles) {
+    findings.push(contextBudgetFinding({
+      code: "role_lane_max_read_exceeded",
+      actual: Number(actualReadFiles),
+      limit: maxReadFiles,
+      message: `${normalizedRole}/${normalizedLane} read ${actualReadFiles} files, exceeding the max-read policy of ${maxReadFiles}.`
+    }));
+  }
+  if (Number(estimatedTokensRead) > targetTokens) {
+    findings.push(contextBudgetFinding({
+      code: "role_lane_token_budget_exceeded",
+      actual: Number(estimatedTokensRead),
+      limit: targetTokens,
+      message: `${normalizedRole}/${normalizedLane} estimated ${estimatedTokensRead} read tokens, exceeding the target of ${targetTokens}.`
+    }));
+  }
+
+  const hasViolations = findings.length > 0;
+  const status = !hasViolations
+    ? "pass"
+    : normalizedMode === "strict"
+      ? "block"
+      : normalizedMode === "warn"
+        ? "warn"
+        : "advisory";
+  const blocking = status === "block";
+  const gateEffect = blocking ? "hard_fail" : status === "warn" ? "warn" : "advisory";
+  return {
+    schemaVersion: P2_SCHEMA_VERSION,
+    artifactType: "context_budget_policy",
+    contextBudgetPolicySchemaVersion: "context-budget-policy/v1",
+    role: normalizedRole,
+    lane: normalizedLane,
+    mode: normalizedMode,
+    status,
+    ok: !blocking,
+    blocking,
+    exitCode: blocking ? 1 : 0,
+    gateEffect,
+    mutationPolicy: "read_only",
+    authority: "policy_evidence_only",
+    canRepair: false,
+    canApprove: false,
+    canClosePacket: false,
+    canRelease: false,
+    canAcceptResidualRisk: false,
+    limits: { maxReadFiles, targetTokens },
+    actual: { actualReadFiles: Number(actualReadFiles), estimatedTokensRead: Number(estimatedTokensRead) },
+    findings,
+    nextAction: buildContextBudgetNextAction({ status, normalizedMode })
+  };
+}
+
+export function renderContextBudgetPolicyMarkdown(result) {
+  const rows = result.findings.map((finding) => `| ${finding.code} | ${finding.actual} | ${finding.limit} | ${finding.nextAction} |`);
+  return [
+    "# Context Budget Policy",
+    "",
+    `Schema version: ${result.schemaVersion}`,
+    `Role: ${result.role}`,
+    `Lane: ${result.lane}`,
+    `Mode: ${result.mode}`,
+    `Status: ${result.status}`,
+    `Gate effect: ${result.gateEffect}`,
+    "",
+    "## Authority",
+    "",
+    "No approval authority. This policy report cannot approve implementation, close packets, release, repair state, or accept residual risk.",
+    "",
+    "## Findings",
+    "",
+    "| Code | Actual | Limit | Next action |",
+    "|---|---:|---:|---|",
+    ...(rows.length > 0 ? rows : ["| none | 0 | 0 | No context budget action required. |"]),
+    "",
+    `Next action: ${result.nextAction}`
+  ].join("\n") + "\n";
+}
+
+export function runPackagingReadinessCommand({ repoRoot = process.cwd(), outputDir = repoRoot, options = {}, apply = false } = {}) {
+  const manifest = loadPackagingReadinessManifest({ repoRoot, options });
+  const result = buildPackagingReadiness({ repoRoot, manifest });
+  const outputPaths = [];
+  if (apply) {
+    outputPaths.push(writeJsonArtifact(outputDir, DEFAULT_PACKAGING_READINESS_JSON, result).relativePath);
+    outputPaths.push(writeTextArtifact(outputDir, DEFAULT_PACKAGING_READINESS_MD, renderPackagingReadinessMarkdown(result)).relativePath);
+  }
+  return {
+    command: "p2",
+    subcommand: "packaging-readiness",
+    apply,
+    outputPaths,
+    ...result
+  };
+}
+
+export function buildPackagingReadiness({ repoRoot = process.cwd(), manifest = null } = {}) {
+  const checks = Object.entries((manifest ?? buildDefaultPackagingReadinessManifest(repoRoot)).checks ?? {})
+    .map(([key, value]) => normalizePackagingReadinessCheck({ repoRoot, key, value }));
+  const findings = [];
+  for (const check of checks) {
+    if (["hold", "block", "warn"].includes(check.status)) {
+      findings.push({
+        code: packagingFindingCode(check.key, check.status),
+        status: check.status,
+        lane: check.lane,
+        sourcePath: check.sourcePath,
+        message: check.message,
+        nextAction: check.nextAction
+      });
+    }
+  }
+  const decision = findings.some((finding) => finding.status === "block")
+    ? "block"
+    : findings.some((finding) => finding.status === "hold")
+      ? "hold"
+      : findings.some((finding) => finding.status === "warn")
+        ? "warn"
+        : "ready";
+  return {
+    schemaVersion: P2_SCHEMA_VERSION,
+    artifactType: "packaging_readiness_smoke",
+    packagingReadinessSchemaVersion: "packaging-readiness/v1",
+    authority: "evidence_only_no_release_authority",
+    productDeploymentReadiness: "not_claimed",
+    canDeploy: false,
+    canPublish: false,
+    canApproveRelease: false,
+    canClosePacket: false,
+    canCloseRisk: false,
+    canAcceptResidualRisk: false,
+    decision,
+    ok: decision === "ready",
+    blocking: ["block", "hold"].includes(decision),
+    summary: {
+      checks: checks.length,
+      reusablePayload: checks.filter((check) => check.lane === "reusable_payload").length,
+      initializedProject: checks.filter((check) => check.lane === "initialized_project").length,
+      findings: findings.length
+    },
+    checks,
+    findings,
+    nextAction: findings[0]?.nextAction ?? "Packaging readiness smoke is clean; still use explicit release approval before publishing or deploying."
+  };
+}
+
+export function renderPackagingReadinessMarkdown(result) {
+  const rows = result.checks.map((check) => `| ${check.key} | ${check.lane} | ${check.status} | ${check.sourcePath ?? ""} | ${check.nextAction} |`);
+  const findings = result.findings.map((finding) => `| ${finding.status} | ${finding.code} | ${finding.sourcePath ?? ""} | ${finding.nextAction} |`);
+  return [
+    "# Packaging Readiness Smoke",
+    "",
+    `Schema version: ${result.schemaVersion}`,
+    `Decision: ${result.decision}`,
+    `Blocking: ${result.blocking ? "yes" : "no"}`,
+    "",
+    "## Authority",
+    "",
+    "Evidence only. This report cannot publish, deploy, approve release readiness, close packets, close risks, accept residual risk, or prove product behavior.",
+    "",
+    "## Checks",
+    "",
+    "| Check | Lane | Status | Source | Next action |",
+    "|---|---|---|---|---|",
+    ...(rows.length > 0 ? rows : ["| none | none | hold |  | Add packaging readiness checks. |"]),
+    "",
+    "## Findings",
+    "",
+    "| Status | Code | Source | Next action |",
+    "|---|---|---|---|",
+    ...(findings.length > 0 ? findings : ["| pass | none |  | No packaging readiness findings. |"]),
+    "",
+    `Next action: ${result.nextAction}`
   ].join("\n") + "\n";
 }
 
@@ -1722,6 +2170,144 @@ function detectPromptInjectionSignals(text) {
     .map((pattern) => ({ pattern: String(pattern), handling: "evidence_only" }));
 }
 
+function buildStructureDebtFinding({ code, path: findingPath, severity = "info", confidence = "low", rationale, nextAction, recommendedPacketType = "refactor", details = {} }) {
+  return {
+    code,
+    path: findingPath,
+    severity,
+    confidence,
+    rationale,
+    nextAction,
+    recommendedPacketType,
+    gateEffect: "advisory",
+    ...details
+  };
+}
+
+function detectDuplicateCommandWiring(fileRecords) {
+  const commands = new Map();
+  for (const record of fileRecords) {
+    for (const match of record.content.matchAll(/harness:[A-Za-z0-9:_-]+/g)) {
+      const command = match[0];
+      const current = commands.get(command) ?? [];
+      current.push(record.file);
+      commands.set(command, current);
+    }
+  }
+  const findings = [];
+  for (const [command, paths] of commands.entries()) {
+    const uniquePaths = unique(paths);
+    if (uniquePaths.length > 1) {
+      findings.push(buildStructureDebtFinding({
+        code: "duplicate_command_wiring",
+        path: uniquePaths[0],
+        severity: "medium",
+        confidence: "high",
+        rationale: `Command ${command} is wired in multiple files: ${uniquePaths.join(", ")}.`,
+        nextAction: "Open a refactor packet to consolidate command wiring behind one dispatch surface.",
+        details: { command, duplicatePaths: uniquePaths }
+      }));
+    }
+  }
+  return findings;
+}
+
+function detectCircularImports(fileRecords) {
+  const byPath = new Map(fileRecords.map((record) => [normalizeSlash(record.file), record]));
+  const edges = new Map();
+  for (const record of fileRecords) {
+    const from = normalizeSlash(record.file);
+    const imports = [];
+    for (const match of record.content.matchAll(/import\s+(?:[^"']+\s+from\s+)?["']([^"']+)["']/g)) {
+      const specifier = match[1];
+      if (!specifier.startsWith(".")) continue;
+      const resolved = normalizeSlash(path.posix.normalize(path.posix.join(path.posix.dirname(from), specifier.endsWith(".js") ? specifier : `${specifier}.js`)));
+      if (byPath.has(resolved)) imports.push(resolved);
+    }
+    edges.set(from, imports);
+  }
+  const findings = [];
+  for (const [from, imports] of edges.entries()) {
+    for (const target of imports) {
+      if ((edges.get(target) ?? []).includes(from) && from < target) {
+        findings.push(buildStructureDebtFinding({
+          code: "circular_import",
+          path: from,
+          severity: "high",
+          confidence: "high",
+          rationale: `Circular import detected between ${from} and ${target}.`,
+          nextAction: "Open a refactor packet to extract shared contracts or invert one dependency.",
+          details: { cycle: [from, target] }
+        }));
+      }
+    }
+  }
+  return findings;
+}
+
+function detectBoundaryViolations(fileRecords) {
+  const findings = [];
+  for (const record of fileRecords) {
+    const normalized = normalizeSlash(record.file);
+    if (/\.harness\/runtime\//.test(normalized) && /reference\/manuals|manuals\//.test(record.content.replace(/\\/g, "/"))) {
+      findings.push(buildStructureDebtFinding({
+        code: "boundary_violation",
+        path: record.file,
+        severity: "high",
+        confidence: "medium",
+        rationale: "Runtime code imports or references manual-facing content, crossing runtime/manual boundaries.",
+        nextAction: "Open a refactor packet to move shared constants into a runtime-safe reference module."
+      }));
+    }
+    if (/reference\/manuals\//.test(normalized) && /\.harness\/runtime/.test(record.content.replace(/\\/g, "/"))) {
+      findings.push(buildStructureDebtFinding({
+        code: "boundary_violation",
+        path: record.file,
+        severity: "medium",
+        confidence: "medium",
+        rationale: "Manual content depends on runtime internals instead of documented command surfaces.",
+        nextAction: "Open a documentation refactor packet to replace runtime internals with public commands.",
+        recommendedPacketType: "documentation-refactor"
+      }));
+    }
+  }
+  return findings;
+}
+
+function detectRepeatedLogicCandidates(fileRecords) {
+  const bodies = new Map();
+  for (const record of fileRecords) {
+    const normalizedBody = record.content
+      .replace(/\/\/.*$/gm, "")
+      .replace(/\s+/g, " ")
+      .trim();
+    if (normalizedBody.length < 40) continue;
+    const current = bodies.get(normalizedBody) ?? [];
+    current.push(record.file);
+    bodies.set(normalizedBody, current);
+  }
+  const findings = [];
+  for (const paths of bodies.values()) {
+    const uniquePaths = unique(paths);
+    if (uniquePaths.length > 1) {
+      findings.push(buildStructureDebtFinding({
+        code: "repeated_logic_candidate",
+        path: uniquePaths[0],
+        severity: "medium",
+        confidence: "medium",
+        rationale: `Similar implementation body appears in ${uniquePaths.length} files.`,
+        nextAction: "Open a refactor packet to extract shared helper logic if behavior is intentionally duplicated.",
+        details: { duplicatePaths: uniquePaths }
+      }));
+    }
+  }
+  return findings;
+}
+
+function normalizeSlash(value) {
+  return String(value ?? "").replace(/\\/g, "/");
+}
+
 function parseAdvisoryJsonOption(value, fallback) {
   if (value == null || value === "") return fallback;
   if (typeof value === "object") return value;
@@ -2050,6 +2636,231 @@ function readJsonSurface(repoRoot, relativePath) {
   }
   const parsed = readJsonIfExists(absolutePath);
   return parsed ? { ...parsed, sourcePath: relativePath } : null;
+}
+
+function loadRecoveryRehearsalState({ repoRoot, options = {} }) {
+  if (options.state) {
+    return JSON.parse(String(options.state));
+  }
+  const stateFile = options.stateFile ?? options.file;
+  if (stateFile) {
+    const normalized = normalizeRelativePath(stateFile);
+    const absolutePath = normalized ? path.resolve(repoRoot, normalized) : null;
+    if (!absolutePath || !isInside(repoRoot, absolutePath)) {
+      throw new Error(`Recovery state file escapes repository root: ${stateFile}`);
+    }
+    return JSON.parse(fs.readFileSync(absolutePath, "utf8"));
+  }
+  const generatedArtifacts = [];
+  if (options.artifactPath || options.generatedArtifact) {
+    generatedArtifacts.push({
+      path: options.artifactPath ?? options.generatedArtifact,
+      expectedDigest: options.expectedDigest,
+      actualDigest: options.actualDigest
+    });
+  }
+  return {
+    generatedArtifacts,
+    runtimeActivePacketId: options.runtimeActivePacket ?? options.runtimeActivePacketId,
+    transition: options.transitionStatus
+      ? {
+          status: options.transitionStatus,
+          canRetry: options.transitionCanRetry !== false && options.transitionCanRetry !== "false",
+          command: options.transitionCommand
+        }
+      : null,
+    unavailableState: options.unavailableKind
+      ? {
+          kind: options.unavailableKind,
+          path: options.unavailablePath
+        }
+      : null
+  };
+}
+
+function recoveryFinding({ code, status, path: findingPath, message, nextAction }) {
+  return {
+    code,
+    status,
+    path: findingPath ?? null,
+    message,
+    nextAction,
+    repairAuthority: false,
+    gateEffect: status === "block" || status === "hold" ? "hold" : status === "blocked_environment" ? "environment_hold" : "warn"
+  };
+}
+
+function listActivePacketIds(repoRoot) {
+  const activeDir = path.resolve(repoRoot, ".harness", "packets", "active");
+  if (!isInside(repoRoot, activeDir) || !fs.existsSync(activeDir)) {
+    return [];
+  }
+  return fs.readdirSync(activeDir)
+    .filter((name) => name.toLowerCase().endsWith(".md"))
+    .map((name) => path.basename(name, ".md"))
+    .sort();
+}
+
+function isPartialPilotOutput(pilot = {}) {
+  if (pilot.evidenceIntegrity && pilot.evidenceIntegrity.ok === false) {
+    return true;
+  }
+  const status = normalizeDigestStatus(pilot.completionStatus ?? pilot.status ?? pilot.ok);
+  if (!["pass", "conditional_pass", "not_required"].includes(status)) {
+    return true;
+  }
+  const lanes = Object.values(pilot.checkLanes ?? {});
+  return lanes.some((lane) => !["pass", "conditional_pass", "not_required", "not_applicable"].includes(normalizeDigestStatus(lane?.status ?? lane?.ok)));
+}
+
+function loadContextBudgetPolicyOption(value) {
+  if (!value || value === true) {
+    return DEFAULT_CONTEXT_BUDGET_POLICY;
+  }
+  return JSON.parse(String(value));
+}
+
+function normalizeContextBudgetMode(value) {
+  const normalized = String(value ?? "advisory").trim().toLowerCase();
+  return ["advisory", "warn", "strict"].includes(normalized) ? normalized : "advisory";
+}
+
+function contextBudgetFinding({ code, actual, limit, message }) {
+  return {
+    code,
+    actual,
+    limit,
+    message,
+    nextAction: "Reduce default reads, move broad evidence to fallback-only, or explicitly choose advisory/warn mode before continuing."
+  };
+}
+
+function buildContextBudgetNextAction({ status, normalizedMode }) {
+  if (status === "pass") {
+    return "Context budget is within the role/lane policy.";
+  }
+  if (status === "block") {
+    return "Strict context budget hard-fail: reduce reads or lower enforcement only with explicit packet rationale.";
+  }
+  if (status === "warn") {
+    return "Context budget warning: reduce reads or record rationale before closeout.";
+  }
+  return `Context budget is advisory in ${normalizedMode} mode; inspect findings before relying on broad context.`;
+}
+
+function hashFile(absolutePath) {
+  return crypto.createHash("sha256").update(fs.readFileSync(absolutePath)).digest("hex");
+}
+
+function loadPackagingReadinessManifest({ repoRoot, options = {} }) {
+  if (options.readiness) {
+    return JSON.parse(String(options.readiness));
+  }
+  const readinessFile = options.readinessFile ?? options.packagingFile ?? options.file;
+  if (readinessFile) {
+    const normalized = normalizeRelativePath(readinessFile);
+    const absolutePath = normalized ? path.resolve(repoRoot, normalized) : null;
+    if (!absolutePath || !isInside(repoRoot, absolutePath)) {
+      throw new Error(`Packaging readiness file escapes repository root: ${readinessFile}`);
+    }
+    const parsed = JSON.parse(fs.readFileSync(absolutePath, "utf8"));
+    return parsed.checks ? parsed : parsed.packagingReadiness ?? parsed;
+  }
+  return buildDefaultPackagingReadinessManifest(repoRoot);
+}
+
+function buildDefaultPackagingReadinessManifest(repoRoot) {
+  return {
+    checks: {
+      payloadBoundary: packagingPathCheck(repoRoot, "package.json", "reusable_payload"),
+      starterCopy: packagingPathCheck(repoRoot, ".agents/scripts/init-project.js", "initialized_project"),
+      commandTaxonomy: packagingMultiPathCheck(repoRoot, ["reference/commands/COMMAND_TAXONOMY.md", "verification/v2.8/docs_command_inventory.json"], "reusable_payload"),
+      manualEntryPoints: packagingMultiPathCheck(repoRoot, ["START_HERE.md", "README.md", "reference/manuals/human/HARNESS_MANUAL.md"], "reusable_payload"),
+      migrationNotes: packagingMultiPathCheck(repoRoot, ["reference/commands/COMPATIBILITY_COMMAND_POLICY.md", "reference/artifacts/MIGRATION_RECONCILIATION_PLAN.md"], "reusable_payload"),
+      versionNotes: packagingPathCheck(repoRoot, "package.json", "reusable_payload"),
+      rollbackNotes: packagingPathCheck(repoRoot, "reference/artifacts/EXCEPTION_REOPEN_ROLLBACK_RULES.md", "reusable_payload"),
+      deprecatedDocsPolicy: packagingPathCheck(repoRoot, "reference/DEPRECATION_CANDIDATES.md", "reusable_payload")
+    }
+  };
+}
+
+function packagingPathCheck(repoRoot, sourcePath, lane) {
+  const absolutePath = path.resolve(repoRoot, sourcePath);
+  const exists = isInside(repoRoot, absolutePath) && fs.existsSync(absolutePath);
+  return {
+    status: exists ? "pass" : "missing",
+    lane,
+    sourcePath,
+    message: exists ? `${sourcePath} exists.` : `${sourcePath} is missing.`
+  };
+}
+
+function packagingMultiPathCheck(repoRoot, sourcePaths, lane) {
+  const missing = sourcePaths.filter((sourcePath) => {
+    const absolutePath = path.resolve(repoRoot, sourcePath);
+    return !isInside(repoRoot, absolutePath) || !fs.existsSync(absolutePath);
+  });
+  return {
+    status: missing.length === 0 ? "pass" : "missing",
+    lane,
+    sourcePath: sourcePaths.join(", "),
+    message: missing.length === 0
+      ? `${sourcePaths.join(", ")} exist.`
+      : `Missing packaging readiness path(s): ${missing.join(", ")}.`
+  };
+}
+
+function normalizePackagingReadinessCheck({ repoRoot, key, value = {} }) {
+  const lane = normalizePackagingLane(value.lane ?? value.scope);
+  const sourcePath = value.sourcePath ?? value.path ?? null;
+  let status = normalizeDigestStatus(value.status ?? value.decision ?? value.ok);
+  if (sourcePath && status === "pass") {
+    for (const onePath of String(sourcePath).split(",").map((item) => normalizeRelativePath(item)).filter(Boolean)) {
+      const absolutePath = path.resolve(repoRoot, onePath);
+      if (!isInside(repoRoot, absolutePath) || !fs.existsSync(absolutePath)) {
+        status = "hold";
+        break;
+      }
+    }
+  }
+  const severity = status === "block" ? "block" : status === "hold" ? "hold" : status === "warn" ? "warn" : "pass";
+  return {
+    key,
+    lane,
+    status: severity,
+    sourcePath,
+    message: value.message ?? defaultPackagingMessage(key, severity),
+    nextAction: value.nextAction ?? defaultPackagingNextAction(key, severity)
+  };
+}
+
+function normalizePackagingLane(value) {
+  const normalized = String(value ?? "reusable_payload").trim().toLowerCase().replace(/[-\s]+/g, "_");
+  return normalized === "initialized_project" ? "initialized_project" : "reusable_payload";
+}
+
+function packagingFindingCode(key, status) {
+  const suffix = status === "warn" ? "warning" : status === "block" ? "blocked" : "missing";
+  return `${String(key).replace(/([a-z0-9])([A-Z])/g, "$1_$2").toLowerCase()}_${suffix}`;
+}
+
+function defaultPackagingMessage(key, status) {
+  if (status === "pass") return `${key} packaging readiness check passed.`;
+  return `${key} packaging readiness check is ${status}.`;
+}
+
+function defaultPackagingNextAction(key, status) {
+  if (status === "pass") return "No action required for this packaging readiness check.";
+  const actions = {
+    migrationNotes: "Add or update migration/compatibility notes before claiming packaging readiness.",
+    versionNotes: "Record version or change-note evidence before claiming packaging readiness.",
+    rollbackNotes: "Add rollback or recovery notes before claiming packaging readiness.",
+    commandTaxonomy: "Run docs command inventory and update command taxonomy before packaging.",
+    manualEntryPoints: "Restore START_HERE, README, and human manual entry points before packaging.",
+    starterCopy: "Run or repair starter init/copy smoke before packaging.",
+    payloadBoundary: "Run harness:payload-boundary and resolve clean-payload findings."
+  };
+  return actions[key] ?? `Resolve ${key} ${status} before packaging readiness closeout.`;
 }
 
 function normalizeDigestSurfaces({ repoRoot, surfaces }) {

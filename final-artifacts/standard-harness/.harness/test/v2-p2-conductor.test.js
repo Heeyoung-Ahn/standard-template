@@ -12,6 +12,9 @@ import {
   buildDirectionalRegressionPilot,
   buildRequirementTraceMatrix,
   buildUnifiedOperatorDigest,
+  buildRecoveryRehearsal,
+  buildContextBudgetPolicy,
+  buildPackagingReadiness,
   buildReviewerProfileRecommendation,
   buildAiReviewPackage,
   buildAdvisoryAiReview,
@@ -299,6 +302,254 @@ test("PVH-PKT-007 refactor audit identifies hotspots without mutating code", () 
   assert(audit.findings.some((finding) => finding.code === "oversized_file" && finding.path.endsWith("large-runtime.js")));
   assert(audit.findings.some((finding) => finding.code === "runtime_boundary_candidate"));
   assert.equal(fs.existsSync(path.join(repoRoot, ".harness", "runtime", "state", "large-runtime.js")), true);
+});
+
+test("PVH-FUP-005 refactor audit detects structure debt patterns as advisory by default", () => {
+  const repoRoot = makeRepo("pvh-fup-005-refactor-");
+  const stateDir = path.join(repoRoot, ".harness", "runtime", "state");
+  const manualDir = path.join(repoRoot, "reference", "manuals");
+  fs.mkdirSync(stateDir, { recursive: true });
+  fs.mkdirSync(manualDir, { recursive: true });
+  fs.writeFileSync(path.join(stateDir, "command-a.js"), "export const command = 'harness:dup';\nexport function run(){ return 'same body'; }\n", "utf8");
+  fs.writeFileSync(path.join(stateDir, "command-b.js"), "export const command = 'harness:dup';\nexport function run(){ return 'same body'; }\n", "utf8");
+  fs.writeFileSync(path.join(stateDir, "cycle-a.js"), "import './cycle-b.js';\nexport const a = true;\n", "utf8");
+  fs.writeFileSync(path.join(stateDir, "cycle-b.js"), "import './cycle-a.js';\nexport const b = true;\n", "utf8");
+  fs.writeFileSync(path.join(stateDir, "manual-coupled.js"), "import '../../reference/manuals/human.js';\nexport const boundary = true;\n", "utf8");
+  fs.writeFileSync(path.join(manualDir, "human.js"), "export const manual = true;\n", "utf8");
+
+  const audit = buildRefactorAudit({
+    repoRoot,
+    hotspotPaths: [".harness/runtime/state", "reference/manuals"],
+    maxLines: 200
+  });
+
+  assert.equal(audit.ok, true);
+  assert.equal(audit.mode, "advisory");
+  assert.equal(audit.blocking, false);
+  assert.equal(audit.canMutateCode, false);
+  assert.equal(audit.canCloseTechnicalDebt, false);
+  assert(audit.findings.some((finding) => finding.code === "duplicate_command_wiring" && finding.recommendedPacketType === "refactor"));
+  assert(audit.findings.some((finding) => finding.code === "circular_import" && finding.severity === "high"));
+  assert(audit.findings.some((finding) => finding.code === "boundary_violation" && /runtime.*manual/i.test(finding.rationale)));
+  assert(audit.findings.some((finding) => finding.code === "repeated_logic_candidate" && finding.confidence === "medium"));
+  assert(audit.findings.every((finding) => finding.rationale && finding.nextAction && finding.recommendedPacketType));
+  assert.equal(fs.existsSync(path.join(stateDir, "command-a.js")), true);
+});
+
+test("PVH-FUP-005 refactor audit strict mode converts severe structure debt to hold only", () => {
+  const repoRoot = makeRepo("pvh-fup-005-refactor-strict-");
+  const stateDir = path.join(repoRoot, ".harness", "runtime", "state");
+  fs.mkdirSync(stateDir, { recursive: true });
+  fs.writeFileSync(path.join(stateDir, "cycle-a.js"), "import './cycle-b.js';\nexport const a = true;\n", "utf8");
+  fs.writeFileSync(path.join(stateDir, "cycle-b.js"), "import './cycle-a.js';\nexport const b = true;\n", "utf8");
+
+  const result = runP2Command({
+    repoRoot,
+    outputDir: repoRoot,
+    args: ["refactor-audit", "--apply", "--mode", "strict", "--hotspot-paths", ".harness/runtime/state"]
+  });
+
+  assert.equal(result.ok, false);
+  assert.equal(result.mode, "strict");
+  assert.equal(result.blocking, true);
+  assert.equal(result.status, "hold");
+  assert(result.findings.some((finding) => finding.code === "circular_import" && finding.gateEffect === "hold"));
+  assert.equal(result.canMutateCode, false);
+  assert.equal(result.canCloseTechnicalDebt, false);
+  assert.equal(result.canApproveRefactor, false);
+  assert.equal(fs.existsSync(path.join(repoRoot, ".agents", "runtime", "refactor-audit.json")), true);
+});
+
+test("PVH-FUP-007 recovery rehearsal classifies drift, partial artifacts, retry, and unavailable state as report-first", () => {
+  const repoRoot = makeRepo("pvh-fup-007-recovery-");
+  fs.mkdirSync(path.join(repoRoot, ".agents", "runtime"), { recursive: true });
+  fs.mkdirSync(path.join(repoRoot, ".harness", "packets", "active"), { recursive: true });
+  fs.writeFileSync(
+    path.join(repoRoot, ".agents", "runtime", "directional-regression-pilot.json"),
+    JSON.stringify({
+      completionStatus: "hold",
+      checkLanes: {
+        cleanPayload: { status: "pass" },
+        contextBudget: { status: "pending" }
+      },
+      evidenceIntegrity: { ok: false }
+    }),
+    "utf8"
+  );
+  fs.writeFileSync(path.join(repoRoot, ".harness", "packets", "active", "PKT-A.md"), "# PKT-A\n", "utf8");
+  fs.writeFileSync(path.join(repoRoot, ".harness", "packets", "active", "PKT-B.md"), "# PKT-B\n", "utf8");
+
+  const state = {
+    generatedArtifacts: [
+      { path: ".harness/state/ACTIVE_CONTEXT.json", expectedDigest: "expected", actualDigest: "actual" }
+    ],
+    runtimeActivePacketId: "PKT-C",
+    transition: { status: "failed", canRetry: true, command: "npm run harness:transition -- --apply" },
+    unavailableState: { kind: "sqlite_lock", path: ".harness/state/operating-state.sqlite" }
+  };
+  const first = buildRecoveryRehearsal({ repoRoot, state });
+  const second = buildRecoveryRehearsal({ repoRoot, state });
+
+  assert.equal(first.ok, false);
+  assert.equal(first.mutationPolicy, "report_first_read_only");
+  assert.equal(first.canRepair, false);
+  assert.equal(first.canApprove, false);
+  assert.equal(first.canClosePacket, false);
+  assert.equal(first.canRelease, false);
+  assert.equal(first.canAcceptResidualRisk, false);
+  assert(first.findings.some((finding) => finding.code === "generated_artifact_drift" && finding.status === "hold"));
+  assert(first.findings.some((finding) => finding.code === "active_packet_runtime_mismatch" && finding.status === "hold"));
+  assert(first.findings.some((finding) => finding.code === "failed_transition_retry" && finding.status === "warn"));
+  assert(first.findings.some((finding) => finding.code === "partial_pilot_output" && finding.status === "hold"));
+  assert(first.findings.some((finding) => finding.code === "unavailable_state" && finding.status === "blocked_environment"));
+  assert(first.findings.every((finding) => finding.nextAction && finding.repairAuthority === false));
+  assert.deepEqual(second.findings, first.findings);
+});
+
+test("PVH-FUP-007 context budget policy separates advisory warn and strict hard-fail by role lane", () => {
+  const policy = {
+    reviewer: {
+      strict: { maxReadFiles: 4, targetTokens: 1200 }
+    }
+  };
+  const advisory = buildContextBudgetPolicy({
+    role: "reviewer",
+    lane: "strict",
+    mode: "advisory",
+    actualReadFiles: 9,
+    estimatedTokensRead: 2500,
+    policy
+  });
+  const warn = buildContextBudgetPolicy({
+    role: "reviewer",
+    lane: "strict",
+    mode: "warn",
+    actualReadFiles: 9,
+    estimatedTokensRead: 2500,
+    policy
+  });
+  const strict = buildContextBudgetPolicy({
+    role: "reviewer",
+    lane: "strict",
+    mode: "strict",
+    actualReadFiles: 9,
+    estimatedTokensRead: 2500,
+    policy
+  });
+
+  assert.equal(advisory.ok, true);
+  assert.equal(advisory.status, "advisory");
+  assert.equal(advisory.blocking, false);
+  assert.equal(warn.ok, true);
+  assert.equal(warn.status, "warn");
+  assert.equal(warn.gateEffect, "warn");
+  assert.equal(strict.ok, false);
+  assert.equal(strict.status, "block");
+  assert.equal(strict.blocking, true);
+  assert.equal(strict.gateEffect, "hard_fail");
+  assert.equal(strict.exitCode, 1);
+  assert(strict.findings.some((finding) => finding.code === "role_lane_max_read_exceeded"));
+  assert(strict.findings.some((finding) => finding.code === "role_lane_token_budget_exceeded"));
+  assert.equal(strict.canApprove, false);
+  assert.equal(strict.canClosePacket, false);
+  assert.equal(strict.canRelease, false);
+  assert.equal(strict.canRepair, false);
+});
+
+test("PVH-FUP-007 operator digest surfaces recovery and context holds without repair authority", () => {
+  const digest = buildUnifiedOperatorDigest({
+    surfaces: {
+      recovery: {
+        status: "hold",
+        validationKind: "recovery_rehearsal",
+        sourcePath: ".agents/runtime/recovery-rehearsal.json",
+        nextAction: "Run harness:sync-state, then rerun recovery rehearsal.",
+        canRepair: false
+      },
+      contextBudget: {
+        status: "block",
+        validationKind: "context_budget_policy",
+        sourcePath: ".agents/runtime/context-budget-policy.json",
+        nextAction: "Reduce default reads or switch to advisory mode.",
+        canRepair: false
+      }
+    }
+  });
+
+  assert.equal(digest.decision, "block");
+  assert.equal(digest.blocking, true);
+  assert(digest.evidenceTable.some((row) => row.surface === "recovery" && row.validationKind === "recovery_rehearsal"));
+  assert(digest.evidenceTable.some((row) => row.surface === "contextBudget" && row.validationKind === "context_budget_policy"));
+  assert.equal(digest.canApprove, false);
+  assert.equal(digest.canClosePacket, false);
+  assert.equal(digest.canRelease, false);
+  assert.equal(digest.canRepair, false);
+});
+
+test("PVH-FUP-008 packaging readiness separates reusable payload and initialized project checks", () => {
+  const repoRoot = makeRepo("pvh-fup-008-packaging-");
+  for (const relativePath of [
+    "package.json",
+    "reference/commands/COMMAND_TAXONOMY.md",
+    "START_HERE.md",
+    "reference/commands/COMPATIBILITY_COMMAND_POLICY.md",
+    "reference/artifacts/EXCEPTION_REOPEN_ROLLBACK_RULES.md",
+    ".agents/scripts/init-project.js"
+  ]) {
+    fs.mkdirSync(path.dirname(path.join(repoRoot, relativePath)), { recursive: true });
+    fs.writeFileSync(path.join(repoRoot, relativePath), `${relativePath}\n`, "utf8");
+  }
+  const manifest = {
+    checks: {
+      payloadBoundary: { status: "pass", lane: "reusable_payload", sourcePath: "package.json" },
+      commandTaxonomy: { status: "pass", lane: "reusable_payload", sourcePath: "reference/commands/COMMAND_TAXONOMY.md" },
+      manualEntryPoints: { status: "pass", lane: "reusable_payload", sourcePath: "START_HERE.md" },
+      migrationNotes: { status: "pass", lane: "reusable_payload", sourcePath: "reference/commands/COMPATIBILITY_COMMAND_POLICY.md" },
+      versionNotes: { status: "pass", lane: "reusable_payload", sourcePath: "package.json" },
+      rollbackNotes: { status: "pass", lane: "reusable_payload", sourcePath: "reference/artifacts/EXCEPTION_REOPEN_ROLLBACK_RULES.md" },
+      starterCopy: { status: "pass", lane: "initialized_project", sourcePath: ".agents/scripts/init-project.js" }
+    }
+  };
+
+  const readiness = buildPackagingReadiness({ repoRoot, manifest });
+
+  assert.equal(readiness.ok, true);
+  assert.equal(readiness.decision, "ready");
+  assert.equal(readiness.summary.reusablePayload, 6);
+  assert.equal(readiness.summary.initializedProject, 1);
+  assert.equal(readiness.canDeploy, false);
+  assert.equal(readiness.canPublish, false);
+  assert.equal(readiness.canApproveRelease, false);
+  assert.equal(readiness.productDeploymentReadiness, "not_claimed");
+  assert(readiness.checks.every((check) => check.nextAction));
+});
+
+test("PVH-FUP-008 packaging readiness holds missing migration rollback and version notes", () => {
+  const repoRoot = makeRepo("pvh-fup-008-packaging-missing-");
+  const readiness = buildPackagingReadiness({
+    repoRoot,
+    manifest: {
+      checks: {
+        payloadBoundary: { status: "pass", lane: "reusable_payload", sourcePath: "package.json" },
+        commandTaxonomy: { status: "pass", lane: "reusable_payload", sourcePath: "reference/commands/COMMAND_TAXONOMY.md" },
+        manualEntryPoints: { status: "pass", lane: "reusable_payload", sourcePath: "START_HERE.md" },
+        migrationNotes: { status: "missing", lane: "reusable_payload" },
+        versionNotes: { status: "missing", lane: "reusable_payload" },
+        rollbackNotes: { status: "missing", lane: "reusable_payload" },
+        starterCopy: { status: "pass", lane: "initialized_project", sourcePath: ".agents/scripts/init-project.js" }
+      }
+    }
+  });
+
+  assert.equal(readiness.ok, false);
+  assert.equal(readiness.decision, "hold");
+  assert(readiness.findings.some((finding) => finding.code === "migration_notes_missing"));
+  assert(readiness.findings.some((finding) => finding.code === "version_notes_missing"));
+  assert(readiness.findings.some((finding) => finding.code === "rollback_notes_missing"));
+  assert(readiness.findings.every((finding) => finding.nextAction));
+  assert.equal(readiness.canDeploy, false);
+  assert.equal(readiness.canPublish, false);
+  assert.equal(readiness.canApproveRelease, false);
 });
 
 test("PVH-PKT-007 AI review package redacts and cannot grant authority", () => {

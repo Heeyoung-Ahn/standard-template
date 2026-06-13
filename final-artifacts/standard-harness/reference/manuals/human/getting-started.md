@@ -8,6 +8,8 @@ default_context: false
 ---
 # Getting Started
 
+처음 실행하는 운영자는 먼저 `first-run-rehearsal.md`의 5-minute primary path를 따른다. 이 문서는 상세 배경 설명이며, 빠른 실행 순서와 command block classification은 `first-run-rehearsal.md`가 우선이다.
+
 ## 1. 하네스란 무엇인가
 
 표준 하네스는 프로젝트를 어떻게 개발할지 통제하는 운영 프레임이다.

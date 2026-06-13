@@ -689,6 +689,33 @@ test("starter seed and generated runtime state semantics are documented", () => 
   assert.match(semantics, /do not edit generated runtime output as source authority/i);
 });
 
+test("PVH-FUP-006 first-run rehearsal gives one classified primary path", () => {
+  const rehearsal = readText("reference/manuals/human/first-run-rehearsal.md");
+  const manualIndex = readText("reference/manuals/MANUAL_INDEX.md");
+  const gettingStarted = readText("reference/manuals/human/getting-started.md");
+  const commandBlocks = [...rehearsal.matchAll(/```(?:bash|powershell|sh)\s*\n([\s\S]*?)```/g)].map((match) => match[1].trim());
+
+  assert.match(rehearsal, /# 5-Minute First-Run Rehearsal/);
+  assert.match(rehearsal, /Primary path/);
+  assert.match(rehearsal, /Harness validation is not product verification/);
+  assert.match(rehearsal, /harness:packaging-readiness/);
+  assert.match(rehearsal, /browser evidence/i);
+  assert.match(rehearsal, /\| State \| Exact next action \|/);
+  assert.match(rehearsal, /starter_bootstrap_pending/);
+  assert.match(rehearsal, /Ready For Code hold/);
+  assert.match(rehearsal, /closeout/);
+  assert.match(rehearsal, /Command block classification/);
+  assert(commandBlocks.length >= 3);
+
+  for (const block of commandBlocks) {
+    assert.match(block, /^# classification: (executable|preflight|manual-only)$/m);
+    assert.doesNotMatch(block, /rm\s+-rf|git\s+push|npm\s+publish|deploy/i);
+  }
+
+  assert.match(manualIndex, /first-run-rehearsal\.md/);
+  assert.match(gettingStarted, /first-run-rehearsal\.md/);
+});
+
 test("human manual is split into human-only chapters outside AI default read set", () => {
   const manual = readText("reference/manuals/human/HARNESS_MANUAL.md");
   const startHere = readText("START_HERE.md");

@@ -37,6 +37,18 @@
       "sourcePath": ".agents/runtime/context-budget.json",
       "validationKind": "context_budget"
     },
+    "recovery": {
+      "status": "pass",
+      "sourcePath": ".agents/runtime/recovery-rehearsal.json",
+      "validationKind": "recovery_rehearsal",
+      "nextAction": "No recovery action required."
+    },
+    "contextBudgetPolicy": {
+      "status": "pass",
+      "sourcePath": ".agents/runtime/context-budget-policy.json",
+      "validationKind": "context_budget_policy",
+      "nextAction": "Context budget policy is within the role/lane limit."
+    },
     "guard": {
       "status": "pass",
       "overlays": []

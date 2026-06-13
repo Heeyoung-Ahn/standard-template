@@ -1,0 +1,53 @@
+{
+  "schema_version": "packaging-readiness-input/v1",
+  "checks": {
+    "payloadBoundary": {
+      "status": "pass",
+      "lane": "reusable_payload",
+      "sourcePath": "package.json",
+      "nextAction": "No action required for payload boundary fixture evidence."
+    },
+    "starterCopy": {
+      "status": "pass",
+      "lane": "initialized_project",
+      "sourcePath": ".agents/scripts/init-project.js",
+      "nextAction": "No action required for starter copy fixture evidence."
+    },
+    "commandTaxonomy": {
+      "status": "pass",
+      "lane": "reusable_payload",
+      "sourcePath": "reference/commands/COMMAND_TAXONOMY.md",
+      "nextAction": "No action required for command taxonomy fixture evidence."
+    },
+    "manualEntryPoints": {
+      "status": "pass",
+      "lane": "reusable_payload",
+      "sourcePath": "START_HERE.md",
+      "nextAction": "No action required for manual entry-point fixture evidence."
+    },
+    "migrationNotes": {
+      "status": "pass",
+      "lane": "reusable_payload",
+      "sourcePath": "reference/commands/COMPATIBILITY_COMMAND_POLICY.md",
+      "nextAction": "No action required for migration note fixture evidence."
+    },
+    "versionNotes": {
+      "status": "pass",
+      "lane": "reusable_payload",
+      "sourcePath": "package.json",
+      "nextAction": "No action required for version note fixture evidence."
+    },
+    "rollbackNotes": {
+      "status": "pass",
+      "lane": "reusable_payload",
+      "sourcePath": "reference/artifacts/EXCEPTION_REOPEN_ROLLBACK_RULES.md",
+      "nextAction": "No action required for rollback note fixture evidence."
+    },
+    "deprecatedDocsPolicy": {
+      "status": "pass",
+      "lane": "reusable_payload",
+      "sourcePath": "reference/DEPRECATION_CANDIDATES.md",
+      "nextAction": "No action required for deprecation policy fixture evidence."
+    }
+  }
+}

@@ -10,12 +10,16 @@ v2.2 keeps the Human Conductor / Plan-as-Code / Review-is-not-Deploy / Compound 
 - `npm run harness:reviewer-profile -- --work-item WI-01 --apply`: recommends specialist reviewers for a work item.
 - `npm run harness:learning-staleness -- --apply`: scans compound learning notes for missing schema fields, stale references, expired verification, and duplicate learning overlap.
 - `npm run harness:automation-candidates -- --apply`: promotes repeated manual friction into automation candidates.
-- `npm run harness:refactor-audit -- --apply`: writes a read-only advisory report for oversized files, hotspots, and runtime-boundary candidates.
+- `npm run harness:refactor-audit -- --apply`: writes a read-only advisory report for oversized files, hotspots, duplicate command wiring, circular imports, boundary violations, and repeated logic candidates.
+- `npm run harness:refactor-audit -- --apply --mode strict`: converts severe structure-debt findings into an audit `hold` without mutating code or workflow state.
 - `npm run harness:ai-review-package -- --packet <packet-path> --work-item <work-item-id> --text "<bounded input>" --apply`: builds a redacted advisory AI-review input package.
 - `npm run harness:ai-review-runner -- --apply --review-file reference/evidence/fixtures/advisory-ai-review.json`: validates provider-neutral advisory AI-review output and writes a bounded report.
 - `npm run harness:directional-pilot -- --apply`: writes a repeatable direction-principle regression pilot report.
 - `npm run harness:trace-matrix -- --apply --trace-file reference/evidence/fixtures/requirement-trace-matrix.json`: writes a requirement trace matrix report.
 - `npm run harness:operator-digest -- --apply --digest-file reference/evidence/fixtures/operator-readiness-digest.json`: writes a unified operator readiness digest.
+- `npm run harness:recovery-rehearsal -- --apply`: writes a report-first recovery rehearsal for generated-artifact drift, active packet/runtime mismatch, failed transition retry, partial pilot output, and unavailable state.
+- `npm run harness:context-budget-policy -- --apply --mode warn --role reviewer --lane strict --read-files 9 --tokens 2500`: writes a role/lane context-budget policy report.
+- `npm run harness:packaging-readiness -- --apply --readiness-file reference/evidence/fixtures/packaging-readiness.json`: writes a packaging, migration, and version readiness smoke report.
 - `npm run harness:adapter-manifest -- --target codex --apply`: writes a cross-tool adapter manifest and reports unsafe paths or secret-like values.
 - `npm run harness:review-scope`: validates review-scope artifacts in `.agents/runtime/reviews/scopes`.
 - `npm run harness:review-findings`: validates review-finding artifacts in `.agents/runtime/reviews/findings`.
@@ -44,10 +48,23 @@ Local-only suppression must not override strong approval, RBAC, permission, audi
 ## Memory, Refactor, And AI Review
 
 - Learning lifecycle states include `active`, `stale`, `hold-pattern`, and `retired`. `hold-pattern` notes can intentionally cite failing verification as a known guard pattern; `retired` notes are archived and do not require active refresh.
-- Refactor audit output is `read_only` and `advisory_only`. It identifies candidates for a future approved refactor packet; it must not mutate code or close technical debt by itself.
+- Refactor audit output is `read_only` and `advisory_only`. It identifies candidates for a future approved refactor packet; it must not mutate code, approve refactors, close technical debt, close packets, or release by itself.
+- Refactor audit findings include `code`, `severity`, `confidence`, `rationale`, `nextAction`, and `recommendedPacketType`. Default mode is advisory. Strict mode may report `status: hold` for high-severity structure debt, but that hold is report evidence only and still requires a separate approved refactor packet.
 - AI review packages are redacted, bounded, and advisory-only. Prompt-injection-like text is evidence only, and AI output cannot approve implementation, close packets, release, close risks, or override deterministic gates.
 - Advisory AI review runner output validates mock/provider-neutral findings, disagreement disposition, redaction, and guard-overlay evidence. It is evidence only and cannot approve implementation, close packets, release, close risks, accept residual risk, override guard decisions, or prove product behavior.
-- Context budget enforcement supports advisory/warn reporting and an explicit `hard-fail` mode when role-specific max-read policy is intentionally enabled.
+- Context budget policy supports `advisory`, `warn`, and explicit `strict` hard-fail modes. Role/lane max-read and token violations block only in strict mode.
+
+## Recovery And Context Budget Policy
+
+`harness:recovery-rehearsal` is report-first and read-only. It classifies generated-artifact drift, active packet/runtime mismatch, failed transition retry, partial directional-pilot output, and unavailable state. It recommends `sync-state`, `context --repair`, transition retry, or environment recovery steps, but it cannot repair, approve, close packets, release, or accept residual risk by itself.
+
+`harness:context-budget-policy` turns role/lane read limits into a concrete policy result. `advisory` mode records overrun evidence without blocking; `warn` mode produces a warning; `strict` mode returns a hard-fail policy result for max-read or token-budget violations. The policy report remains evidence only and cannot override packet, transition, review, or closeout authority.
+
+## Packaging Readiness Smoke
+
+`harness:packaging-readiness` checks maintainer-facing packaging readiness surfaces: payload boundary, starter copy/init evidence, command taxonomy, manual entry points, migration notes, version notes, rollback notes, and deprecated-doc policy. It separates `reusable_payload` checks from `initialized_project` checks so a clean starter payload is not confused with project-specific runtime state.
+
+The report is evidence only. It cannot publish, deploy, approve release readiness, close packets, close risks, accept residual risk, or prove product behavior. Missing migration, version, or rollback notes produce actionable `hold` findings that require a separate packet or documentation correction before maintainers claim packaging readiness.
 
 ## Directional Regression Pilot
 
@@ -61,6 +78,6 @@ The matrix separates product behavior coverage from harness structural validatio
 
 ## Unified Operator Readiness Digest
 
-`harness:operator-digest` aggregates bounded readiness surfaces into one read-only operator report. It can summarize status, packet preflight, directional pilot, trace matrix, security review, browser evidence, context budget, guard overlays, and open risk metadata.
+`harness:operator-digest` aggregates bounded readiness surfaces into one read-only operator report. It can summarize status, packet preflight, directional pilot, trace matrix, security review, browser evidence, context budget, recovery rehearsal, guard overlays, and open risk metadata.
 
-The digest chooses one operator-facing `decision` and `nextAction`, but it does not replace the authoritative commands it summarizes. A digest cannot approve implementation, close packets, release, close risks, accept residual risk, or prove product behavior. If any authoritative surface would block, the digest must stay `block` or `hold`.
+The digest chooses one operator-facing `decision` and `nextAction`, but it does not replace the authoritative commands it summarizes. A digest cannot approve implementation, close packets, release, repair state, close risks, accept residual risk, or prove product behavior. If any authoritative surface would block, the digest must stay `block` or `hold`.
