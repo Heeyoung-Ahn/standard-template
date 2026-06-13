@@ -1,8 +1,8 @@
 {
   "ok": true,
   "schemaVersion": "standard-harness-docs-command-inventory/v2.8",
-  "docCount": 46,
-  "commandCount": 328,
+  "docCount": 47,
+  "commandCount": 344,
   "uniqueScripts": [
     "browser:evidence:audit",
     "browser:evidence:intake",
@@ -53,6 +53,7 @@
     "harness:packet-lean",
     "harness:packet-preflight",
     "harness:payload-boundary",
+    "harness:promote-starter",
     "harness:recovery-rehearsal",
     "harness:refactor-audit",
     "harness:repro-check",
@@ -122,6 +123,7 @@
     "harness:packet-lean",
     "harness:packet-preflight",
     "harness:payload-boundary",
+    "harness:promote-starter",
     "harness:recovery-rehearsal",
     "harness:refactor-audit",
     "harness:repro-check",
@@ -141,8 +143,8 @@
     "harness:validate",
     "harness:validation-report"
   ],
-  "doc_count": 46,
-  "command_count": 328,
+  "doc_count": 47,
+  "command_count": 344,
   "commands": [
     {
       "docPath": "README.md",
@@ -416,6 +418,11 @@
     },
     {
       "docPath": "README.md",
+      "command": "npm run harness:promote-starter",
+      "script": "harness:promote-starter"
+    },
+    {
+      "docPath": "README.md",
       "command": "npm run harness:codex-start",
       "script": "harness:codex-start"
     },
@@ -623,6 +630,11 @@
       "docPath": "START_HERE.md",
       "command": "npm run harness:packet-preflight",
       "script": "harness:packet-preflight"
+    },
+    {
+      "docPath": "START_HERE.md",
+      "command": "npm run harness:promote-starter",
+      "script": "harness:promote-starter"
     },
     {
       "docPath": "reference/manuals/browser-evidence.md",
@@ -1096,6 +1108,26 @@
     },
     {
       "docPath": "reference/manuals/human/commands.md",
+      "command": "npm run harness:promote-starter",
+      "script": "harness:promote-starter"
+    },
+    {
+      "docPath": "reference/manuals/human/commands.md",
+      "command": "npm run harness:promote-starter",
+      "script": "harness:promote-starter"
+    },
+    {
+      "docPath": "reference/manuals/human/commands.md",
+      "command": "npm run harness:promote-starter",
+      "script": "harness:promote-starter"
+    },
+    {
+      "docPath": "reference/manuals/human/commands.md",
+      "command": "npm run harness:promote-starter",
+      "script": "harness:promote-starter"
+    },
+    {
+      "docPath": "reference/manuals/human/commands.md",
       "command": "npm run harness:ai-review-runner",
       "script": "harness:ai-review-runner"
     },
@@ -1563,6 +1595,56 @@
       "docPath": "reference/manuals/human/post-validation-coverage-map.md",
       "command": "npm run harness:sync-state",
       "script": "harness:sync-state"
+    },
+    {
+      "docPath": "reference/manuals/human/starter-promotion.md",
+      "command": "npm run harness:promote-starter",
+      "script": "harness:promote-starter"
+    },
+    {
+      "docPath": "reference/manuals/human/starter-promotion.md",
+      "command": "npm run harness:promote-starter",
+      "script": "harness:promote-starter"
+    },
+    {
+      "docPath": "reference/manuals/human/starter-promotion.md",
+      "command": "npm run harness:promote-starter",
+      "script": "harness:promote-starter"
+    },
+    {
+      "docPath": "reference/manuals/human/starter-promotion.md",
+      "command": "npm run harness:promote-starter",
+      "script": "harness:promote-starter"
+    },
+    {
+      "docPath": "reference/manuals/human/starter-promotion.md",
+      "command": "npm run harness:payload-boundary",
+      "script": "harness:payload-boundary"
+    },
+    {
+      "docPath": "reference/manuals/human/starter-promotion.md",
+      "command": "npm run harness:validate",
+      "script": "harness:validate"
+    },
+    {
+      "docPath": "reference/manuals/human/starter-promotion.md",
+      "command": "npm run harness:init",
+      "script": "harness:init"
+    },
+    {
+      "docPath": "reference/manuals/human/starter-promotion.md",
+      "command": "npm run harness:sync-state",
+      "script": "harness:sync-state"
+    },
+    {
+      "docPath": "reference/manuals/human/starter-promotion.md",
+      "command": "npm run harness:validate",
+      "script": "harness:validate"
+    },
+    {
+      "docPath": "reference/manuals/human/starter-promotion.md",
+      "command": "npm run harness:status",
+      "script": "harness:status"
     },
     {
       "docPath": "reference/manuals/human/troubleshooting.md",

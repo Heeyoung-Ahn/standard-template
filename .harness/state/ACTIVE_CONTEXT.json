@@ -1,31 +1,33 @@
 {
   "schema_version": "1.1",
-  "last_updated": "2026-06-12T23:01:53Z",
+  "last_updated": "2026-06-13T14:36:30Z",
   "authority": "Re-entry summary only; not an approval source.",
   "current_objective": "Use the root Codex Core Harness v1.1 to build and improve the `standard-harness` release artifact at `final-artifacts/standard-harness`.",
   "active_route": "plan",
-  "next_safe_action": "Open or review the next implementation packet after PVH-PKT-006 from docs/planning/POST_VALIDATION_HARNESS_HARDENING_PLAN.md.",
+  "next_safe_action": "Review the completed PVH-PKT-001 through PVH-PKT-008 wave, decide whether to stage/commit, or open a new follow-up packet from remaining findings.",
   "active_packets": [
     {
-      "path": ".harness\\packets\\active\\PVH-PKT-007.md",
-      "packet_id": "PVH-PKT-007",
+      "path": ".harness\\packets\\active\\SH-PROMOTE-005.md",
+      "packet_id": "SH-PROMOTE-005",
       "packet_type": "work",
-      "title": "Memory, Refactor, And AI Review Surfaces",
-      "risk_mode": "guarded",
+      "title": "Promotion Operator UX And Manual Fidelity",
+      "risk_mode": "standard",
       "status": "draft",
       "approval_status": "not_approved",
-      "created": "2026-06-12T23:01:53Z",
+      "created": "2026-06-13T14:36:30Z",
       "route": "execute",
       "source_refs": [
-        "docs/planning/POST_VALIDATION_HARNESS_HARDENING_PLAN.md",
-        "docs/reports/PAYLOAD_HARNESS_VALIDATION_REPORT.md",
-        ".harness/packets/closed/PVH-PKT-006.md"
+        ".harness/packets/closed/SH-PROMOTE-001.md",
+        ".harness/packets/closed/SH-PROMOTE-002.md",
+        ".harness/packets/closed/SH-PROMOTE-003.md",
+        ".harness/packets/closed/SH-PROMOTE-004.md",
+        "User objective: implement five SH-PROMOTE packets for clean starter regeneration"
       ]
     }
   ],
-  "closed_packet_count": 40,
+  "closed_packet_count": 56,
   "project_state_digest": "5625fa99c40ca7b8",
-  "handoff_digest": "ed95d433e6ba2102",
+  "handoff_digest": "5b9e3f71d634f761",
   "must_read": [
     "AGENTS.md",
     "START_HERE.md",

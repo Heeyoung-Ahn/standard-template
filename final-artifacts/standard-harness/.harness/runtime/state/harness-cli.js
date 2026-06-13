@@ -34,7 +34,7 @@ if (invokedPath === import.meta.url) {
 }
 
 function formatResult(result) {
-  if (["codex-start", "codex-plugin", "codex-ready", "codex-task", "reviewers", "reviewer-report", "learn", "doctor", "status", "next", "handoff", "explain", "validation-report", "context", "context --repair", "sync-state", "transition", "risk", "first-packet", "evidence", "evidence-manifest", "browser-evidence", "docs-commands", "packet-preflight", "brief", "agent", "orchestrate", "learning", "p2", "v23", "v24", "v25", "v26", "v27", "v28"].includes(result.command)) {
+  if (["codex-start", "codex-plugin", "codex-ready", "codex-task", "reviewers", "reviewer-report", "learn", "doctor", "status", "next", "handoff", "explain", "validation-report", "context", "context --repair", "sync-state", "transition", "risk", "first-packet", "evidence", "evidence-manifest", "browser-evidence", "docs-commands", "promote-starter", "packet-preflight", "brief", "agent", "orchestrate", "learning", "p2", "v23", "v24", "v25", "v26", "v27", "v28"].includes(result.command)) {
     return `${formatHumanSummary(result)}\n\n${JSON.stringify(result, null, 2)}`;
   }
 
@@ -273,6 +273,20 @@ function formatHumanSummary(result) {
       `- Commands: ${result.commandCount ?? 0}`,
       `- Diagnostics: ${result.diagnostics?.length ?? 0}`,
       `- Output: ${result.outputPath ?? "not written"}`,
+      `- Next action: ${result.nextAction ?? "none"}`
+    ].join("\n");
+  }
+
+  if (result.command === "promote-starter") {
+    return [
+      "Harness Promote Starter",
+      `- Mode: ${result.dryRun ? "dry-run" : "export"}`,
+      `- Result: ${result.ok ? "pass" : "fail"}`,
+      `- Include: ${result.summary?.include ?? 0}`,
+      `- Exclude: ${result.summary?.exclude ?? 0}`,
+      `- Review: ${result.summary?.review ?? 0}`,
+      `- Target: ${result.targetRoot ?? "missing"}`,
+      "- Authority: evidence-only; no release, publish, approval, closeout, risk-closure, product-verification, or residual-risk acceptance",
       `- Next action: ${result.nextAction ?? "none"}`
     ].join("\n");
   }

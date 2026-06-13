@@ -269,6 +269,17 @@ npm run harness:packet-preflight -- --work-item WORK_ITEM_ID --stage implementat
 - 실패 시 첫 대응: `migrationNotes`, `versionNotes`, `rollbackNotes` finding의 `nextAction`에 따라 별도 documentation 또는 migration packet을 연다. payload pass를 production deployment readiness로 해석하지 않는다.
 - 실패 시 첫 대응: digest surface JSON의 status 값과 sourcePath를 확인하고, blocking/hold surface의 nextAction을 먼저 처리한다.
 
+### `npm run harness:promote-starter`
+- 목적: future product project에서 개선된 copied `standard-harness` 중 reusable harness/starter 개선분만 target clean starter candidate로 export한다.
+- 언제 쓰나: 실제 제품 프로젝트가 끝나거나 다음 프로젝트를 시작하기 전에, 현재 product project 폴더를 그대로 재사용하지 않고 clean starter 후보를 재생성해야 할 때.
+- 대표 실행: `npm run harness:promote-starter -- --to <new-clean-starter-path>`
+- dry-run: `npm run harness:promote-starter -- --dry-run --to <new-clean-starter-path>`
+- fresh verification 포함: `npm run harness:promote-starter -- --to <new-clean-starter-path> --verify`
+- 상세 매뉴얼: `reference/manuals/human/starter-promotion.md`
+- 출력 해석: include/exclude/review lane, contamination audit, fresh starter verification을 본다. source product project와 target clean starter candidate를 혼동하지 않는다.
+- 권한 경계: 이 결과는 release, publish, approval, closeout, risk closure, product verification, residual-risk acceptance 권한을 갖지 않는다.
+- 실패 시 첫 대응: blocked contamination, missing provenance, unsafe target, failing fresh verification command의 `nextAction`을 먼저 처리한다.
+
 ### `npm run harness:ai-review-runner`
 - 목적: provider-neutral 또는 mock AI review output을 schema 검증하고 advisory report로 기록한다.
 - 언제 쓰나: AI/Judge review를 closeout 참고 증거로 쓰되 approval authority와 분리해야 할 때.
